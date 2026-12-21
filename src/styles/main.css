@@ -364,6 +364,29 @@ body.dormant #objective-hint {
   display: block;
 }
 
+/* İnceleme modu: temiz, aydınlık görünüm — vinyet, gren ve pil göstergesi gizlenir. */
+body.inspect #keys,
+body.inspect #battery,
+body.inspect #vignette,
+body.inspect #grain,
+body.inspect #burn {
+  display: none !important;
+}
+
+body.inspect #objective-hint {
+  display: block;
+  font-style: normal;
+  color: #c9bfa9;
+}
+
+body.inspect #objective {
+  text-transform: none;
+  letter-spacing: 0.08em;
+  font-family: var(--serif);
+  font-size: 1.05rem;
+  color: #e8dcc2;
+}
+
 body.dormant #objective {
   text-transform: none;
   letter-spacing: 0.08em;

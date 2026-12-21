@@ -39,6 +39,8 @@ export class Game {
     this.sitting = false;
     /** Sessiz başlangıç: yeni oyunda ilk anahtar/pil alınana kadar oyun henüz başlamadı sayılır. */
     this.dormant = false;
+    /** Geçici inceleme modu (F9): ev aydınlık, oyun donar. */
+    this.inspect = false;
     this._hadLock = false;
     this._runId = 0;
     this._runStarted = false;
@@ -166,6 +168,14 @@ export class Game {
     });
 
     document.addEventListener('keydown', (e) => {
+      if (e.code === 'F9') {
+        // Geçici inceleme modu: evi tamamen aydınlık gez (F9 ile aç/kapat).
+        if (this.state === 'playing') {
+          e.preventDefault();
+          this.toggleInspect();
+        }
+        return;
+      }
       if (e.code === 'KeyE' && this.state === 'playing' && !this.tv.isFocused()) {
         if (this.hud.noteOpen) {
           this._closeNote();
@@ -358,6 +368,10 @@ export class Game {
     const runId = ++this._runId;
     this.state = 'playing';
     this.dormant = !fromSave;
+    this.inspect = false;
+    this.house.setInspect(false);
+    if (this.renderer) this.renderer.toneMappingExposure = 1.05;
+    document.body.classList.remove('inspect');
     this.player.batteryDrain = !this.dormant;
     this._runStarted = true;
     this.chaseActive = false;
@@ -395,6 +409,11 @@ export class Game {
     this.player.lookEnabled = false;
     this._requestLock();
 
+    // İnceleme modu kalıcıdır: açık bırakıldıysa oyun yeniden açılışta da aydınlık gelir.
+    if (window.localStorage?.getItem('karaev.inspect.v1') === '1') {
+      this._setInspect(true, true);
+    }
+
     if (!fromSave) {
       this.hud.toast(TEXT.dormantToast, 5200);
     } else {
@@ -403,7 +422,50 @@ export class Game {
   }
 
   _refreshObjective() {
-    this.hud.setObjective(this.escaping ? TEXT.objectiveFrontDoor : this.dormant ? TEXT.objectiveDormant : TEXT.objectiveStart);
+    if (this.inspect) {
+      this.hud.setObjective('İnceleme modu — ev tamamen aydınlık');
+    } else {
+      this.hud.setObjective(this.escaping ? TEXT.objectiveFrontDoor : this.dormant ? TEXT.objectiveDormant : TEXT.objectiveStart);
+    }
+  }
+
+  /* ---------------- geçici inceleme modu ---------------- */
+
+  toggleInspect() {
+    this._setInspect(!this.inspect);
+  }
+
+  _setInspect(on, silent = false) {
+    if (this.state !== 'playing' && !silent) return;
+    this.inspect = !!on;
+    this.house.setInspect(this.inspect);
+    document.body.classList.toggle('inspect', this.inspect);
+    this.player.batteryDrain = !this.dormant && !this.inspect;
+    if (this.inspect) {
+      if (this.scene.fog) this.scene.fog.density = 0;
+      if (this.renderer) this.renderer.toneMappingExposure = 1.45;
+      this.ghost.vanish();
+      this.director.stalkTimer = 1e9;
+      this.audio.stopHeartbeat();
+      this.audio.setSizzle(0);
+      this.audio.setBreathLevel(0);
+      this.audio.setDroneIntensity(0);
+      this.chaseActive = false;
+      this.hud.setDanger(false);
+      this.hud.setBurn(0);
+    } else {
+      if (this.scene.fog) this.scene.fog.density = 0.085;
+      if (this.renderer) this.renderer.toneMappingExposure = 1.05;
+      this.audio.setDroneIntensity(this.dormant ? 0.04 : this.keysFound >= 2 ? 0.45 : 0.1);
+    }
+    try {
+      window.localStorage?.setItem('karaev.inspect.v1', this.inspect ? '1' : '0');
+    } catch {
+      /* yok say */
+    }
+    this._refreshObjective();
+    this._syncDormantUi();
+    if (!silent) this.hud.toast(this.inspect ? 'İnceleme modu açık — F9 ile kapat.' : 'İnceleme modu kapalı.', 2600);
   }
 
   /** Sessiz başlangıçta HUD ve duraklatma ekranı metinlerini duruma uydurur. */
@@ -414,7 +476,7 @@ export class Game {
     const sub = document.querySelector('#pause-screen .pause-sub');
     if (sub) sub.textContent = this.dormant ? 'Ev hâlâ sessiz.' : 'Karanlık seni bekliyor.';
     const hint = $('objective-hint');
-    if (hint) hint.textContent = this.dormant ? TEXT.dormantHint : '';
+    if (hint) hint.textContent = this.inspect ? 'F9 ile normal karanlığa dön' : this.dormant ? TEXT.dormantHint : '';
   }
 
   /** İlk anahtar ya da pil alındığında sessiz başlangıçtan asıl oyuna geç. */
@@ -538,7 +600,7 @@ export class Game {
   }
 
   _saveGame(silent = false) {
-    if (this.state === 'title' || this.state === 'escaped' || this.dormant) return false;
+    if (this.state === 'title' || this.state === 'escaped' || this.dormant || this.inspect) return false;
     if (this.sitting) this._setSitting(false);
     const ok = this.save.write(this._serialize());
     this._refreshMenu();
@@ -552,6 +614,18 @@ export class Game {
     this._exitTvState();
     this.state = 'title';
     this.dormant = false;
+    if (this.inspect) {
+      this.inspect = false;
+      this.house.setInspect(false);
+      if (this.scene.fog) this.scene.fog.density = 0.085;
+      if (this.renderer) this.renderer.toneMappingExposure = 1.05;
+      try {
+        window.localStorage?.setItem('karaev.inspect.v1', '0');
+      } catch {
+        /* yok say */
+      }
+    }
+    document.body.classList.remove('inspect');
     this.player.batteryDrain = true;
     document.body.classList.remove('dormant');
     this.player.enabled = false;
@@ -813,6 +887,8 @@ export class Game {
     if (!hit) return;
     const info = hit.userData.interact;
     if (!info) return;
+    // İnceleme modunda eşya toplanmaz; oyun başlatılmaz.
+    if (this.inspect && (info.type === 'key' || info.type === 'battery')) return;
     switch (info.type) {
       case 'key':
         this._takeKey(info);
@@ -981,19 +1057,19 @@ export class Game {
     this.house.update(dt, t);
 
     if (this.state === 'playing') {
-      if (!this.dormant) this.elapsed += dt;
+      if (!this.dormant && !this.inspect) this.elapsed += dt;
       if (this.player.enabled) this.player.update(dt, this.house.getColliders(this.player.floor));
       else this.player.update(dt, []);
 
-      // Sessiz başlangıçta gerilim, hayalet ve yakma sistemi tamamen kapalıdır.
-      if (!this.dormant) {
+      // Sessiz başlangıçta ve inceleme modunda gerilim, hayalet ve yakma kapalıdır.
+      if (!this.dormant && !this.inspect) {
         this.director.update(dt, this.player);
         const caught = this.ghost.update(dt, this.player, t);
         if (caught) this._onCaught();
       }
 
       if (this.state === 'playing') {
-        if (!this.dormant) this._updateBurn(dt);
+        if (!this.dormant && !this.inspect) this._updateBurn(dt);
         this.hud.setBattery(this.player.battery);
 
         // yaklaştıkça nefes sesi
@@ -1035,7 +1111,9 @@ export class Game {
             const info = target.userData.interact;
             const type = info?.type;
             this.hud.setPrompt(
-              type === 'key'
+              this.inspect && (type === 'key' || type === 'battery')
+                ? null
+                : type === 'key'
                 ? 'Anahtarı al'
                 : type === 'battery'
                   ? 'Pilleri al'
@@ -1118,6 +1196,7 @@ export class Game {
     return {
       state: this.state,
       dormant: this.dormant,
+      inspect: this.inspect,
       floor: this.player.floor,
       x: Number(this.player.position.x.toFixed(2)),
       y: Number(this.camera.position.y.toFixed(2)),
