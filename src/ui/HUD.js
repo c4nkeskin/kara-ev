@@ -1,0 +1,179 @@
+import { grainDataURL } from '../world/Textures.js';
+
+const KEY_GLYPH = '⚿';
+
+export class HUD {
+  constructor() {
+    const byId = (id) => document.getElementById(id);
+    this.el = {
+      hud: byId('hud'),
+      floorTag: byId('floor-tag'),
+      floorName: byId('floor-name'),
+      objective: byId('objective'),
+      keys: byId('keys'),
+      prompt: byId('prompt'),
+      toast: byId('toast'),
+      flash: byId('flash'),
+      vignette: byId('vignette'),
+      grain: byId('grain'),
+      noteOverlay: byId('note-overlay'),
+      noteTitle: byId('note-title'),
+      noteText: byId('note-text'),
+      scareFace: byId('scare-face'),
+      batteryFill: byId('battery-fill'),
+      battery: byId('battery'),
+      burn: byId('burn'),
+      burnFill: byId('burn-fill'),
+      sitHint: byId('tv-sit-hint'),
+    };
+    if (this.el.grain) this.el.grain.style.backgroundImage = `url(${grainDataURL()})`;
+    this._grainPhase = 0;
+    this._grainTimer = setInterval(() => {
+      // shuffle the noise tile every other frame — analog film feel
+      this._grainPhase = (this._grainPhase + 1) % 4;
+      const x = (this._grainPhase * 53) % 160;
+      const y = (this._grainPhase * 97) % 160;
+      if (this.el.grain) this.el.grain.style.backgroundPosition = `${x}px ${y}px`;
+    }, 90);
+    this.toastTimer = null;
+    this.floorTimer = null;
+    this._last = {};
+  }
+
+  show() {
+    this.el.hud?.classList.remove('hidden');
+  }
+
+  hide() {
+    this.el.hud?.classList.add('hidden');
+  }
+
+  setObjective(text) {
+    if (this._last.objective === text) return;
+    this._last.objective = text;
+    if (this.el.objective) this.el.objective.textContent = text;
+  }
+
+  setKeys(count, total = 5) {
+    if (this._last.keys === `${count}/${total}`) return;
+    this._last.keys = `${count}/${total}`;
+    const el = this.el.keys;
+    if (!el) return;
+    el.textContent = '';
+    for (let i = 0; i < total; i++) {
+      const span = document.createElement('span');
+      span.className = i < count ? 'key-on' : 'key-off';
+      span.textContent = KEY_GLYPH;
+      el.appendChild(span);
+      if (i < total - 1) el.appendChild(document.createTextNode(' '));
+    }
+    el.setAttribute('aria-label', `${count} / ${total} anahtar`);
+  }
+
+  setBattery(pct) {
+    const p = Math.max(0, Math.min(100, pct));
+    if (this.el.batteryFill) {
+      this.el.batteryFill.style.width = `${p}%`;
+      this.el.batteryFill.style.background = p < 20 ? '#7e1212' : p < 45 ? '#7a6a3f' : '#5d7a4f';
+    }
+    if (this.el.battery) this.el.battery.classList.toggle('dying', p < 20);
+  }
+
+  setBurn(meter) {
+    if (!this.el.burn) return;
+    if (meter > 0.02) {
+      this.el.burn.classList.remove('hidden');
+      if (this.el.burnFill) this.el.burnFill.style.width = `${Math.min(100, meter * 100)}%`;
+    } else {
+      this.el.burn.classList.add('hidden');
+    }
+  }
+
+  setPrompt(text) {
+    const el = this.el.prompt;
+    if (!el) return;
+    if (this._last.prompt === text) return;
+    this._last.prompt = text;
+    if (!text) {
+      el.classList.add('hidden');
+      return;
+    }
+    el.classList.remove('hidden');
+    el.textContent = '';
+    const k = document.createElement('kbd');
+    k.textContent = 'E';
+    el.appendChild(k);
+    el.appendChild(document.createTextNode(text));
+  }
+
+  /** Kattaki konum etiketi: kısa süre görünür, sonra kaybolur. */
+  showFloor(name, stickyMs = 4200) {
+    const tag = this.el.floorTag;
+    if (!tag || !this.el.floorName) return;
+    this.el.floorName.textContent = name;
+    tag.classList.add('show');
+    clearTimeout(this.floorTimer);
+    this.floorTimer = setTimeout(() => tag.classList.remove('show'), stickyMs);
+  }
+
+  toast(text, ms = 3000) {
+    const el = this.el.toast;
+    if (!el) return;
+    el.textContent = text;
+    el.style.opacity = 1;
+    clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => {
+      el.style.opacity = 0;
+    }, ms);
+  }
+
+  flash(color = '#fff', peak = 0.55, ms = 130) {
+    const f = this.el.flash;
+    if (!f) return;
+    f.style.background = color;
+    f.style.opacity = peak;
+    setTimeout(() => {
+      f.style.opacity = 0;
+    }, ms);
+  }
+
+  shake() {
+    document.body.classList.remove('shake');
+    void document.body.offsetWidth; // restart the CSS animation
+    document.body.classList.add('shake');
+  }
+
+  setDanger(on) {
+    if (this._last.danger === on) return;
+    this._last.danger = on;
+    this.el.vignette?.classList.toggle('danger', on);
+  }
+
+  showNote(title, text) {
+    if (this.el.noteTitle) this.el.noteTitle.textContent = title || 'Not';
+    if (this.el.noteText) this.el.noteText.textContent = text || '';
+    this.el.noteOverlay?.classList.remove('hidden');
+  }
+
+  hideNote() {
+    this.el.noteOverlay?.classList.add('hidden');
+  }
+
+  get noteOpen() {
+    return !!this.el.noteOverlay && !this.el.noteOverlay.classList.contains('hidden');
+  }
+
+  showSitHint(on) {
+    this.el.sitHint?.classList.toggle('hidden', !on);
+  }
+
+  jumpscare(faceURL) {
+    const img = this.el.scareFace?.querySelector('img');
+    if (img) img.src = faceURL;
+    this.el.scareFace?.classList.remove('hidden');
+  }
+
+  hideJumpscare() {
+    this.el.scareFace?.classList.add('hidden');
+  }
+}

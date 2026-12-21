@@ -1,0 +1,39 @@
+# Değişiklik Günlüğü
+
+## 1.0.0 — Kara Ev (21 Aralık 2026)
+
+Bridge Horror House (MIT, BridgeMind) temel alınarak hazırlanan ilk Kara Ev sürümü. Bu sürüm **yayınlanmamıştır**; kurulum ve taşınabilir paketler yalnızca bu bilgisayardaki `release/` klasöründedir.
+
+### Yeni
+
+- **Üç katlı, 27 odalı ev (her katta 9 oda):** zemin kat (Salon, Giriş Holü, Yemek Odası, Koridor, Çalışma Odası, Yatak Odası, Mutfak, Banyo, Kiler), 1. kat (Ebeveyn Yatak Odası, Üst Hol, Kütüphane, Koridor, Çocuk Odası, Banyo, Misafir Odası, Arşiv, Kiler), 2. kat (Eski Eşya Deposu, Tavan Arası Holü, Hizmetçi Odası, Koridor, Sandık Odası, Dikiş Odası, Tavan Arası, Kurutma Odası, Kömürlük); iki merdiven boşluğu, yeni mobilyalar.
+- **Beş anahtar / beş kilit:** mutfak, çalışma odası, ana yatak odası, kütüphane ve sandık odasına dağıtılmış anahtarlar. İkinci anahtardan sonra takip, beşinci anahtardan sonra elektrik kesintisi ve final kovalamacası.
+- **Salondaki YouTube televizyonu:** gerçek YouTube IFrame oynatıcısı, sehpa üzerinde kanepenin karşısında; aç/kapa, oynat/duraklat, ileri/geri sarma, ses, sessiz, oynatma listesi, 49 videoluk doğrulanmış katalog (tür ve arama), bağlantı/kimlik yapıştırma ve oEmbed ile başlık bulma.
+- **Kanepede izleme modu (`C`):** rahat kamera açısı, düşük HUD, arayüzü ekrana göre yerleştirme; hayalet yaklaşınca otomatik kalkış.
+- **Konumsal televizyon sesi:** uzaklaştıkça azalan ses, duvar arkasında ek kısılma; arayüz 2,6 metreden uzakta kendiliğinden kapanır, oynatma devam eder.
+- **Çevrimdışı uyarısı:** internet yokken veya YouTube'a erişilemezken ekranda "İNTERNET YOK · SİNYAL BEKLENİYOR" perdesi, panelde açıklayıcı mesaj ve "Tekrar Dene" düğmesi; bağlantı gelince otomatik toparlanma.
+- **Türkçe arayüz ve içerik:** menü, HUD, duraklatma, ayarlar, hakkında, 11 not, ipuçları, ölüm ve final ekranları; "Bu oyun Turan G. için Barış K. tarafından yapılmıştır." atfı.
+- **Ayarlar:** ana ses, televizyon sesi, fare hassasiyeti, 4 grafik profili (otomatik, düşük, orta, yüksek), uyarlanabilir çözünürlük, film greni, Y ekseni ters çevirme; anında uygulama ve kalıcı saklama.
+- **Kayıt sistemi:** otomatik kayıt, duraklatma ekranından kaydetme, kayıttan devam, en iyi süre; `localStorage` tabanlı.
+- **Bölüm girişi, duraklatma, final ve ölüm ekranları**, yeniden başlatma ve yeni oyun akışları.
+- **Elektron masaüstü uygulaması:** sabit `http://127.0.0.1:17917` kaynağı, tek örnek kilidi, `window.desktop` API'si, F11 tam ekran, NSIS kurulum ve taşınabilir paket; `SHA256SUMS.txt`.
+
+### İyileştirmeler
+
+- Küçük piller ve sallanan anahtarlar için görünmez nişan kutuları: fenerle bulma ve `E` ile alma daha güvenilir.
+- Televizyon kapatılınca ilerleme çubuğu ve "OYNATILIYOR" göstergesi anında sıfırlanır; oynatıcıdan gecikmeli gelen durum değişimleri bekleme perdesini ezmez.
+- Televizyon arayüzünden `ESC` ile çıkışta işaretçi kilidi gecikmeli istenir; oyunun istemeden duraklaması önlendi.
+- Bekleme/çevrimdışı perdesi hem CSS3D düzleminde hem arayüz katmanında ekranın üzerine izdüşürülür; her ortamda oynatıcıyı güvenilir biçimde örter.
+- Dördüncü anahtarda bildirim metni sadeleştirildi ("Tek anahtar kaldı. Merdivenlerin sesini dinle.").
+
+### Teknik
+
+- Three.js 0.187: `PCFShadowMap`, `THREE.Clock` yerine `performance.now()` tabanlı zamanlama.
+- Üretim derlemesi Vite 8 ile; CSS3D televizyon ekranı ayrı bir CSS3D sahnesinde.
+- Katalogdaki oynatılamayan (gömülmeye kapalı) videolar gerçek IFrame denemesiyle değiştirildi; 49 girdinin tamamı oynatılabilir.
+
+### Bilinen sınırlar
+
+- Televizyon oynatımı internet ve YouTube erişimi gerektirir.
+- Paketler kod imzasızdır (sertifika yapılandırılmadı); Windows ilk çalıştırmada SmartScreen uyarısı gösterebilir.
+- Bu sürüm yalnızca bu bilgisayarda derlenmiştir; hiçbir uzak depoya gönderilmemiş veya yayınlanmamıştır.

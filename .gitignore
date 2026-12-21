@@ -1,0 +1,26 @@
+# Bağımlılıklar
+node_modules/
+
+# Derleme çıktıları
+dist/
+release/
+dist-electron/
+
+# Test / ekran görüntüsü / geçici dosyalar
+shots/
+*.log
+*.tmp
+*.ps1
+.env
+.env.*
+*.pem
+*.pfx
+*.key
+
+# İşletim sistemi / editör
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp

@@ -1,0 +1,120 @@
+# Kara Ev
+
+**Üç kat. Beş kilit. Tek çıkış.**
+
+> Bu oyun **Turan G.** için **Barış K.** tarafından yapılmıştır.
+
+Birinci şahıs 3B korku oyunu: üç katlı, dokuzar odalı eski bir evde beş pirinç anahtarı bul, karanlıkta seni izleyen şeyden kaç ve ön kapıdan çık. Salondaki televizyonda gerçek bir YouTube oynatıcısı çalışır; kanepene kurulup kısa bir molanın ardından eve geri dönebilirsin.
+
+**Temel alınan proje:** [Bridge Horror House](https://github.com/bridge-mind/bridge-horror-house) (MIT, Copyright © 2026 BridgeMind) — oyunun ruhu, mekanikleri (el feneri pili, ışığın hayaleti yakması, ikinci anahtardan sonra takip, final kovalamacası, duvarlardan geçen hayalet, prosedürel dokular ve sesler, Three.js + Vite) korunmuş ve genişletilmiştir. Özgün lisans `LICENSE-BRIDGE-HORROR-HOUSE.txt` dosyasında, bu projenin lisansı `LICENSE` dosyasındadır.
+
+---
+
+## Özellikler
+
+- **3 kat, 27 oda (her katta 9):**
+  - Zemin kat: Salon, Giriş Holü, Yemek Odası, Koridor (batı ve doğu kanadı), Çalışma Odası, Yatak Odası, Mutfak, Banyo, Kiler.
+  - 1. kat: Ebeveyn Yatak Odası, Üst Hol, Kütüphane, Koridor, Çocuk Odası, Banyo, Misafir Odası, Arşiv, Kiler.
+  - 2. kat: Eski Eşya Deposu, Tavan Arası Holü, Hizmetçi Odası, Koridor, Sandık Odası, Dikiş Odası, Tavan Arası, Kurutma Odası, Kömürlük.
+
+  İki merdiven boşluğu (batı ve doğu) katları birbirine bağlar.
+- **Beş anahtar, beş kilit:** anahtarlar zemin kattaki mutfak ve çalışma odasında, 1. kattaki ana yatak odası ve kütüphanede, 2. kattaki sandık odasında saklıdır. İkinci anahtardan sonra evin sakinleri seni izlemeye başlar. Beşinci anahtar elektriği keser ve son kovalamacayı başlatır; ön kapı ancak beş anahtarla açılır.
+- **Hayalet:** karanlıkta belirir, seni takip eder, merdivenlerden geçer, duvarların içinden süzülür. Fenerinle (ışıkla) üzerine tutarsan dağılır — ama bu pilden yer. Yakalanırsan ölürsün; kaydından devam edebilirsin.
+- **Salondaki YouTube televizyonu:** gerçek YouTube IFrame oynatıcısı, sehpa üzerinde kanepenin karşısında duran CRT televizyonun ekranında. Aç/kapa, oynat/duraklat, ileri-geri sarma, ses, sessiz, oynatma listesi, 49 videoluk yerleşik katalog (tür filtresi ve arama), YouTube bağlantısı veya 11 haneli video kimliği yapıştırma (oEmbed ile başlık çözümü). Arayüz 2,6 metreden uzaklaşınca kendiliğinden kapanır; oynatma devam eder, ses mesafeye göre azalır. İnternet yoksa ekranda ve panelde açık bir uyarı çıkar.
+- **Rahat izleme modu:** kanepede oturarak izleme (`C`), düşük HUD, ekranı kaplayan arayüz, hayalet yaklaşınca otomatik kalkış.
+- **Türkçe arayüz:** menü, HUD, duraklatma, ayarlar, hakkında, 11 okunabilir not, ipuçları, ölüm ve final ekranları.
+- **Ayarlar:** ana ses, televizyon sesi, fare hassasiyeti, grafik kalitesi (otomatik / düşük / orta / yüksek), uyarlanabilir çözünürlük, film greni, Y eksenini ters çevirme. Değişiklikler anında uygulanır ve bilgisayarda saklanır.
+- **Kayıt ve devam:** otomatik kayıt + duraklatma ekranından kaydetme, kayıttan devam, en iyi süre. Veriler `localStorage` içinde tutulur (`karaev.save.v1`, `karaev.best.v1`, `karaev.settings.v1`).
+- **Masaüstü uygulaması:** Electron 45 ile Windows için kurulum (NSIS) ve taşınabilir sürüm. Oyun sabit `http://127.0.0.1:17917` adresinden sunulur; böylece ayarlar ve kayıtlar uygulama kapatılıp açıldığında korunur.
+- **Sıfır varlık dosyası:** tüm dokular, modeller ve sesler çalışma anında prosedürel olarak üretilir.
+
+---
+
+## Kurulum (oyuncu için)
+
+`release/` klasöründeki dosyalar:
+
+- `KaraEv-Setup-1.0.0.exe` — Windows kurulum sihirbazı (masaüstü ve başlat menüsü kısayolları, kaldırma aracı).
+- `KaraEv-Portable-1.0.0.exe` — kurulum gerektirmeyen taşınabilir sürüm.
+- `SHA256SUMS.txt` — dosyaların SHA-256 özetleri.
+
+Kurulum isteğe bağlıdır; taşınabilir sürümü çift tıklayıp doğrudan oynayabilirsin. Televizyonun YouTube videolarını oynatabilmesi için internet bağlantısı gerekir; internet yoksa oyunun geri kalanı tamamen çalışır ve televizyon açık bir uyarı gösterir.
+
+---
+
+## Kontroller
+
+| Tuş | İşlev |
+| --- | --- |
+| `W` `A` `S` `D` | Yürü |
+| Fare | Etrafa bak |
+| `Shift` | Koş |
+| `E` | Etkileşim (kapı, not, anahtar, pil, televizyon, kanepeden kalkma) |
+| `F` | El feneri |
+| `ESC` | Duraklat / televizyon arayüzünü kapat |
+| `F11` (masaüstü) | Tam ekran |
+
+**Televizyon açıkken:** `Boşluk` oynat/duraklat, `←` `→` 10 saniye geri/ileri, `↑` `↓` ses, `M` sessiz, `C` kanepede izle / kalk, `E` veya `ESC` arayüzü kapat (televizyon açık kalır, ses devam eder), `WASD` televizyondan uzaklaş.
+
+---
+
+## Geliştirici komutları
+
+Gereksinimler: Node.js 20+ ve Windows (masaüstü paketi için).
+
+```bash
+npm install          # bağımlılıklar
+npm run dev          # geliştirme sunucusu (Vite)
+npm run build        # dist/ üretir
+npm run preview      # dist/ önizlemesi (http://localhost:4173)
+npm run desktop      # derle + Electron ile aç
+npm run desktop:dir  # release/win-unpacked paketi
+npm run desktop:all  # kurulum + taşınabilir paket (release/)
+```
+
+Masaüstü sarmalayıcı `electron/main.cjs` (ana süreç, sabit portlu yerel sunucu, tek örnek kilidi, izinler) ve `electron/preload.cjs` (`window.desktop`: `isDesktop`, `platform`, `info()`, `quit()`) dosyalarından oluşur. `contextIsolation` açık, `nodeIntegration` kapalı ve `sandbox` etkindir.
+
+### Proje yapısı
+
+```
+index.html              Türkçe DOM iskeleti (menüler, HUD, TV arayüzü)
+src/main.js             giriş noktası
+src/Game.js             oyun denetleyicisi, ayarlar, girişler, kayıt, final
+src/world/House.js      üç katlı ev, odalar, mobilya, kapılar, eşyalar, çarpışma
+src/player/Player.js    birinci şahıs hareket, merdivenler, fener
+src/systems/Ghost.js    hayalet yapay zekâsı (takip, kovalama, kat geçişi)
+src/systems/ScareDirector.js  gerilim, ani korkular, takip zamanlaması
+src/systems/TVSystem.js televizyon: YouTube IFrame, katalog, ses, çevrimdışı
+src/ui/HUD.js           HUD, not okuyucu, bildirimler, ekranlar
+src/data/content.js     Türkçe metinler, notlar, sabitler
+src/data/tvCatalog.js   doğrulanmış 49 videoluk katalog
+src/core/Settings.js    kalıcı ayarlar ve kalite profilleri
+src/core/SaveSystem.js  kayıt ve en iyi süre
+src/styles/main.css     stiller (CSS3D ekran, TV arayüzü, menüler)
+electron/               masaüstü ana süreç ve preload
+build/                  uygulama simgeleri ve kurulum görselleri
+public/icon.png         sekme simgesi
+shots/                  test ekran görüntüleri ve raporları (git dışı)
+```
+
+---
+
+## Test ve doğrulama
+
+Bu sürüm yayınlanmadan önce aşağıdaki otomatik sınamalar çalıştırılmıştır (betikler ve ekran görüntüleri bu bilgisayarda `shots/` klasöründe, depo dışında tutulur):
+
+- **Yerleşim ve çarpışma denetimi:** 3 kattaki tüm eşyalar (5 anahtar, piller, 11 not) serbest bir hücreden 2,45 m içinde ve görüş hattında erişilebilir; 27 odanın tamamı gezilebilir; kapılar listelenir.
+- **Oynanış sınaması (gerçek GPU'lu Chrome):** not açma/kapama, pil toplama, kapı açma, beş anahtarın tamamının alınması, ikinci anahtardan sonra takip, ışıkla yakma, hayaletin 0 → 1 → 2 kat takibi, yakalanma ve kayıttan devam, duraklatma, kaydetme, menüden devam, ayarların anında uygulanması, beşinci anahtar sonrası elektrik kesintisi ve kovalama, ön kapının açılması, kaçış/final ekranı, yeni oyun.
+- **Televizyon sınaması:** 49 katalog videosunun gerçek gömülü oynatıcıda açılması, katalog araması, bağlantı yapıştırma, geçersiz bağlantı uyarısı, ses kaydırıcısı, kanepede izleme, Boşluk/ESC davranışı, uzaklaşınca katmanın gizlenmesi ve sesin azalması, hayalet yaklaşınca otomatik kalkış, canlı bağlantı kopması, engelli API ve "Tekrar Dene" / otomatik toparlanma.
+- **Masaüstü sınaması (gerçek Electron paketi):** `http://127.0.0.1:17917` kaynağı, `window.desktop` API'si, izolasyon ayarları, not okuma, ayar değiştirme, YouTube oynatma, kanepede izleme, ESC ile çıkış, F11 tam ekran, kaydetme ve yeniden başlatma sonrası ayar/kayıt kalıcılığı; oturumlarda sıfır konsol hatası.
+- **Ekran görüntüleri:** menü, ayarlar, hakkında, tüm odalar, merdivenler, hayalet, TV (dünya görünümü, oturma, çevrimdışı, katalog, bağlantı), final ve duraklatma ekranları.
+
+---
+
+## Lisans ve atıflar
+
+- **Kara Ev** — Copyright © 2026 Barış K. (Turan G. için). MIT Lisansı (`LICENSE`).
+- **Bridge Horror House** — Copyright © 2026 BridgeMind. MIT Lisansı (`LICENSE-BRIDGE-HORROR-HOUSE.txt`). Kara Ev bu proje temel alınarak geliştirilmiş ve genişletilmiştir.
+- **Three.js** — MIT Lisansı.
+- **Electron**, **electron-builder**, **Vite** — MIT Lisansı.
+- Televizyondaki videolar YouTube üzerinden, kendi sahiplerinin kanallarından oynatılır; uygulama videoları barındırmaz veya yeniden dağıtmaz.

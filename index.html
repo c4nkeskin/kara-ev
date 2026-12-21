@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#050505" />
+    <meta
+      name="description"
+      content="Kara Ev — üç katlı eski bir evde geçen birinci şahıs 3B psikolojik korku oyunu. Beş pirinç anahtarı bul, ön kapıyı aç ve karanlıktan çık."
+    />
+    <title>Kara Ev</title>
+    <link rel="icon" type="image/png" href="/icon.png" />
+    <link rel="preconnect" href="https://www.youtube.com" />
+    <link rel="preconnect" href="https://www.google.com" />
+    <link rel="preconnect" href="https://i.ytimg.com" />
+    <link rel="dns-prefetch" href="https://www.youtube.com" />
+    <link rel="dns-prefetch" href="https://www.google.com" />
+  </head>
+  <body>
+    <!-- WebGL katmanı -->
+    <canvas id="game" aria-label="Oyun görüntüsü"></canvas>
+
+    <!-- CSS3D katmanı: salondaki televizyonun ekranı (YouTube IFrame) -->
+    <div id="css3d-layer" aria-hidden="true"></div>
+
+    <!-- Sinematik katmanlar -->
+    <div id="vignette" class="overlay"></div>
+    <div id="grain" class="overlay"></div>
+    <div id="flash" class="overlay"></div>
+
+    <!-- Oyun içi gösterge -->
+    <div id="hud" class="overlay hidden">
+      <div id="floor-tag"><span id="floor-name">Zemin Kat</span></div>
+      <div id="objective">Bir çıkış yolu bul</div>
+      <div id="keys"></div>
+      <div id="crosshair"></div>
+      <div id="burn" class="hidden"><div id="burn-fill"></div></div>
+      <div id="prompt" class="hidden"></div>
+      <div id="toast"></div>
+      <div id="battery">
+        <span>EL FENERİ</span>
+        <div class="shell"><div id="battery-fill"></div></div>
+      </div>
+      <div id="tv-sit-hint" class="hidden"><kbd>E</kbd> / <kbd>ESC</kbd><span>Kanepeden kalk</span></div>
+    </div>
+
+    <!-- Not kâğıdı -->
+    <div id="note-overlay" class="overlay hidden">
+      <div id="note-paper">
+        <div id="note-title"></div>
+        <div id="note-text"></div>
+        <div class="close-hint"><kbd>E</kbd> Kapat</div>
+      </div>
+    </div>
+
+    <!-- Jumpscare -->
+    <div id="scare-face" class="overlay hidden"><img alt="" /></div>
+
+    <!-- Televizyon arayüzü (TVSystem tarafından yönetilir) -->
+    <div id="tv-ui" class="hidden" aria-label="Televizyon arayüzü">
+      <!-- Bekleme / çevrimdışı perdesi: ekranın üzerine izdüşürülür -->
+      <div id="tv-cover-ui" aria-hidden="true">
+        <div class="yt-fallback-inner">
+          <span class="yt-fallback-badge">KARA EV · TELEVİZYON</span>
+          <span id="tv-cover-ui-text">SİNYAL BEKLENİYOR</span>
+        </div>
+      </div>
+      <header id="tv-topbar">
+        <div class="tv-now">
+          <span class="tv-badge">KARA EV TV</span>
+          <div class="tv-now-text">
+            <div id="tv-now-title">Kara Ev Televizyonu</div>
+            <div id="tv-now-sub">KAPALI</div>
+          </div>
+        </div>
+        <div class="tv-top-actions">
+          <span id="tv-net-badge" class="tv-net">Çevrimiçi</span>
+          <button type="button" class="tv-chip small" id="tv-sit-btn" title="Kanepede rahatça izle (C)">Kanepede İzle</button>
+          <div id="tv-exit-hint"><kbd>E</kbd> / <kbd>ESC</kbd> Kapat <i></i> <kbd>WASD</kbd> Yürü</div>
+        </div>
+      </header>
+
+      <div id="tv-message" class="hidden"></div>
+
+      <div id="tv-panel">
+        <div class="tv-progress-row">
+          <span class="tv-time" id="tv-cur">0:00</span>
+          <div class="tv-progress" id="tv-progress">
+            <div class="tv-progress-buffer"></div>
+            <div class="tv-progress-fill"></div>
+            <div class="tv-progress-knob"></div>
+          </div>
+          <span class="tv-time" id="tv-dur">0:00</span>
+        </div>
+        <div class="tv-controls">
+          <button type="button" class="tv-btn" id="tv-prev" title="Önceki video" aria-label="Önceki video"></button>
+          <button type="button" class="tv-btn" id="tv-back" title="10 saniye geri" aria-label="10 saniye geri"></button>
+          <button type="button" class="tv-btn primary" id="tv-play" title="Oynat / Duraklat (Boşluk)" aria-label="Oynat veya duraklat"></button>
+          <button type="button" class="tv-btn" id="tv-fwd" title="10 saniye ileri" aria-label="10 saniye ileri"></button>
+          <button type="button" class="tv-btn" id="tv-next" title="Sonraki video" aria-label="Sonraki video"></button>
+          <button type="button" class="tv-btn" id="tv-mute" title="Sessiz (M)" aria-label="Sesi aç veya kapat"></button>
+          <div class="tv-volume">
+            <input id="tv-volume" type="range" min="0" max="100" step="1" value="70" aria-label="Televizyon sesi" />
+            <span class="tv-volume-val" id="tv-volume-val">70</span>
+          </div>
+          <div class="tv-spacer"></div>
+          <button type="button" class="tv-btn" id="tv-toggle-side" title="Liste / Katalog" aria-label="Liste veya katalog panelini aç/kapat"></button>
+          <button type="button" class="tv-btn danger" id="tv-power" title="Televizyonu kapat" aria-label="Televizyonu kapat"></button>
+        </div>
+        <div class="tv-source">
+          <input
+            class="tv-input"
+            id="tv-url"
+            type="text"
+            inputmode="url"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="YouTube bağlantısı veya 11 haneli video kimliği yapıştır…"
+            aria-label="YouTube bağlantısı veya video kimliği"
+          />
+          <button type="button" class="tv-chip" id="tv-play-url" title="Bağlantıdaki videoyu oynat">Oynat</button>
+          <button type="button" class="tv-chip ghost" id="tv-add-queue" title="Videoyu oynatma listesine ekle">Sıraya Ekle</button>
+        </div>
+        <div id="tv-url-msg" class="tv-url-msg" aria-live="polite"></div>
+      </div>
+
+      <aside id="tv-side">
+        <div class="tv-side-tabs">
+          <button type="button" data-tab="queue" class="active">Oynatma Listesi</button>
+          <button type="button" data-tab="catalog">Katalog</button>
+        </div>
+        <div class="tv-tab tv-tab-pane" id="tv-tab-queue">
+          <ul class="tv-queue-list" id="tv-queue"></ul>
+        </div>
+        <div class="tv-tab tv-tab-pane hidden" id="tv-tab-catalog">
+          <div class="tv-note" id="tv-catalog-note">
+            Hazır video kataloğu — API anahtarı gerekmez. Listeden seç, oynat ya da sıraya ekle. Aradığını bulamazsan aşağıdaki kutuya herhangi bir YouTube
+            bağlantısı veya kimliği yapıştırabilirsin.
+          </div>
+          <div class="tv-search-wrap">
+            <input
+              class="tv-input"
+              id="tv-search-input"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="Katalogda ara: film, müzik, doğa, lofi…"
+              aria-label="Katalogda ara"
+            />
+          </div>
+          <div class="tv-genres" id="tv-genres"></div>
+          <ul class="tv-results-list" id="tv-results"></ul>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Duraklatma -->
+    <div id="pause-screen" class="overlay hidden">
+      <div class="pause-card">
+        <div class="pause-title">DURAKLATILDI</div>
+        <div class="pause-sub">Karanlık seni bekliyor.</div>
+        <div class="pause-actions">
+          <button type="button" id="pause-resume" class="menu-btn primary">Devam Et</button>
+          <button type="button" id="pause-save" class="menu-btn">Kaydet ve Ana Menü</button>
+          <button type="button" id="pause-settings" class="menu-btn">Ayarlar</button>
+          <button type="button" id="pause-quit" class="menu-btn">Kaydetmeden Çık</button>
+        </div>
+        <div class="pause-hint">Devam etmek için tıkla ya da <kbd>ESC</kbd></div>
+      </div>
+    </div>
+
+    <!-- Ölüm -->
+    <div id="death-screen" class="overlay end-screen hidden">
+      <h1>Seni Buldu</h1>
+      <p>
+        Ev, yakaladığını içeride tutar.<br />
+        Unutma: ışık onu yakar. Huzmeyi üzerinde tut — ve pillerine dikkat et.
+      </p>
+      <div class="end-actions">
+        <button type="button" id="retry-btn" class="menu-btn primary">Tekrar Dene</button>
+        <button type="button" id="death-continue-btn" class="menu-btn hidden">Kayıttan Devam Et</button>
+        <button type="button" id="death-menu-btn" class="menu-btn">Ana Menü</button>
+      </div>
+    </div>
+
+    <!-- Kaçış -->
+    <div id="win-screen" class="overlay end-screen hidden">
+      <h1>Kaçtın</h1>
+      <p id="win-stats"></p>
+      <div class="end-actions">
+        <button type="button" id="again-btn" class="menu-btn primary">Tekrar Gir</button>
+        <button type="button" id="win-menu-btn" class="menu-btn">Ana Menü</button>
+      </div>
+      <div class="ending-credit">
+        Bu oyun Turan G. için Barış K. tarafından yapılmıştır.<br />
+        Bridge Horror House (MIT, BridgeMind) temel alınmış, genişletilmiştir.
+      </div>
+    </div>
+
+    <!-- Ayarlar -->
+    <div id="settings-screen" class="overlay modal hidden">
+      <div class="modal-card">
+        <div class="modal-kicker">AYARLAR</div>
+        <h2>Karanlığı Kendine Göre Ayarla</h2>
+        <div class="set-row">
+          <label for="set-master">Ana Ses</label>
+          <input id="set-master" type="range" min="0" max="100" step="1" />
+          <output id="set-master-val" for="set-master">80</output>
+        </div>
+        <div class="set-row">
+          <label for="set-tv">Televizyon Sesi</label>
+          <input id="set-tv" type="range" min="0" max="100" step="1" />
+          <output id="set-tv-val" for="set-tv">70</output>
+        </div>
+        <div class="set-row">
+          <label for="set-sens">Fare Hassasiyeti</label>
+          <input id="set-sens" type="range" min="0.3" max="2.5" step="0.05" />
+          <output id="set-sens-val" for="set-sens">1.00</output>
+        </div>
+        <div class="set-row">
+          <label for="set-quality">Grafik Kalitesi</label>
+          <select id="set-quality">
+            <option value="auto">Otomatik (Önerilen)</option>
+            <option value="low">Düşük</option>
+            <option value="medium">Orta</option>
+            <option value="high">Yüksek</option>
+          </select>
+          <output></output>
+        </div>
+        <div class="set-row toggle-row">
+          <label for="set-adaptive">Uyarlanabilir Çözünürlük</label>
+          <input id="set-adaptive" type="checkbox" />
+          <output></output>
+        </div>
+        <div class="set-row toggle-row">
+          <label for="set-grain">Film Greni</label>
+          <input id="set-grain" type="checkbox" />
+          <output></output>
+        </div>
+        <div class="set-row toggle-row">
+          <label for="set-invert">Fare Ters Çevir (Y ekseni)</label>
+          <input id="set-invert" type="checkbox" />
+          <output></output>
+        </div>
+        <div class="set-foot">
+          <button type="button" id="set-fullscreen" class="menu-btn">Tam Ekran</button>
+          <button type="button" id="set-close" class="menu-btn primary">Kapat</button>
+        </div>
+        <div class="set-note">Ayarlar anında uygulanır ve bu bilgisayarda saklanır.</div>
+      </div>
+    </div>
+
+    <!-- Hakkında -->
+    <div id="about-screen" class="overlay modal hidden">
+      <div class="modal-card about-card">
+        <div class="modal-kicker">HAKKINDA</div>
+        <h2>Kara Ev</h2>
+        <p class="about-lead">Üç kat. Beş kilit. Tek çıkış.</p>
+        <p>
+          Kara Ev, açık kaynaklı <strong>Bridge Horror House</strong> (MIT, BridgeMind) oyununun ruhu korunarak genişletilmiş bir sürümüdür: daha geniş bir
+          ev, üç kat, merdivenler, yeni odalar, yeni notlar, kayıt sistemi ve salondaki kanepeden rahatça izlenebilen, YouTube destekli bir televizyon.
+        </p>
+        <ul>
+          <li><strong>Temel alınan oyun:</strong> Bridge Horror House — Copyright (c) 2026 BridgeMind — MIT Lisansı (LICENSE-BRIDGE-HORROR-HOUSE.txt).</li>
+          <li><strong>Geliştirme:</strong> Barış K. — Turan G. için.</li>
+          <li><strong>Teknoloji:</strong> Three.js, Vite, Electron. Tüm dokular ve sesler çalışma anında prosedürel olarak üretilir; oyuna ait ses/doku dosyası yoktur.</li>
+          <li><strong>Televizyon:</strong> YouTube IFrame Player API. Videolar YouTube üzerinden oynatılır; internet bağlantısı gerekir.</li>
+        </ul>
+        <div class="set-foot">
+          <button type="button" id="about-close" class="menu-btn primary">Kapat</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ana ekran -->
+    <div id="title-screen" class="overlay">
+      <div class="title-inner">
+        <div class="title-kicker">BİR KORKU OYUNU</div>
+        <h1>Kara Ev</h1>
+        <div class="sub">Üç kat. Beş kilit. Tek çıkış.</div>
+        <div class="title-menu">
+          <button type="button" id="btn-continue" class="menu-btn hidden">Devam Et</button>
+          <button type="button" id="btn-start" class="menu-btn primary">Yeni Oyun</button>
+          <button type="button" id="btn-settings" class="menu-btn">Ayarlar</button>
+          <button type="button" id="btn-about" class="menu-btn">Hakkında</button>
+        </div>
+        <div class="controls">
+          <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Yürü</div>
+          <div><kbd>FARE</kbd> Bak</div>
+          <div><kbd>SHIFT</kbd> Koş</div>
+          <div><kbd>E</kbd> Etkileşim</div>
+          <div><kbd>F</kbd> El Feneri</div>
+          <div><kbd>ESC</kbd> Duraklat</div>
+        </div>
+        <div class="title-story">
+          Beş pirinç anahtarı bul, üç katı araştır ve ön kapıyı aç. Sana doğru geldiğinde huzmeni üzerinde tut — ışık onu yakar, ama pillerini de yer.<br />
+          Salondaki televizyon hâlâ çalışıyor. Kanepenin üstündesin; istersen kısa bir mola ver.
+        </div>
+        <div class="warn">KULAKLIK ÖNERİLİR · ANİ YÜKSEK SES VE TİTREYEN GÖRÜNTÜLER İÇERİR</div>
+        <div class="title-credit">
+          Bu oyun Turan G. için Barış K. tarafından yapılmıştır.<br />
+          <span>Bridge Horror House (MIT, BridgeMind) temel alınmış, genişletilmiştir.</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="fade" class="overlay"></div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
