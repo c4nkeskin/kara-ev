@@ -338,6 +338,40 @@ body.no-grain #grain {
   white-space: nowrap;
 }
 
+#objective-hint {
+  display: none;
+  position: absolute;
+  top: 56px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 80vw;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+  color: #8c8272;
+  text-shadow: 0 0 8px #000;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Sessiz başlangıç: anahtar yuvaları gizlenir, sakin hedef ve ipucu görünür. */
+body.dormant #keys {
+  display: none;
+}
+
+body.dormant #objective-hint {
+  display: block;
+}
+
+body.dormant #objective {
+  text-transform: none;
+  letter-spacing: 0.08em;
+  font-family: var(--serif);
+  font-size: 1.05rem;
+  color: #b5aa93;
+}
+
 #keys {
   position: absolute;
   top: 58px;
@@ -488,6 +522,7 @@ body.no-grain #grain {
 
 /* Rahat izleme modu: HUD neredeyse tamamen çekilir */
 body.tv-sit #objective,
+body.tv-sit #objective-hint,
 body.tv-sit #keys,
 body.tv-sit #battery,
 body.tv-sit #crosshair,

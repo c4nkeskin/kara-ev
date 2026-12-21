@@ -94,6 +94,10 @@ export const BATTERY_REFILL = 45;
 
 /** Ekranda gösterilen kısa metinler. */
 export const TEXT = {
+  objectiveDormant: 'Ev sessiz. Henüz hiçbir şeye dokunmadın.',
+  dormantHint: 'İlk anahtarı ya da pili aldığında gece başlar.',
+  dormantToast: 'Ev sessiz. Etrafı gez, televizyonu aç. Hazır olduğunda ilk eşyayı al.',
+  dormantAwake: 'Ev uyandı. Artık başladı.',
   objectiveStart: 'Beş pirinç anahtarı bul',
   objectiveFrontDoor: 'ÖN KAPIYA KOŞ',
   keyLocked: (have) => `Sıkı kilitli. Beş anahtar deliği var. Elinde ${have} anahtar var.`,

@@ -6,6 +6,7 @@ Bridge Horror House (MIT, BridgeMind) temel alınarak hazırlanan ilk Kara Ev s�
 
 ### Yeni
 
+- **Sessiz başlangıç:** Yeni oyunda ilk anahtar ya da pil alınana kadar oyun başlamaz; ev serbestçe gezilir, televizyon izlenir, notlar okunur. Sayaç durur, pil azalmaz, hayalet/gerilim kapalıdır, kayıt yazılmaz. İlk anahtar ya da pil alındığında "Ev uyandı. Artık başladı." bildirimiyle asıl oyun başlar. HUD'da sakin hedef ve "İlk anahtarı ya da pili aldığında gece başlar." ipucu görünür; duraklatma ekranındaki kayıt düğmesi bu aşamada "Menüye Dön" olur.
 - **Üç katlı, 27 odalı ev (her katta 9 oda):** zemin kat (Salon, Giriş Holü, Yemek Odası, Koridor, Çalışma Odası, Yatak Odası, Mutfak, Banyo, Kiler), 1. kat (Ebeveyn Yatak Odası, Üst Hol, Kütüphane, Koridor, Çocuk Odası, Banyo, Misafir Odası, Arşiv, Kiler), 2. kat (Eski Eşya Deposu, Tavan Arası Holü, Hizmetçi Odası, Koridor, Sandık Odası, Dikiş Odası, Tavan Arası, Kurutma Odası, Kömürlük); iki merdiven boşluğu, yeni mobilyalar.
 - **Beş anahtar / beş kilit:** mutfak, çalışma odası, ana yatak odası, kütüphane ve sandık odasına dağıtılmış anahtarlar. İkinci anahtardan sonra takip, beşinci anahtardan sonra elektrik kesintisi ve final kovalamacası.
 - **Salondaki YouTube televizyonu:** gerçek YouTube IFrame oynatıcısı, sehpa üzerinde kanepenin karşısında; aç/kapa, oynat/duraklat, ileri/geri sarma, ses, sessiz, oynatma listesi, 49 videoluk doğrulanmış katalog (tür ve arama), bağlantı/kimlik yapıştırma ve oEmbed ile başlık bulma.

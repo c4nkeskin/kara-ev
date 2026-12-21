@@ -38,6 +38,8 @@ export class Player {
     this.flashlightOn = true;
     this.flickerTime = 0;
     this.battery = 100;
+    /** false iken pil tükenmez (sessiz başlangıç aşaması). */
+    this.batteryDrain = true;
     this.burning = false;
     this.stairCooldown = 0;
     /** Kat değişince çağrılır: (yeniKat, merdiven, yön) */
@@ -176,7 +178,7 @@ export class Player {
     }
 
     // --- battery ---
-    if (this.flashlightOn && this.battery > 0) {
+    if (this.batteryDrain && this.flashlightOn && this.battery > 0) {
       this.battery -= dt * (DRAIN_PER_SEC + (this.burning ? BURN_DRAIN_PER_SEC : 0));
       if (this.battery <= 0) {
         this.battery = 0;

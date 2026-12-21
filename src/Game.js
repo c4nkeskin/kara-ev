@@ -37,6 +37,8 @@ export class Game {
     this.banishes = 0;
     this.elapsed = 0;
     this.sitting = false;
+    /** Sessiz başlangıç: yeni oyunda ilk anahtar/pil alınana kadar oyun henüz başlamadı sayılır. */
+    this.dormant = false;
     this._hadLock = false;
     this._runId = 0;
     this._runStarted = false;
@@ -193,6 +195,11 @@ export class Game {
 
     $('pause-resume')?.addEventListener('click', () => this._resume());
     $('pause-save')?.addEventListener('click', () => {
+      if (this.dormant) {
+        // Sessiz başlangıçta henüz kaydedilecek bir oyun yok; sadece menüye dön.
+        this._toMenu();
+        return;
+      }
       const ok = this._saveGame(true);
       this._toMenu();
       if (!ok) this.hud.toast('Kayıt yazılamadı.', 2600);
@@ -350,6 +357,8 @@ export class Game {
   _beginPlay(fromSave) {
     const runId = ++this._runId;
     this.state = 'playing';
+    this.dormant = !fromSave;
+    this.player.batteryDrain = !this.dormant;
     this._runStarted = true;
     this.chaseActive = false;
     this.escaping = false;
@@ -369,7 +378,7 @@ export class Game {
 
     this.audio.resume();
     this.audio.startAmbient();
-    this.audio.setDroneIntensity(this.keysFound >= 2 ? 0.45 : 0.1);
+    this.audio.setDroneIntensity(this.dormant ? 0.04 : this.keysFound >= 2 ? 0.45 : 0.1);
 
     this.hud.show();
     this.hud.setKeys(this.keysFound, TOTAL_KEYS);
@@ -380,18 +389,46 @@ export class Game {
     this.hud.hideNote();
     this.hud.hideJumpscare();
     this.hud.showFloor(FLOOR_NAMES[this.player.floor] || '', 3800);
-    this.hud.setObjective(this.escaping ? TEXT.objectiveFrontDoor : TEXT.objectiveStart);
+    this._refreshObjective();
+    this._syncDormantUi();
     this.player.enabled = true;
     this.player.lookEnabled = false;
     this._requestLock();
 
     if (!fromSave) {
-      this.hud.toast('Kara Ev — Üç kat. Beş kilit. Tek çıkış.', 4600);
-      this._after(1200, runId, () => this.audio.doorCreak());
-      this._after(4200, runId, () => this.audio.thump(0.3));
+      this.hud.toast(TEXT.dormantToast, 5200);
     } else {
       this.hud.toast('Kaldığın yerden devam ediyorsun.', 3200);
     }
+  }
+
+  _refreshObjective() {
+    this.hud.setObjective(this.escaping ? TEXT.objectiveFrontDoor : this.dormant ? TEXT.objectiveDormant : TEXT.objectiveStart);
+  }
+
+  /** Sessiz başlangıçta HUD ve duraklatma ekranı metinlerini duruma uydurur. */
+  _syncDormantUi() {
+    document.body.classList.toggle('dormant', this.dormant);
+    const save = $('pause-save');
+    if (save) save.textContent = this.dormant ? 'Menüye Dön' : 'Kaydet ve Ana Menü';
+    const sub = document.querySelector('#pause-screen .pause-sub');
+    if (sub) sub.textContent = this.dormant ? 'Ev hâlâ sessiz.' : 'Karanlık seni bekliyor.';
+    const hint = $('objective-hint');
+    if (hint) hint.textContent = this.dormant ? TEXT.dormantHint : '';
+  }
+
+  /** İlk anahtar ya da pil alındığında sessiz başlangıçtan asıl oyuna geç. */
+  _awaken() {
+    if (!this.dormant) return false;
+    this.dormant = false;
+    this.player.batteryDrain = true;
+    this.elapsed = 0;
+    this._refreshObjective();
+    this._syncDormantUi();
+    this.hud.flash('#1a0d04', 0.35, 260);
+    this.audio.thump(0.45);
+    this.audio.setDroneIntensity(0.2);
+    return true;
   }
 
   /** Yeni oyun: dünyayı başlangıç durumuna döndürür. */
@@ -427,6 +464,8 @@ export class Game {
     this.player.battery = 100;
     this.player.flashlightOn = true;
     this.player.burning = false;
+    this.player.batteryDrain = true;
+    this.dormant = false;
     this.player.reset(SPAWN.floor, SPAWN.x, SPAWN.z, SPAWN.yaw, SPAWN.pitch);
   }
 
@@ -499,7 +538,7 @@ export class Game {
   }
 
   _saveGame(silent = false) {
-    if (this.state === 'title' || this.state === 'escaped') return false;
+    if (this.state === 'title' || this.state === 'escaped' || this.dormant) return false;
     if (this.sitting) this._setSitting(false);
     const ok = this.save.write(this._serialize());
     this._refreshMenu();
@@ -512,6 +551,9 @@ export class Game {
     if (this.tv.isFocused()) this.tv.exitQuiet?.();
     this._exitTvState();
     this.state = 'title';
+    this.dormant = false;
+    this.player.batteryDrain = true;
+    document.body.classList.remove('dormant');
     this.player.enabled = false;
     this.player.lookEnabled = false;
     this.player.clearKeys();
@@ -777,12 +819,14 @@ export class Game {
         break;
       case 'battery':
         if (!info.group) break;
+        const awoke = this._awaken();
         this.house.removeBattery(info.group);
         this._removed.push({ kind: 'battery', group: info.group });
         this.takenBatteries.add(info.id);
         this.player.addBattery(BATTERY_REFILL);
         this.audio.batteryPickup();
-        this.hud.toast(TEXT.batteryTaken);
+        this.hud.toast(awoke ? `${TEXT.dormantAwake} ${TEXT.batteryTaken}` : TEXT.batteryTaken, awoke ? 4200 : undefined);
+        this._saveGame(true);
         break;
       case 'note':
         this.audio.click();
@@ -825,6 +869,8 @@ export class Game {
 
   _takeKey(info) {
     if (!info.group) return;
+    const awoke = this._awaken();
+    const wake = awoke ? `${TEXT.dormantAwake} ` : '';
     this.house.removeKey(info.group);
     this._removed.push({ kind: 'key', group: info.group });
     this.takenKeys.add(info.id);
@@ -840,14 +886,14 @@ export class Game {
     } else {
       this._saveGame(true);
       if (this.keysFound === 2) {
-        this.hud.toast(TEXT.keyTwo, 3600);
+        this.hud.toast(wake + TEXT.keyTwo, 3600);
         this.audio.setDroneIntensity(0.45);
         this.audio.growl();
       } else if (this.keysFound === 4) {
-        this.hud.toast(TEXT.keyFour, 3800);
+        this.hud.toast(wake + TEXT.keyFour, 3800);
         this.audio.setDroneIntensity(0.3);
       } else {
-        this.hud.toast(TEXT.keyTaken(TOTAL_KEYS - this.keysFound), 3000);
+        this.hud.toast(wake + TEXT.keyTaken(TOTAL_KEYS - this.keysFound), awoke ? 4200 : 3000);
         this.audio.setDroneIntensity(this.keysFound >= 2 ? 0.3 : 0.2);
       }
     }
@@ -935,16 +981,19 @@ export class Game {
     this.house.update(dt, t);
 
     if (this.state === 'playing') {
-      this.elapsed += dt;
+      if (!this.dormant) this.elapsed += dt;
       if (this.player.enabled) this.player.update(dt, this.house.getColliders(this.player.floor));
       else this.player.update(dt, []);
 
-      this.director.update(dt, this.player);
-      const caught = this.ghost.update(dt, this.player, t);
-      if (caught) this._onCaught();
+      // Sessiz başlangıçta gerilim, hayalet ve yakma sistemi tamamen kapalıdır.
+      if (!this.dormant) {
+        this.director.update(dt, this.player);
+        const caught = this.ghost.update(dt, this.player, t);
+        if (caught) this._onCaught();
+      }
 
       if (this.state === 'playing') {
-        this._updateBurn(dt);
+        if (!this.dormant) this._updateBurn(dt);
         this.hud.setBattery(this.player.battery);
 
         // yaklaştıkça nefes sesi
@@ -1068,6 +1117,7 @@ export class Game {
   debugState() {
     return {
       state: this.state,
+      dormant: this.dormant,
       floor: this.player.floor,
       x: Number(this.player.position.x.toFixed(2)),
       y: Number(this.camera.position.y.toFixed(2)),
