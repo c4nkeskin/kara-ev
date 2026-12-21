@@ -78,6 +78,7 @@ export class Game {
       {
         onExit: () => this._onTvExit(),
         onPower: (id, on) => this.house.setTvPower(id, on),
+        onZoom: (zoom) => this._onTvZoom(zoom),
         onWatched: () => {},
         isOccluded: (from, to) => this.house.isOccluded(from, to),
       },
@@ -794,6 +795,21 @@ export class Game {
     this._setSitting(true);
   }
 
+  /** Otururken kameranın FOV'u: kanepe/yatak modundaki yakınlaştırma menüsüyle ölçeklenir. */
+  _sitFov(sit) {
+    const zoom = this.tv.getZoom?.() || 1;
+    return Math.max(16, Math.min(BASE_FOV, sit.fov / zoom));
+  }
+
+  /** Sol taraftaki dikey yakınlaştırma menüsünden gelen yeni seviye. */
+  _onTvZoom() {
+    if (!this.sitting) return;
+    const spot = this.tvSpot || this.tv.focusedSpot();
+    if (!spot) return;
+    this.camera.fov = this._sitFov(spot.sit);
+    this.camera.updateProjectionMatrix();
+  }
+
   _setSitting(on) {
     if (on === this.sitting) return;
     const spot = this.tvSpot || this.tv.focusedSpot();
@@ -807,7 +823,7 @@ export class Game {
       this.player.flashlightOn = false;
       this.player.burning = false;
       this.player.sitAt(sit.x, sit.y, sit.z, sit.yaw, sit.pitch);
-      this.camera.fov = sit.fov;
+      this.camera.fov = this._sitFov(sit);
       this.camera.updateProjectionMatrix();
       document.body.classList.add('tv-sit');
       this.tv.setSitting(true);

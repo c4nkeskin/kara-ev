@@ -30,6 +30,59 @@ const SCREEN_PX_H = 720;
 const CSS_BACK_OFFSET = 0; // ekran = TV'nin ekran düzlemi
 const CSS_COVER_OFFSET = -0.012; // bekleme perdesi ekranın 1,2 cm önünde (ekranın üstünü örter)
 const COVER_UI_OFFSET = 0.002; // arayüz perdesi ekranın 2 mm önünde: dört köşe ekranla birebir örtüşür
+// Arayüz perdesi 1280x720 taban boyutundadır; ekranın dört köşesinin izdüşümüne
+// perspektif doğru bir homografi (matrix3d) ile oturtulur. Böylece yandan bakışta
+// dikdörtgen bir kutuya sıkışıp "dikey şerit" gibi görünmez.
+const COVER_BASE_W = 1280;
+const COVER_BASE_H = 720;
+
+// Kanepe/yatak modundaki yakınlaştırma (FOV çarpanı): 1 = varsayılan, büyük = daha yakın.
+const ZOOM_MIN = 0.8;
+const ZOOM_MAX = 2.2;
+const ZOOM_STEP = 0.05;
+const ZOOM_STORAGE = 'karaev.tvzoom.v1';
+
+/** (0,0)-(w,h) dikdörtgenini verilen dört köşeye (TL,TR,BR,BL) götüren homografiyi çözer. */
+function solveRectHomography(w, h, dst) {
+  const src = [
+    [0, 0],
+    [w, 0],
+    [w, h],
+    [0, h],
+  ];
+  const A = [];
+  const b = [];
+  for (let i = 0; i < 4; i++) {
+    const [x, y] = src[i];
+    const [X, Y] = dst[i];
+    A.push([x, y, 1, 0, 0, 0, -X * x, -X * y]);
+    b.push(X);
+    A.push([0, 0, 0, x, y, 1, -Y * x, -Y * y]);
+    b.push(Y);
+  }
+  // 8x8 doğrusal sistem — kısmi pivotlu Gauss yok etme
+  const n = 8;
+  for (let col = 0; col < n; col++) {
+    let piv = col;
+    for (let r = col + 1; r < n; r++) if (Math.abs(A[r][col]) > Math.abs(A[piv][col])) piv = r;
+    if (Math.abs(A[piv][col]) < 1e-10) return null;
+    if (piv !== col) {
+      [A[piv], A[col]] = [A[col], A[piv]];
+      [b[piv], b[col]] = [b[col], b[piv]];
+    }
+    const d = A[col][col];
+    for (let c = col; c < n; c++) A[col][c] /= d;
+    b[col] /= d;
+    for (let r = 0; r < n; r++) {
+      if (r === col) continue;
+      const f = A[r][col];
+      if (!f) continue;
+      for (let c = col; c < n; c++) A[r][c] -= f * A[col][c];
+      b[r] -= f * b[col];
+    }
+  }
+  return b; // [h11,h12,h13,h21,h22,h23,h31,h32]
+}
 
 /* ------------------------------------------------------------------ */
 /*  SVG ikonları                                                       */
@@ -163,9 +216,12 @@ export class TVSystem {
     this.playToken = 0;
     this.urlMsgTimer = 0;
 
+    this.zoom = this._loadZoom();
     this._bindUi();
     this._injectIcons();
     this._bindNetwork();
+    this._initLayout();
+    this._applyZoomUi();
     settings.onChange(() => {
       this.applyVolume();
       this.syncNetBadge();
@@ -212,6 +268,107 @@ export class TVSystem {
     this.screenSpotId = spot.id;
   }
 
+  /* =================================================================== yakınlaştırma + düzen */
+
+  _loadZoom() {
+    let v = 1;
+    try {
+      const raw = window.localStorage?.getItem(ZOOM_STORAGE);
+      if (raw !== null && raw !== undefined && raw !== '') v = Number(raw);
+    } catch {
+      /* yok say */
+    }
+    if (!Number.isFinite(v)) v = 1;
+    return Math.round(Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, v)) * 100) / 100;
+  }
+
+  getZoom() {
+    return this.zoom;
+  }
+
+  /** Kanepe/yatak modundaki yakınlaştırma çarpanı (1 = varsayılan). Game kameranın FOV'unu buna göre ayarlar. */
+  setZoom(v) {
+    if (!Number.isFinite(v)) return;
+    const z = Math.round(Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, v)) * 100) / 100;
+    const changed = z !== this.zoom;
+    this.zoom = z;
+    this._applyZoomUi();
+    try {
+      window.localStorage?.setItem(ZOOM_STORAGE, String(z));
+    } catch {
+      /* yok say */
+    }
+    if (changed) this.handlers.onZoom?.(z);
+  }
+
+  _applyZoomUi() {
+    const range = this.el['tv-zoom-range'];
+    if (range) range.value = String(this.zoom);
+    const val = this.el['tv-zoom-val'];
+    if (val) {
+      const txt = (Math.round(this.zoom * 100) / 100).toFixed(2).replace(/0$/, '').replace('.', ',');
+      val.textContent = `${txt}×`;
+    }
+  }
+
+  _initLayout() {
+    if (typeof ResizeObserver !== 'undefined') {
+      this._layoutRO = new ResizeObserver(() => this._syncLayout());
+      for (const id of ['tv-topbar', 'tv-panel', 'tv-side', 'tv-zoom']) {
+        const node = this.el[id];
+        if (node) this._layoutRO.observe(node);
+      }
+    }
+    window.addEventListener('resize', () => this._syncLayout());
+    this._syncLayout();
+  }
+
+  /**
+   * Arayüz panelleri hiçbir pencere boyutunda üst üste binmesin: üst çubuk ve alt panelin
+   * gerçek yükseklikleri ölçülüp yan panel ile yakınlaştırma menüsü aralarına yerleştirilir;
+   * ortadaki mesaj kutusu da iki yan panelin arasında kalan alana sığdırılır.
+   */
+  _syncLayout() {
+    const root = this.uiRoot;
+    if (!root || root.classList.contains('hidden')) return;
+    const topEl = this.el['tv-topbar'];
+    const panelEl = this.el['tv-panel'];
+    if (!topEl || !panelEl) return;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const gap = 12;
+    const topR = topEl.getBoundingClientRect();
+    const panelR = panelEl.getBoundingClientRect();
+    if (topR.height === 0 || panelR.height === 0) return;
+    const top = Math.round(topR.bottom + gap);
+    const bottom = Math.max(0, Math.round(vh - panelR.top + gap));
+    root.style.setProperty('--tv-top', `${top}px`);
+    root.style.setProperty('--tv-bottom', `${bottom}px`);
+    root.style.setProperty('--tv-msg-top', `${top}px`);
+
+    const side = this.el['tv-side'];
+    const sideCollapsed = !side || side.classList.contains('collapsed');
+    const sideR = side && !sideCollapsed ? side.getBoundingClientRect() : null;
+    const zoom = this.el['tv-zoom'];
+    const zoomVisible = !!zoom && document.body.classList.contains('tv-sit');
+    const zoomR = zoomVisible ? zoom.getBoundingClientRect() : null;
+
+    let leftBound = 16;
+    if (zoomR && zoomR.width > 0) leftBound = Math.max(leftBound, zoomR.right + gap);
+    let rightBound = vw - 16;
+    if (sideR && sideR.width > 0) rightBound = Math.min(rightBound, sideR.left - gap);
+
+    const msg = this.el['tv-message'];
+    if (msg) {
+      const avail = Math.max(200, rightBound - leftBound);
+      const w = Math.min(560, avail);
+      const cx = Math.min(rightBound - w / 2, Math.max(leftBound + w / 2, vw / 2));
+      msg.style.left = `${Math.round(cx)}px`;
+      msg.style.width = `${Math.round(w)}px`;
+      msg.style.maxWidth = 'none';
+    }
+  }
+
   /* =================================================================== DOM */
 
   _bindUi() {
@@ -221,7 +378,7 @@ export class TVSystem {
       'tv-progress', 'tv-prev', 'tv-back', 'tv-play', 'tv-fwd', 'tv-next', 'tv-mute', 'tv-volume', 'tv-volume-val',
       'tv-toggle-side', 'tv-power', 'tv-url', 'tv-play-url', 'tv-add-queue', 'tv-url-msg', 'tv-side',
       'tv-tab-queue', 'tv-tab-catalog', 'tv-queue', 'tv-catalog-note', 'tv-search-input', 'tv-genres', 'tv-results',
-      'tv-net-badge',
+      'tv-net-badge', 'tv-zoom', 'tv-zoom-range', 'tv-zoom-val', 'tv-zoom-in', 'tv-zoom-out',
     ];
     for (const id of ids) {
       const node = root.querySelector(`#${id}`);
@@ -260,6 +417,10 @@ export class TVSystem {
       const v = Number(e.target.value);
       this.setVolumeSetting(v);
     });
+    on('tv-zoom-range', 'input', (e) => this.setZoom(Number(e.target.value)));
+    on('tv-zoom-in', 'click', () => this.setZoom(this.zoom + ZOOM_STEP));
+    on('tv-zoom-out', 'click', () => this.setZoom(this.zoom - ZOOM_STEP));
+    on('tv-zoom-val', 'click', () => this.setZoom(1));
 
     root.querySelectorAll('.tv-side-tabs button').forEach((btn) => {
       btn.addEventListener('click', () => this.setTab(btn.dataset.tab === 'catalog' ? 'catalog' : 'queue'));
@@ -380,6 +541,8 @@ export class TVSystem {
     this.sideCollapsed = !this.sideCollapsed;
     this.el['tv-side']?.classList.toggle('collapsed', this.sideCollapsed);
     this.el['tv-toggle-side']?.classList.toggle('active', !this.sideCollapsed);
+    this._syncLayout();
+    window.setTimeout(() => this._syncLayout(), 320);
   }
 
   /** Kanepe/yatak modundayken arayüzü sadeleştirmek için çağrılır. */
@@ -392,6 +555,7 @@ export class TVSystem {
         ? `<kbd>E</kbd>/<kbd>ESC</kbd> ${onBed ? 'Yataktan Kalk' : 'Kanepeden Kalk'} <i></i> <kbd>BOŞLUK</kbd> Oynat/Duraklat`
         : `<kbd>E</kbd>/<kbd>ESC</kbd> Kapat <i></i> <kbd>WASD</kbd> Yürü`;
     }
+    window.requestAnimationFrame(() => this._syncLayout());
   }
 
   flashUrlMsg(text, warn = false) {
@@ -597,6 +761,8 @@ export class TVSystem {
     this.uiVisible = true;
     this.uiRoot.classList.remove('hidden');
     this.el['tv-toggle-side']?.classList.add('active');
+    this._syncLayout();
+    window.requestAnimationFrame(() => this._syncLayout());
     if (!this.power.has(spot.id)) {
       this.power.add(spot.id);
       this.handlers.onPower(spot.id, true);
@@ -1461,6 +1627,8 @@ export class TVSystem {
       box.appendChild(row);
     }
     box.classList.remove('hidden');
+    this._syncLayout();
+    window.requestAnimationFrame(() => this._syncLayout());
     window.clearTimeout(this.msgTimer);
     if (autoHideMs > 0) {
       this.msgTimer = window.setTimeout(() => this.hideMessage(), autoHideMs);
@@ -1507,7 +1675,11 @@ export class TVSystem {
     }
   }
 
-  /** Bekleme perdesini açık televizyonun ekran dört köşesinin ekran uzayındaki izdüşümüne oturtur. */
+  /**
+   * Bekleme perdesini açık televizyonun ekran dört köşesinin izdüşümüne perspektif doğru
+   * bir homografi (matrix3d) ile oturtur. Böylece yandan/eğik bakışta da perde ekranın
+   * dörtgeniyle birebir çakışır; eksen hizalı bir kutuya sıkışıp dikey şerit gibi görünmez.
+   */
   syncCoverUi(camera) {
     const ui = this.coverUi || (this.coverUi = document.getElementById('tv-cover-ui'));
     if (!ui || !ui.classList.contains('is-on') || !this.uiVisible || !camera) return;
@@ -1517,22 +1689,34 @@ export class TVSystem {
     const w = spot.screenW / 2;
     const h = spot.screenH / 2;
     const q = this._cssPos(spot, COVER_UI_OFFSET);
+    camera.updateMatrixWorld();
+    const inv = camera.matrixWorldInverse;
     const v = new THREE.Vector3();
-    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-    for (const sx of [-1, 1]) {
-      for (const sy of [-1, 1]) {
-        v.set(q.x + a.tx * sx * w, q.y + sy * h, q.z + a.tz * sx * w).project(camera);
-        const px = (v.x * 0.5 + 0.5) * window.innerWidth;
-        const py = (-v.y * 0.5 + 0.5) * window.innerHeight;
-        minX = Math.min(minX, px); maxX = Math.max(maxX, px);
-        minY = Math.min(minY, py); maxY = Math.max(maxY, py);
-      }
+    const dst = [];
+    const pushCorner = (sx, sy) => {
+      v.set(q.x + a.tx * sx * w, q.y + sy * h, q.z + a.tz * sx * w);
+      // Kamera arkasında kalan köşe varsa perdeyi gizle
+      if (v.clone().applyMatrix4(inv).z > -0.05) return false;
+      v.project(camera);
+      const px = (v.x * 0.5 + 0.5) * window.innerWidth;
+      const py = (-v.y * 0.5 + 0.5) * window.innerHeight;
+      if (!Number.isFinite(px) || !Number.isFinite(py)) return false;
+      dst.push([px, py]);
+      return true;
+    };
+    // Sıra: sol-üst, sağ-üst, sağ-alt, sol-alt
+    if (!pushCorner(-1, 1) || !pushCorner(1, 1) || !pushCorner(1, -1) || !pushCorner(-1, -1)) {
+      ui.style.visibility = 'hidden';
+      return;
     }
-    if (!Number.isFinite(minX) || maxX - minX < 10) return;
-    ui.style.left = `${minX.toFixed(1)}px`;
-    ui.style.top = `${minY.toFixed(1)}px`;
-    ui.style.width = `${(maxX - minX).toFixed(1)}px`;
-    ui.style.height = `${(maxY - minY).toFixed(1)}px`;
+    const m = solveRectHomography(COVER_BASE_W, COVER_BASE_H, dst);
+    if (!m) {
+      ui.style.visibility = 'hidden';
+      return;
+    }
+    ui.style.visibility = '';
+    // m = [h11,h12,h13,h21,h22,h23,h31,h32] → CSS matrix3d (sütun öncelikli)
+    ui.style.transform = `matrix3d(${m[0]},${m[3]},0,${m[6]},${m[1]},${m[4]},0,${m[7]},0,0,1,0,${m[2]},${m[5]},0,1)`;
   }
 
   blurInputs() {

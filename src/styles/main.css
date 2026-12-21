@@ -165,15 +165,20 @@ kbd {
 #tv-cover-ui {
   display: none;
   position: absolute;
+  left: 0;
+  top: 0;
+  width: 1280px;
+  height: 720px;
+  transform-origin: 0 0;
   align-items: center;
   justify-content: center;
   background: radial-gradient(ellipse at 50% 40%, #101a2c 0%, #03060c 70%, #000 100%);
   color: #cfd8ea;
   text-align: center;
-  border: 4px solid #04060a;
   box-sizing: border-box;
   pointer-events: none;
   z-index: 0;
+  will-change: transform;
 }
 
 #tv-cover-ui.is-on {
@@ -181,18 +186,18 @@ kbd {
 }
 
 #tv-cover-ui .yt-fallback-inner {
-  gap: 8px;
+  gap: 16px;
 }
 
 #tv-cover-ui .yt-fallback-badge {
-  font-size: clamp(8px, 1.1vw, 14px);
-  letter-spacing: 0.34em;
+  font-size: 18px;
+  letter-spacing: 0.4em;
 }
 
 #tv-cover-ui #tv-cover-ui-text {
   font-family: var(--serif);
-  font-size: clamp(14px, 1.9vw, 24px);
-  letter-spacing: 0.06em;
+  font-size: 40px;
+  letter-spacing: 0.14em;
   color: #e7e2d6;
   white-space: nowrap;
 }
@@ -1243,7 +1248,7 @@ body.shake canvas#game {
 
 #tv-message {
   position: absolute;
-  top: 84px;
+  top: var(--tv-msg-top, 84px);
   left: 50%;
   transform: translateX(-50%);
   width: min(560px, 88vw);
@@ -1527,9 +1532,9 @@ body.shake canvas#game {
 
 #tv-side {
   position: absolute;
-  top: 86px;
+  top: var(--tv-top, 86px);
   right: max(3vw, 20px);
-  bottom: 190px;
+  bottom: var(--tv-bottom, 190px);
   width: min(320px, 30vw);
   display: flex;
   flex-direction: column;
@@ -1752,9 +1757,102 @@ body.tv-sit #tv-topbar {
   top: 10px;
 }
 
-body.tv-sit #tv-side {
-  top: 72px;
-  bottom: 150px;
+/* Kanepe/yatak modunda sol taraftaki dikey yakınlaştırma menüsü */
+#tv-zoom {
+  display: none;
+  position: absolute;
+  left: max(2vw, 16px);
+  top: var(--tv-top, 86px);
+  bottom: var(--tv-bottom, 190px);
+  width: 74px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 6px;
+  background: rgba(6, 8, 10, 0.82);
+  border: 1px solid rgba(217, 207, 187, 0.13);
+  border-radius: 3px;
+  backdrop-filter: blur(14px);
+  box-shadow: 0 14px 44px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+  z-index: 2;
+}
+
+body.tv-sit #tv-zoom {
+  display: flex;
+}
+
+.tv-zoom-title {
+  flex: none;
+  font-size: 7.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--brass-light);
+  white-space: nowrap;
+  text-align: center;
+}
+
+.tv-zoom-btn {
+  flex: none;
+  width: 30px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: rgba(236, 231, 220, 0.05);
+  border: 1px solid rgba(236, 231, 220, 0.13);
+  border-radius: 3px;
+  color: #ddd8cc;
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.tv-zoom-btn:hover {
+  background: rgba(201, 162, 90, 0.16);
+  border-color: rgba(201, 162, 90, 0.6);
+  color: #fff;
+}
+
+.tv-zoom-track {
+  flex: 1 1 auto;
+  min-height: 44px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#tv-zoom-range {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  height: 100%;
+  width: 24px;
+  margin: 0;
+  accent-color: var(--brass);
+  cursor: pointer;
+}
+
+.tv-zoom-val {
+  flex: none;
+  min-width: 46px;
+  padding: 3px 2px;
+  background: none;
+  border: 0;
+  color: rgba(236, 231, 220, 0.72);
+  font-family: var(--sans);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  cursor: pointer;
+}
+
+.tv-zoom-val:hover {
+  color: #fff;
 }
 
 /* Kanepede/yatakta izlerken de bağlantı yapıştırma alanı açık kalır; yalnızca biraz sıkışır. */

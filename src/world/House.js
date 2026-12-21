@@ -111,7 +111,7 @@ export const TV_SPOTS = [
     screenH: 1.06875, // tam 16:9
     range: 2.6,
     standW: 2.4,
-    sit: { x: -11.5, y: 1.12, z: 7.0, yaw: -Math.PI / 2, pitch: 0.02, fov: 50 },
+    sit: { x: -11.7, y: 1.12, z: 7.0, yaw: -Math.PI / 2, pitch: 0.02, fov: 50 },
     // Sehpanın kuzey yanından TV'ye bakacak şekilde ayağa kalk (sehpa ile TV sehpası arası dar).
     standPos: { x: -10.3, z: 5.45, yaw: -2.475 },
   },
@@ -716,10 +716,11 @@ export class House {
     // Kanepe: sırtı batı duvarına yakın, yüzü doğuya (televizyona) dönük.
     // "Kanepede İzle" modu kamerayı oturağa oturtur; gövde çarpışması yaklaşmayı sınırlar.
     // Kanepeye bakıp E: doğrudan kanepede TV izleme moduna geçirir (arka kapıdan değil).
-    this._model(0, 'loungeSofaLong', -11.7, 7.0, 2.6, 1.12, 1.0, PI / 2, {
-      collider: { minX: -12.3, maxX: -11.2, minZ: 5.7, maxZ: 8.3 },
+    // Sehpa ile arasındaki geçiş rahatlasın diye kanepe batıya 20 cm çekildi.
+    this._model(0, 'loungeSofaLong', -11.9, 7.0, 2.6, 1.12, 1.0, PI / 2, {
+      collider: { minX: -12.5, maxX: -11.4, minZ: 5.7, maxZ: 8.3 },
     });
-    this._markSeat(0, -11.7, 7.0, 1.0, 1.12, 2.6, PI / 2, { type: 'seat', tvId: 'living', seat: 'sofa' });
+    this._markSeat(0, -11.9, 7.0, 1.0, 1.12, 2.6, PI / 2, { type: 'seat', tvId: 'living', seat: 'sofa' });
     // Diğer salon eşyaları
     this._model(0, 'loungeChairRelax', -5.9, 8.6, 1.0, 1.0, 1.0, -PI / 2, { fallback: 'fabric' }); // koltuk (okuma köşesi)
     // Sehpa kanepenin önünde (kanepe ile TV sehpası arasında), TV'nin arkasında değil.

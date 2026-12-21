@@ -124,6 +124,25 @@
         <div id="tv-url-msg" class="tv-url-msg" aria-live="polite"></div>
       </div>
 
+      <!-- Kanepe/yatak modunda sol taraftaki dikey yakınlaştırma menüsü -->
+      <aside id="tv-zoom" aria-label="Yakınlaştırma">
+        <div class="tv-zoom-title">YAKINLAŞTIRMA</div>
+        <button type="button" class="tv-zoom-btn" id="tv-zoom-in" title="Yakınlaştır" aria-label="Yakınlaştır">+</button>
+        <div class="tv-zoom-track">
+          <input
+            id="tv-zoom-range"
+            type="range"
+            min="0.8"
+            max="2.2"
+            step="0.05"
+            value="1"
+            aria-label="Yakınlaştırma seviyesi"
+          />
+        </div>
+        <button type="button" class="tv-zoom-val" id="tv-zoom-val" title="Sıfırla (1,0×)">1,0×</button>
+        <button type="button" class="tv-zoom-btn" id="tv-zoom-out" title="Uzaklaştır" aria-label="Uzaklaştır">−</button>
+      </aside>
+
       <aside id="tv-side">
         <div class="tv-side-tabs">
           <button type="button" data-tab="queue" class="active">Oynatma Listesi</button>
