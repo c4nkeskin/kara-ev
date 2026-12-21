@@ -2,6 +2,14 @@
 
 ## Yayınlanmamış geliştirmeler (1.0.0 sonrası)
 
+### 22 Aralık 2026 düzeltmeleri
+
+- **Kapılar duvarları kesmiyor:** Açılan kapı kanatları komşu duvarın içine giriyordu. Kapılara menteşe tarafı seçeneği eklendi; çalışma odası ve çocuk odası kapıları doğu menteşesine alınıp kuzeye doğru açılıyor, çarpışma kutuları da bu yöne göre güncellendi. Yedi kapının tamamı açıkken duvar/çerçeve/eşya çakışması olmadığı doğrulandı.
+- **Portre sayısı 8'e indirildi:** 15 portreden her katta görünür, duvara sıfır ve pencere/kapı/mobilya ile çakışmayan 8 tanesi bırakıldı (zemin katta 2, 1. katta 3, 2. katta 3).
+- **1. ve 2. kat kapı eşiklerindeki görüntü bozulmaları giderildi:** Kat döşemeleri dikdörtgen parçalara bölünmek yerine merdiven boşluğu delikli tek parça olarak üretiliyor; parça sınırları kapı eşiklerinden geçip dikiş/boşluk oluşturmuyor. Duvar üstleri üst kat döşemesinin içine 1 cm gömülerek eşik ile döşeme arasındaki z-fighting kaldırıldı.
+- **Oturma yalnızca eşyadan:** `C` kısayolu ve TV panelindeki "Kanepede İzle" düğmesi kaldırıldı. Salon kanepesi, üst hol kanepesi ve hizmetçi odası yatağına bakıp `E` demek ilgili televizyonu açar ve doğrudan oturma moduna geçirir; `E`/`ESC` ile kalkılır. Kanepe ve yatak modelleri ince panellerden oluştuğu için etkileşim görünmez bir sınır kutusuyla güvenilir hale getirildi.
+- **Televizyon görüntüsü ekranı fiziksel olarak tam kaplıyor:** Kamerayı oynatıcıya sığdıran FOV / görüntü kaydırma hilesi kaldırıldı. YouTube yüzeyi artık TV gövdesindeki 16:9 ekran düzlemiyle aynı yerde ve boyuttadır; WebGL gövde gerçek bir çerçeve olarak ekranın dışında kalır. Video; önden, yandan, oturarak ve ayakta bakışta kenardan kenara ekranı kaplar.
+
 ### Yeni
 
 - **Gerçek, yürünebilir merdivenler:** Batı (zemin → 1. kat) ve doğu (1. → 2. kat) merdivenleri artık ışınlanma değil, sürekli eğimli basamaklarla yürünür. Giriş konum tabanlıdır (merdiven ağzına basınca başlar); yanlardan kayma sınırlanır, her iki kattaki korkuluk ve bariyerler koridordan boşluğa düşmeyi engeller, varışta kat otomatik değişir. Merdiven ortasında kayıt yapılırsa oyuncu alt sahanlığa yazılır.

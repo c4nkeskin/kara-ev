@@ -80,7 +80,6 @@ export class Game {
         onPower: (id, on) => this.house.setTvPower(id, on),
         onWatched: () => {},
         isOccluded: (from, to) => this.house.isOccluded(from, to),
-        onSit: () => this._toggleSit(),
       },
       this.settings,
     );
@@ -782,16 +781,17 @@ export class Game {
     this.tvSpot = null;
   }
 
-  _toggleSit() {
+  /**
+   * Kanepe/yatağın kendisiyle etkileşim: ilgili televizyonu açar ve doğrudan oturma/izleme
+   * moduna geçirir. Panelde düğme ya da klavye kısayolu yoktur; tek yol eşyaya E ile bakmaktır.
+   */
+  _sitOnSeat(info) {
     if (this.state !== 'playing') return;
-    if (this.sitting) {
-      this._setSitting(false);
-      this.hud.toast(this._sitLeaveText || 'Kanepeden kalktın.', 1800);
-    } else if (this.tv.isFocused()) {
-      const spot = this.tv.focusedSpot();
-      if (spot && this.player.floor !== spot.floor) return;
-      this._setSitting(true);
-    }
+    const spot = TV_SPOTS.find((t) => t.id === info.tvId);
+    if (!spot || this.player.floor !== spot.floor) return;
+    if (this.sitting) return;
+    this._enterTv(spot);
+    this._setSitting(true);
   }
 
   _setSitting(on) {
@@ -951,6 +951,9 @@ export class Game {
           this.audio.lockedRattle();
           this.hud.toast(TEXT.keyLocked(this.keysFound), 3200);
         }
+        break;
+      case 'seat':
+        this._sitOnSeat(info);
         break;
       case 'tv': {
         const spot = TV_SPOTS.find((t) => t.id === info.tvId) ?? TV_SPOTS[0];
@@ -1152,6 +1155,10 @@ export class Game {
                         : 'Ön kapı'
                       : type === 'tv'
                         ? TEXT.tvHint
+                        : type === 'seat'
+                          ? info.seat === 'bed'
+                            ? 'Yatakta TV izle'
+                            : 'Kanepede TV izle'
                         : type === 'door'
                           ? TEXT.door
                           : null,

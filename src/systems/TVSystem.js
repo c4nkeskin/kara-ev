@@ -23,13 +23,13 @@ const TV_MIN_ATTEN = 0.035;
 const TV_NEAR_DIST = 1.2;
 const TV_NEAR_NORM = 1 + Math.pow(TV_NEAR_DIST / TV_NEAR_REF, TV_FALLOFF_EXP);
 
-const SCREEN_PX_W = 1180;
-const SCREEN_PX_H = 664;
-// CSS3D ekranı, gerçek ekran yüzeyinin biraz gerisinde (TV gövdesinin içinde) durur:
-// böylece WebGL'deki gövde çerçevesi ekranın çevresinde çerçeve gibi görünür.
-const CSS_BACK_OFFSET = 0.14;
-const CSS_COVER_OFFSET = 0.128;
-const COVER_UI_OFFSET = 0.12;
+// CSS3D ekran yüzeyi tam 16:9 (1280x720) ve TV'nin ekran düzleminin (spot) tam üstünde durur.
+// WebGL çerçevesi ekranın dışında kalır; ekran ile çerçeve arasında boşluk ya da kayma olmaz.
+const SCREEN_PX_W = 1280;
+const SCREEN_PX_H = 720;
+const CSS_BACK_OFFSET = 0; // ekran = TV'nin ekran düzlemi
+const CSS_COVER_OFFSET = -0.012; // bekleme perdesi ekranın 1,2 cm önünde (ekranın üstünü örter)
+const COVER_UI_OFFSET = 0.002; // arayüz perdesi ekranın 2 mm önünde: dört köşe ekranla birebir örtüşür
 
 /* ------------------------------------------------------------------ */
 /*  SVG ikonları                                                       */
@@ -154,13 +154,6 @@ export class TVSystem {
     this.occludedCache = false;
     this.occlTimer = 0;
 
-    // TV odak görünümü (ekranı panellerin arasına sığdıran kamera uyarlaması)
-    this._uiBaseFov = null;
-    this._lastFitFov = 0;
-    this._fitActive = false;
-    this._fitTmp = new THREE.Vector3();
-    this._fitBox = { minX: 0, maxX: 0, minY: 0, maxY: 0 };
-
     this.el = {};
     this.dragging = false;
     this.uiTimer = 0;
@@ -193,7 +186,7 @@ export class TVSystem {
     return { nx: Math.sin(a), nz: Math.cos(a), tx: Math.cos(a), tz: -Math.sin(a) };
   }
 
-  /** CSS3D ekranının dünya konumu (ekran yüzeyinin CSS_BACK_OFFSET kadar gerisi). */
+  /** CSS3D ekran/perde düzleminin dünya konumu (ekran yüzeyinin normali boyunca offset kadar önü/gerisi). */
   _cssPos(spot, offset = CSS_BACK_OFFSET) {
     const { nx, nz } = this._axes(spot);
     return { x: spot.x - nx * offset, y: spot.y, z: spot.z - nz * offset };
@@ -228,7 +221,7 @@ export class TVSystem {
       'tv-progress', 'tv-prev', 'tv-back', 'tv-play', 'tv-fwd', 'tv-next', 'tv-mute', 'tv-volume', 'tv-volume-val',
       'tv-toggle-side', 'tv-power', 'tv-url', 'tv-play-url', 'tv-add-queue', 'tv-url-msg', 'tv-side',
       'tv-tab-queue', 'tv-tab-catalog', 'tv-queue', 'tv-catalog-note', 'tv-search-input', 'tv-genres', 'tv-results',
-      'tv-sit-btn', 'tv-net-badge',
+      'tv-net-badge',
     ];
     for (const id of ids) {
       const node = root.querySelector(`#${id}`);
@@ -250,13 +243,6 @@ export class TVSystem {
     on('tv-toggle-side', 'click', () => this.toggleSide());
     on('tv-play-url', 'click', () => void this.playFromInput());
     on('tv-add-queue', 'click', () => void this.addFromInput());
-    on('tv-sit-btn', 'click', () => {
-      try {
-        this.handlers.onSit?.();
-      } catch (err) {
-        console.warn('[TV] kanepe düğmesi hatası', err);
-      }
-    });
     on('tv-url', 'keydown', (e) => {
       if (e.key === 'Enter') {
         e.preventDefault();
@@ -396,18 +382,15 @@ export class TVSystem {
     this.el['tv-toggle-side']?.classList.toggle('active', !this.sideCollapsed);
   }
 
-  /** Kanepe modundayken arayüzü sadeleştirmek için çağrılır. */
+  /** Kanepe/yatak modundayken arayüzü sadeleştirmek için çağrılır. */
   setSitting(sitting) {
-    // Game, oturma/kalkma geçişinde kameranın FOV'unu kendisi ayarlar; uyarlamayı sıfırla.
-    this._uiBaseFov = null;
-    this._lastFitFov = 0;
     document.body.classList.toggle('tv-sit', !!sitting);
     const hint = this.el['tv-exit-hint'];
     if (hint) {
       const onBed = this.focusedSpot()?.id === 'servant';
       hint.innerHTML = sitting
         ? `<kbd>E</kbd>/<kbd>ESC</kbd> ${onBed ? 'Yataktan Kalk' : 'Kanepeden Kalk'} <i></i> <kbd>BOŞLUK</kbd> Oynat/Duraklat`
-        : `<kbd>E</kbd>/<kbd>ESC</kbd> Kapat <i></i> <kbd>WASD</kbd> Yürü <i></i> <kbd>C</kbd> ${onBed ? 'Yatakta İzle' : 'Kanepede İzle'}`;
+        : `<kbd>E</kbd>/<kbd>ESC</kbd> Kapat <i></i> <kbd>WASD</kbd> Yürü`;
     }
   }
 
@@ -614,8 +597,6 @@ export class TVSystem {
     this.uiVisible = true;
     this.uiRoot.classList.remove('hidden');
     this.el['tv-toggle-side']?.classList.add('active');
-    const sitBtn = this.el['tv-sit-btn'];
-    if (sitBtn) sitBtn.textContent = spot.id === 'servant' ? 'Yatakta İzle' : 'Kanepede İzle';
     if (!this.power.has(spot.id)) {
       this.power.add(spot.id);
       this.handlers.onPower(spot.id, true);
@@ -1554,121 +1535,6 @@ export class TVSystem {
     ui.style.height = `${(maxY - minY).toFixed(1)}px`;
   }
 
-  /* =================================================================== odak görünümü (ekranı sığdır) */
-
-  /** Ekranın dört köşesinin piksel sınır kutusu. Kamera ekranın arkasındaysa false döner. */
-  _screenCornersPx(spot, camera, out) {
-    const a = this._axes(spot);
-    const w = spot.screenW / 2;
-    const h = spot.screenH / 2;
-    const q = this._cssPos(spot, 0);
-    const v = this._fitTmp;
-    let minX = Infinity;
-    let maxX = -Infinity;
-    let minY = Infinity;
-    let maxY = -Infinity;
-    for (const sx of [-1, 1]) {
-      for (const sy of [-1, 1]) {
-        v.set(q.x + a.tx * sx * w, q.y + sy * h, q.z + a.tz * sx * w).project(camera);
-        if (!Number.isFinite(v.x) || !Number.isFinite(v.y) || v.z >= 1) return false;
-        const px = (v.x * 0.5 + 0.5) * window.innerWidth;
-        const py = (-v.y * 0.5 + 0.5) * window.innerHeight;
-        if (px < minX) minX = px;
-        if (px > maxX) maxX = px;
-        if (py < minY) minY = py;
-        if (py > maxY) maxY = py;
-      }
-    }
-    out.minX = minX;
-    out.maxX = maxX;
-    out.minY = minY;
-    out.maxY = maxY;
-    return true;
-  }
-
-  /**
-   * TV arayüzü açıkken YouTube ekranını üst çubuk, alt panel ve (açıksa) yan panelin
-   * arasında kalan boş alana tam sığdırır: FOV'u ekranın en-boy oranını koruyacak şekilde
-   * ayarlar ve görüntüyü view offset ile o boş alanın ortasına taşır. Böylece hangi pencere
-   * boyutunda olursa olsun video kırpılmaz, panellerin altında kalmaz.
-   */
-  _fitScreenView(camera) {
-    const W = window.innerWidth;
-    const H = window.innerHeight;
-    if (this._uiBaseFov == null) {
-      camera.clearViewOffset();
-      this._uiBaseFov = camera.fov;
-      this._lastFitFov = camera.fov;
-    }
-    const spot = this.visibleSpot || this.focusedSpot() || this.audioSpot;
-    const topbar = this.el['tv-topbar'];
-    const panel = this.el['tv-panel'];
-    const side = this.el['tv-side'];
-    if (!spot || !topbar || !panel || !(W > 0) || !(H > 0)) return;
-    if (!this._inFrontOf(spot, camera.position)) return;
-
-    const tb = topbar.getBoundingClientRect();
-    const pb = panel.getBoundingClientRect();
-    let left = 16;
-    let right = W - 16;
-    if (side && !this.sideCollapsed) {
-      const sb = side.getBoundingClientRect();
-      if (sb.width > 40) right = Math.min(right, sb.left - 12);
-    }
-    const top = tb.bottom + 10;
-    const bottom = pb.top - 10;
-    const safeW = Math.max(120, right - left);
-    const safeH = Math.max(90, bottom - top);
-    const safeCX = (left + right) / 2;
-    const safeCY = (top + bottom) / 2;
-
-    const base = this._uiBaseFov;
-    const bb = this._fitBox;
-    camera.clearViewOffset();
-    camera.fov = base;
-    camera.updateMatrixWorld();
-    camera.updateProjectionMatrix();
-    if (!this._screenCornersPx(spot, camera, bb)) {
-      camera.fov = base;
-      camera.updateProjectionMatrix();
-      return;
-    }
-    const bw = Math.max(1, bb.maxX - bb.minX);
-    const bh = Math.max(1, bb.maxY - bb.minY);
-    const s = Math.max(bw / safeW, bh / safeH);
-    const tanBase = Math.tan(THREE.MathUtils.degToRad(base) / 2);
-    let fov = THREE.MathUtils.radToDeg(2 * Math.atan(tanBase * s));
-    fov = Math.max(26, Math.min(104, fov));
-    camera.fov = fov;
-    camera.updateProjectionMatrix();
-    if (!this._screenCornersPx(spot, camera, bb)) {
-      camera.fov = base;
-      camera.updateProjectionMatrix();
-      return;
-    }
-    // İçerik merkezini güvenli alanın merkezine taşı (view offset içeriği ters yöne kaydırır).
-    const dx = safeCX - (bb.minX + bb.maxX) / 2;
-    const dy = safeCY - (bb.minY + bb.maxY) / 2;
-    camera.setViewOffset(W, H, -dx, -dy, W, H);
-    this._lastFitFov = fov;
-    this._fitActive = true;
-  }
-
-  /** Odak görünümü uyarlamasını geri al (FOV'u Game'in bıraktığı değere dokunmadan). */
-  _releaseFit(camera) {
-    if (!this._fitActive) {
-      this._uiBaseFov = null;
-      return;
-    }
-    const ours = Math.abs(camera.fov - this._lastFitFov) < 1e-4;
-    camera.clearViewOffset();
-    if (ours && this._uiBaseFov != null) camera.fov = this._uiBaseFov;
-    camera.updateProjectionMatrix();
-    this._fitActive = false;
-    this._uiBaseFov = null;
-    this._lastFitFov = 0;
-  }
-
   blurInputs() {
     const active = document.activeElement;
     if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA')) active.blur();
@@ -1721,15 +1587,6 @@ export class TVSystem {
         e.stopImmediatePropagation();
         this.toggleMute();
         break;
-      case 'KeyC':
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        try {
-          this.handlers.onSit?.();
-        } catch {
-          /* yok say */
-        }
-        break;
       case 'KeyE':
       case 'Escape':
         e.preventDefault();
@@ -1746,8 +1603,6 @@ export class TVSystem {
   tick(dt, camera) {
     this.updateVisibility(camera, dt);
     this.updateSpatialAudio(dt, camera);
-    if (this.uiVisible) this._fitScreenView(camera);
-    else if (this._fitActive || this._uiBaseFov != null) this._releaseFit(camera);
     if (!this.uiVisible) return;
     this.syncCoverUi(camera);
     if (this.dragging) return;

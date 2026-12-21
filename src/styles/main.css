@@ -103,12 +103,11 @@ kbd {
 }
 
 #yt-screen {
-  width: 1180px;
-  height: 664px;
+  width: 1280px;
+  height: 720px;
   background: #000;
   overflow: hidden;
   position: relative;
-  box-shadow: 0 0 60px rgba(120, 160, 255, 0.25);
 }
 
 #yt-player,
@@ -127,8 +126,8 @@ kbd {
 
 /* Bekleme / çevrimdışı perdesi: ekranın 1,2 cm önünde duran ayrı CSS3D düzlemi. */
 #yt-cover {
-  width: 1180px;
-  height: 664px;
+  width: 1280px;
+  height: 720px;
   position: relative;
   pointer-events: none;
 }
@@ -1767,10 +1766,6 @@ body.tv-sit .tv-source .tv-chip {
 body.tv-sit .tv-url-msg {
   min-height: 12px;
   font-size: 10px;
-}
-
-body.tv-sit #tv-sit-btn {
-  display: none;
 }
 
 /* Küçük ekranlarda taşmayı önle */

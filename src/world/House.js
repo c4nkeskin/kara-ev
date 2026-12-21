@@ -108,7 +108,7 @@ export const TV_SPOTS = [
     z: 7.0,
     rotY: -Math.PI / 2, // ekran batıya (−x), kanepenin olduğu yöne bakar
     screenW: 1.9,
-    screenH: 1.07,
+    screenH: 1.06875, // tam 16:9
     range: 2.6,
     standW: 2.4,
     sit: { x: -11.5, y: 1.12, z: 7.0, yaw: -Math.PI / 2, pitch: 0.02, fov: 50 },
@@ -125,7 +125,7 @@ export const TV_SPOTS = [
     z: 9.7,
     rotY: Math.PI, // güney duvarında, kuzeye (odaya) bakar
     screenW: 1.9,
-    screenH: 1.07,
+    screenH: 1.06875,
     range: 3.3,
     standW: 2.4,
     sit: { x: 0.0, y: FLOOR_H + 1.12, z: 7.25, yaw: Math.PI, pitch: 0.07, fov: 50 },
@@ -141,7 +141,7 @@ export const TV_SPOTS = [
     z: 4.2,
     rotY: 0, // kuzey duvarında, yatağın karşısına bakar
     screenW: 1.9,
-    screenH: 1.07,
+    screenH: 1.06875,
     range: 3.2,
     standW: 2.4,
     sit: { x: 10.8, y: FLOOR_H * 2 + 1.25, z: 7.3, yaw: 0, pitch: 0.08, fov: 50 },
@@ -153,6 +153,8 @@ export const TV_SPOTS = [
 export const TV_SPOT = TV_SPOTS[0];
 
 const WALL_T = 0.25;
+/** Kat döşemesi kalınlığı: duvarlar bir üst katın döşemesiyle çakışmasın diye bu kadar kısa biter. */
+const SLAB_T = 0.12;
 
 /* Duvarlar: dir 'x' → z = at boyunca x ekseninde; dir 'z' → x = at boyunca z ekseninde.
  * gaps: kapı / geçiş boşlukları [başlangıç, bitiş]. */
@@ -207,12 +209,14 @@ const WALL_DEFS = [
 
 class Door {
   /** Menteşeli kapı: x yönlü bir duvarda, (hingeX, wallZ) noktasından +x'e uzanır. */
-  constructor(parent, floor, hingeX, wallZ, width, material, openAngle = 1.95) {
+  constructor(parent, floor, hingeX, wallZ, width, material, openAngle = 1.95, flip = false) {
     this.floor = floor;
     this.hingeX = hingeX;
     this.wallZ = wallZ;
     this.width = width;
     this.openAngle = openAngle;
+    /** flip=true: menteşe boşluğun sağ (doğu) ucundadır, kanat −x yönüne uzanır. */
+    this.flip = !!flip;
     this.angle = 0;
     this.target = 0;
     this.speed = 2.2;
@@ -222,33 +226,34 @@ class Door {
     this.group.position.set(hingeX, fy, wallZ);
     const geo = new THREE.BoxGeometry(width - 0.04, 2.42, 0.07);
     this.mesh = new THREE.Mesh(geo, material);
-    this.mesh.position.set(width / 2, 1.21, 0);
+    const dir = this.flip ? -1 : 1;
+    this.mesh.position.set((dir * width) / 2, 1.21, 0);
     this.mesh.castShadow = true;
     this.group.add(this.mesh);
     const knob = new THREE.Mesh(
       new THREE.SphereGeometry(0.035, 8, 8),
       new THREE.MeshStandardMaterial({ color: 0x6a5a30, metalness: 0.8, roughness: 0.4 })
     );
-    knob.position.set(width - 0.12, 1.05, 0.06);
+    knob.position.set(dir * (width - 0.12), 1.05, 0.06);
     this.group.add(knob);
     parent.add(this.group);
     this.mesh.userData.interact = { type: 'door', door: this };
   }
 
   get isClosed() {
-    return this.angle < 0.12;
+    return Math.abs(this.angle) < 0.12;
   }
   get isOpen() {
-    return this.angle > this.openAngle - 0.2;
+    return Math.abs(this.angle) > this.openAngle - 0.2;
   }
 
   setOpen(open, speed = 2.2) {
-    this.target = open ? this.openAngle : 0;
+    this.target = open ? (this.flip ? -this.openAngle : this.openAngle) : 0;
     this.speed = speed;
   }
 
   toggle() {
-    this.setOpen(this.target < 0.5);
+    this.setOpen(!this.isOpen);
   }
 
   update(dt) {
@@ -263,8 +268,8 @@ class Door {
     if (!this.isClosed) return null;
     return {
       f: this.floor,
-      minX: this.hingeX,
-      maxX: this.hingeX + this.width,
+      minX: this.flip ? this.hingeX - this.width : this.hingeX,
+      maxX: this.flip ? this.hingeX : this.hingeX + this.width,
       minZ: this.wallZ - 0.1,
       maxZ: this.wallZ + 0.1,
     };
@@ -344,15 +349,37 @@ export class House {
 
   /* ---------------- structure ---------------- */
 
-  _slabPiece(minX, maxX, minZ, maxZ, yTop, thick = 0.12) {
-    const w = maxX - minX;
-    const d = maxZ - minZ;
+  /**
+   * Tek parça kat döşemesi: dış dikdörtgen + isteğe bağlı merdiven boşluğu deliği.
+   * Daha önce döşeme dikdörtgen parçalara bölünüyordu; parça sınırları (z=1.32 ve z=2.78)
+   * tam kapı eşiklerinden geçip 1. ve 2. katta görünür dikişler/boşluklar oluşturuyordu.
+   * UV'ler dünya metre cinsinden olduğundan döşeme tahtaları kesintisiz devam eder.
+   */
+  _slabFloor(yTop, hole, X0, X1, Z0, Z1, thick = SLAB_T) {
+    const shape = new THREE.Shape();
+    shape.moveTo(X0, -Z0);
+    shape.lineTo(X1, -Z0);
+    shape.lineTo(X1, -Z1);
+    shape.lineTo(X0, -Z1);
+    shape.closePath();
+    if (hole) {
+      const p = new THREE.Path();
+      p.moveTo(hole.minX, -hole.minZ);
+      p.lineTo(hole.maxX, -hole.minZ);
+      p.lineTo(hole.maxX, -hole.maxZ);
+      p.lineTo(hole.minX, -hole.maxZ);
+      p.closePath();
+      shape.holes.push(p);
+    }
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: thick, bevelEnabled: false, curveSegments: 1 });
+    // Şekil düzlemi (x, y) = (dünya x, −dünya z); katı yukarı doğru kalınlık kadar çıkar.
+    geo.rotateX(-Math.PI / 2);
     const tex = this._floorTex.clone();
     tex.needsUpdate = true;
-    tex.repeat.set(w / 2.4, d / 2.4);
+    tex.repeat.set(1 / 2.4, 1 / 2.4); // UV = şekil koordinatı (metre)
     const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.86, metalness: 0.04 });
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, thick, d), mat);
-    mesh.position.set((minX + maxX) / 2, yTop - thick / 2, (minZ + maxZ) / 2);
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.y = yTop - thick;
     mesh.receiveShadow = true;
     this.scene.add(mesh);
     this.occluders.push(mesh);
@@ -366,19 +393,11 @@ export class House {
     const Z0 = -10.2;
     const Z1 = 10.2;
     // zemin kat döşemesi
-    this._slabPiece(X0, X1, Z0, Z1, 0);
+    this._slabFloor(0, null, X0, X1, Z0, Z1);
     // 1. kat döşemesi — batıdaki merdiven boşluğu
-    const h1 = STAIRS[0].hole;
-    this._slabPiece(X0, X1, Z0, h1.minZ, FLOOR_H);
-    this._slabPiece(X0, X1, h1.maxZ, Z1, FLOOR_H);
-    this._slabPiece(X0, h1.minX, h1.minZ, h1.maxZ, FLOOR_H);
-    this._slabPiece(h1.maxX, X1, h1.minZ, h1.maxZ, FLOOR_H);
+    this._slabFloor(FLOOR_H, STAIRS[0].hole, X0, X1, Z0, Z1);
     // 2. kat döşemesi — doğudaki merdiven boşluğu
-    const h2 = STAIRS[1].hole;
-    this._slabPiece(X0, X1, Z0, h2.minZ, FLOOR_H * 2);
-    this._slabPiece(X0, X1, h2.maxZ, Z1, FLOOR_H * 2);
-    this._slabPiece(X0, h2.minX, h2.minZ, h2.maxZ, FLOOR_H * 2);
-    this._slabPiece(h2.maxX, X1, h2.minZ, h2.maxZ, FLOOR_H * 2);
+    this._slabFloor(FLOOR_H * 2, STAIRS[1].hole, X0, X1, Z0, Z1);
     // çatı tavanı
     const roofTex = this.mats.ceiling.map.clone();
     roofTex.needsUpdate = true;
@@ -401,14 +420,18 @@ export class House {
     const gaps = (def.gaps || []).slice().sort((a, b) => a[0] - b[0]);
     let cursor = def.from;
     const segs = [];
+    // Duvarlar üst katın döşemesinin altına kadar yükselir (WALL_H - SLAB_T): aksi hâlde
+    // duvarın üst yüzü ile bir üst katın döşemesi aynı düzlemde kalıp eşiklerde z-fighting yapıyordu.
+    // 1 cm üst kat döşemesinin içine girer: görünür yüzeyler çakışmaz, ince boşluk kalmaz.
+    const wallTop = WALL_H - SLAB_T + 0.01;
     for (const [g0, g1] of gaps) {
       if (g0 > cursor) segs.push([cursor, g0]);
       // kapı boşluğunun üstündeki lento
-      this._wallBox(f, def, g0, g1, 2.45, WALL_H, false);
+      this._wallBox(f, def, g0, g1, 2.45, wallTop, false);
       cursor = g1;
     }
     if (cursor < def.to) segs.push([cursor, def.to]);
-    for (const [a, b] of segs) this._wallBox(f, def, a, b, 0, WALL_H, true);
+    for (const [a, b] of segs) this._wallBox(f, def, a, b, 0, wallTop, true);
   }
 
   _wallBox(f, def, a, b, y0, y1, collide) {
@@ -569,9 +592,9 @@ export class House {
   /* ---------------- doors ---------------- */
 
   _addDoor(f, hingeX, wallZ, width, extra = {}) {
-    const d = new Door(this.scene, f, hingeX, wallZ, width, this.mats.wood);
+    const d = new Door(this.scene, f, hingeX, wallZ, width, this.mats.wood, 1.95, !!extra.flip);
     if (extra.open) {
-      d.angle = d.target = d.openAngle;
+      d.angle = d.target = d.flip ? -d.openAngle : d.openAngle;
       d.group.rotation.y = d.angle;
     }
     this.doors.push(d);
@@ -582,13 +605,15 @@ export class House {
   _buildDoors() {
     const props = this.props;
     // Zemin kat
-    props.studyDoor = this._addDoor(0, -13.6, 1.2, 1.4);
+    // Çalışma odasının kapısı batı duvarına (x=-14) çok yakın olduğundan menteşesi doğu ucuna
+    // alındı ve kuzeye doğru açılıyor; böylece açık kanat duvarın içine girmiyor.
+    props.studyDoor = this._addDoor(0, -12.2, 1.2, 1.4, { flip: true });
     props.bedroomDoor = this._addDoor(0, -6.2, 1.2, 1.4, { open: true });
     props.bathroomDoor = this._addDoor(0, 5.6, 1.2, 1.4);
     props.frontDoor = this._addDoor(0, -0.9, 10, 1.8);
     props.frontDoor.mesh.userData.interact = { type: 'frontdoor', door: props.frontDoor };
     // 1. kat
-    props.childDoor = this._addDoor(1, -13.6, 1.2, 1.4);
+    props.childDoor = this._addDoor(1, -12.2, 1.2, 1.4, { flip: true });
     props.bathDoor = this._addDoor(1, -6.2, 1.2, 1.4);
     // 2. kat
     props.sandikDoor = this._addDoor(2, -11.7, 1.2, 1.4);
@@ -652,6 +677,22 @@ export class House {
     return mesh;
   }
 
+  /**
+   * Kanepe/yatağa bakınca E ile TV izleme modunu açar. Mobilya modelleri ince panellerden
+   * oluştuğu için nişan ışını aralıklardan geçebilir; bu yüzden etkileşim için mobilyayı
+   * saran görünmez bir kutu (proxy) kullanılır. Görünen modelin kendisine dokunulmaz.
+   */
+  _markSeat(f, x, z, w, h, d, rotY, info) {
+    const fy = f * FLOOR_H;
+    const mat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false });
+    const proxy = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    proxy.position.set(x, fy + h / 2, z);
+    proxy.rotation.y = rotY;
+    proxy.userData.interact = { ...info };
+    this.scene.add(proxy);
+    this.interactables.push(proxy);
+  }
+
   /** Duvar/oda sınırına göre eksen hizalı tek parça mobilya için kısa yol. */
   _rug(f, x, z, w, d, r = 36, g = 24, b = 24) {
     const rug = new THREE.Mesh(
@@ -674,9 +715,11 @@ export class House {
     // --- SALON (x -14..-4, z 4..10) ---
     // Kanepe: sırtı batı duvarına yakın, yüzü doğuya (televizyona) dönük.
     // "Kanepede İzle" modu kamerayı oturağa oturtur; gövde çarpışması yaklaşmayı sınırlar.
+    // Kanepeye bakıp E: doğrudan kanepede TV izleme moduna geçirir (arka kapıdan değil).
     this._model(0, 'loungeSofaLong', -11.7, 7.0, 2.6, 1.12, 1.0, PI / 2, {
       collider: { minX: -12.3, maxX: -11.2, minZ: 5.7, maxZ: 8.3 },
     });
+    this._markSeat(0, -11.7, 7.0, 1.0, 1.12, 2.6, PI / 2, { type: 'seat', tvId: 'living', seat: 'sofa' });
     // Diğer salon eşyaları
     this._model(0, 'loungeChairRelax', -5.9, 8.6, 1.0, 1.0, 1.0, -PI / 2, { fallback: 'fabric' }); // koltuk (okuma köşesi)
     // Sehpa kanepenin önünde (kanepe ile TV sehpası arasında), TV'nin arkasında değil.
@@ -797,6 +840,7 @@ export class House {
     this._model(1, 'loungeSofaLong', 0, 7.0, 2.6, 1.12, 1.0, 0, {
       collider: { minX: -1.35, maxX: 1.35, minZ: 6.48, maxZ: 7.52 },
     });
+    this._markSeat(1, 0, 7.0, 2.6, 1.12, 1.0, 0, { type: 'seat', tvId: 'landing', seat: 'sofa' });
     this._model(1, 'sideTableDrawers', 2.9, 9.4, 1.2, 0.85, 0.5, PI); // konsol
     this._rug(1, 0, 7.4, 3.2, 2.4, 34, 28, 30);
 
@@ -874,7 +918,9 @@ export class House {
     this._rug(2, 0, 7.0, 3.0, 2.2, 36, 28, 24);
 
     // --- HİZMETÇİ ODASI (x 4..14, z 4..10) ---
+    // Yatağa bakıp E: doğrudan yatakta TV izleme moduna geçirir.
     this._model(2, 'bedDouble', 10.8, 7.8, 1.7, 0.52, 2.2, PI, { fallback: 'fabric' }); // yatak (baş güneyde)
+    this._markSeat(2, 10.8, 7.8, 1.7, 0.62, 2.2, PI, { type: 'seat', tvId: 'servant', seat: 'bed' });
     this._model(2, 'sideTableDrawers', 13.3, 8.8, 1.1, 1.0, 0.6, -PI / 2); // şifonyer (not burada)
     this._model(2, 'bookcaseClosedDoors', 6.0, 9.5, 1.2, 1.9, 0.5, PI); // dolap
     this._model(2, 'desk', 6.2, 6.4, 1.0, 0.75, 0.6, 0); // küçük çalışma masası
@@ -933,11 +979,33 @@ export class House {
     this.scene.add(g);
 
     const standW = spot.standW ?? 2.4;
-    const body = new THREE.Mesh(new THREE.BoxGeometry(1.98, 1.16, 0.1), this.mats.darkMetal);
-    body.position.set(0, 0, -0.06);
+    // Gövde: ekranın açıkta kaldığı gerçek bir çerçeve. Ekran düzlemi (spot) lokal z=0'dır;
+    // CSS3D YouTube yüzeyi de tam olarak bu düzleme ve bu dikdörtgene oturur, çerçeve onu örtmez.
+    const outerW = 1.98;
+    const outerH = 1.16;
+    const bezelSide = (outerW - spot.screenW) / 2;
+    const bezelTop = (outerH - spot.screenH) / 2;
+    const body = new THREE.Mesh(new THREE.BoxGeometry(outerW, outerH, 0.07), this.mats.darkMetal);
+    body.position.set(0, 0, -0.055); // arka kapak: ön yüzü z=-0.02
+    const frameParts = [
+      [new THREE.BoxGeometry(outerW, bezelTop, 0.05), 0, spot.screenH / 2 + bezelTop / 2, -0.005],
+      [new THREE.BoxGeometry(outerW, bezelTop, 0.05), 0, -spot.screenH / 2 - bezelTop / 2, -0.005],
+      [new THREE.BoxGeometry(bezelSide, spot.screenH, 0.05), -spot.screenW / 2 - bezelSide / 2, 0, -0.005],
+      [new THREE.BoxGeometry(bezelSide, spot.screenH, 0.05), spot.screenW / 2 + bezelSide / 2, 0, -0.005],
+    ];
+    const bezel = new THREE.Group();
+    for (const [geo, x, y, z] of frameParts) {
+      const bar = new THREE.Mesh(geo, this.mats.darkMetal);
+      bar.position.set(x, y, z);
+      bar.castShadow = true;
+      bar.receiveShadow = true;
+      bar.userData.interact = { type: 'tv', tvId: spot.id };
+      this.interactables.push(bar);
+      bezel.add(bar);
+    }
     const glowMat = this.mats.screen.clone();
     const glow = new THREE.Mesh(new THREE.PlaneGeometry(spot.screenW, spot.screenH), glowMat);
-    glow.position.set(0, 0, 0.006);
+    glow.position.set(0, 0, -0.001); // CSS ekran düzleminin hemen gerisinde
     const neck = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.34, 0.18), this.mats.darkMetal);
     neck.position.set(0, -0.73, 0.1);
     const fy = spot.floor * FLOOR_H;
@@ -951,7 +1019,7 @@ export class House {
       this.interactables.push(m);
       g.add(m);
     }
-    g.add(glow);
+    g.add(bezel, glow);
 
     // sehpa çarpışma kutusu (eksen hizalı AABB)
     const nx = Math.sin(spot.rotY);
@@ -1111,21 +1179,15 @@ export class House {
     // Portreler — her biri duvarın iç yüzüne sıfır, pencere/kapı boşluğu ya da mobilya ile çakışmaz.
     // (ry: π kuzeye bakan güney duvarı, 0 güneye bakan kuzey duvarı, π/2 doğuya bakan batı duvarı,
     //  -π/2 batıya bakan doğu duvarı.)
-    this._portrait(0, -5.2, 1.8, 9.86, Math.PI); // salon, güney duvarı (x=-4 bölme duvarından uzak)
-    this._portrait(0, 7.2, 1.8, 9.86, Math.PI); // yemek odası, güney duvarı (dolap ile pencere arası)
-    this._portrait(0, -13.86, 1.8, 0.5, Math.PI / 2); // çalışma odası, batı duvarı
-    this._portrait(0, 13.86, 1.8, 8.8, -Math.PI / 2); // yemek odası, doğu duvarı (pencerenin güneyi)
-    this._portrait(0, 2.2, 2.0, 1.35, 0); // koridor, mutfak kapısının yanındaki duvar
-    this._portrait(1, -9.9, 1.8, 9.86, Math.PI); // ebeveyn odası, güney duvarı (yatak başının üstü)
-    this._portrait(1, 7.8, 1.8, 9.86, Math.PI); // kütüphane, güney duvarı (pencere ile kitaplıklar arası)
+    // Toplam 8 portre: her katta görünür, duvara sıfır ve pencere/kapı/eşyayla çakışmayanlar.
+    this._portrait(0, -5.2, 1.8, 9.86, Math.PI); // salon, güney duvarı
+    this._portrait(0, 7.2, 1.8, 9.86, Math.PI); // yemek odası, güney duvarı
+    this._portrait(1, -9.9, 1.8, 9.86, Math.PI); // ebeveyn odası, güney duvarı
     this._portrait(1, -13.86, 1.8, 0.4, Math.PI / 2); // çocuk odası, batı duvarı
-    this._portrait(1, 3.86, 1.9, 6.6, -Math.PI / 2); // üst hol, doğu duvarı (x=4 duvarının hol yüzü)
-    this._portrait(1, 2.2, 1.9, 1.35, 0); // koridor, misafir odası kapısının yanındaki duvar
-    this._portrait(2, -8.5, 1.8, 9.86, Math.PI); // depo, güney duvarı (pencere ile raf arası)
-    this._portrait(2, 12.3, 1.8, 9.86, Math.PI);
-    this._portrait(2, 0.6, 1.9, 9.86, Math.PI);
-    this._portrait(2, -13.86, 1.8, 0.2, Math.PI / 2);
-    this._portrait(2, 13.86, 1.8, 0.0, -Math.PI / 2);
+    this._portrait(1, 3.86, 1.9, 6.6, -Math.PI / 2); // üst hol, doğu duvarı
+    this._portrait(2, 12.3, 1.8, 9.86, Math.PI); // hizmetçi odası, güney duvarı
+    this._portrait(2, 0.6, 1.9, 9.86, Math.PI); // tavan arası holü, güney duvarı
+    this._portrait(2, 13.86, 1.8, 0.0, -Math.PI / 2); // kömürlük, doğu duvarı
 
     // Mumlar
     this._candle(0, -11.4, 0.78, -8.2); // çalışma masası
