@@ -1,0 +1,36 @@
+KARA EV ? SES KAYNAKLARI
+T?m ses dosyalar? Freesound.org ?zerinden Creative Commons 0 (CC0 1.0, Kamu Mal?) lisans?yla indirilmi?tir.
+CC0 lisans? at?f zorunlulu?u getirmez; yine de kaynaklar a?a??da listelenmi?tir.
+Dosyalar oyun i?i kullan?m i?in ses seviyesi bak?m?ndan dengelenmi?tir (ffmpeg volume + MP3 160 kbps / 44.1 kHz).
+
+Dosya                | Ses                                       | Freesound kayd?
+---------------------+-------------------------------------------+---------------------------------------------------------
+amb_wind.mp3         | R?zg?r u?ultusu (ortam d?ng?s?)           | https://freesound.org/people/squashy555/sounds/331892/
+amb_rain.mp3         | Ya?mur damlas?/?at? sesi (ortam d?ng?s?)  | https://freesound.org/people/deadrobotmusic/sounds/663947/
+amb_drone.mp3        | Karanl?k ev ambiyans? (drone d?ng?s?)     | https://freesound.org/people/szegvari/sounds/560618/
+footstep_1.mp3       | Ah?ap zeminde ayak sesi 1                 | https://freesound.org/people/GiocoSound/sounds/421153/
+footstep_2.mp3       | Ah?ap zeminde ayak sesi 2                 | https://freesound.org/people/SoundsAreGr8/sounds/340983/
+floor_creak.mp3      | G?c?rdayan d??eme tahtas?                 | https://freesound.org/people/qubodup/sounds/802600/
+house_creak.mp3      | Evin i? g?c?rt?s?                         | https://freesound.org/people/qubodup/sounds/802593/
+door_creak.mp3       | Kap? g?c?rt?s?                            | https://freesound.org/people/XPLOman/sounds/390123/
+door_slam.mp3        | Kap? ?arpmas?                             | https://freesound.org/people/e.noodle/sounds/712745/
+thump.mp3            | Al?ak darbe / g?mb?rt?                    | https://freesound.org/people/Sadiquecat/sounds/719020/
+whisper.mp3          | F?s?lt?lar                                | https://freesound.org/people/NicknameLarry/sounds/489897/
+scream.mp3           | Jumpscare ???l???                         | https://freesound.org/people/SamsterBirdies/sounds/580320/
+banish.mp3           | Hayaletin ???ktan ka?arken ???l???        | https://freesound.org/people/Mega-X-stream/sounds/427412/
+growl.mp3            | Hayalet h?r?lt?s?                         | https://freesound.org/people/Kurlyjoe/sounds/476947/
+heartbeat.mp3        | Kalp at??? d?ng?s? (73 BPM)               | https://freesound.org/people/8bitmyketison/sounds/701100/
+chair_scrape.mp3     | Sandalye s?r?kleme                        | https://freesound.org/people/Joao_Janz/sounds/485145/
+pickup.mp3           | Anahtar/e?ya alma                         | https://freesound.org/people/sophiehall3535/sounds/248037/
+battery.mp3          | Pil yuvas? t?k?rt?s?                      | https://freesound.org/people/ludvique/sounds/71850/
+click.mp3            | El feneri d??mesi                         | https://freesound.org/people/Nox_Sound/sounds/557509/
+unlock.mp3           | Kap? kilidi a?ma                          | https://freesound.org/people/jakobhandersen/sounds/434770/
+locked.mp3           | Kilitli kap? toku?turma                   | https://freesound.org/people/MWsfx/sounds/573717/
+sizzle.mp3           | Yanma t?slama (e?le?me)                   | https://freesound.org/people/squareal/sounds/237407/
+chase_music.mp3      | Kovalama m?zi?i d?ng?s?                   | https://freesound.org/people/PearceWilsonKing/sounds/422274/
+stinger.mp3          | Gerilim vurgusu / jumpscare vurgu         | https://freesound.org/people/waffle.guy/sounds/867757/
+breath.mp3           | Hayalet nefesi                            | https://freesound.org/people/meltormen/sounds/530910/
+thunder.mp3          | G?k g?r?lt?s?                             | https://freesound.org/people/loganzsound/sounds/840628/
+static.mp3           | TV paraziti / statik                      | https://freesound.org/people/SmirnoffLulo/sounds/585861/
+
+Lisans: https://creativecommons.org/publicdomain/zero/1.0/

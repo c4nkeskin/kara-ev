@@ -2,7 +2,12 @@
 
 > Bu oyun **Turan G.** için **Barış K.** tarafından yapılmıştır.
 
-Kara Ev'de ses, doku veya yazı tipi dosyası **bulunmaz**: dokular, ışıklar, halılar, kapılar, eşyalar, ses efektleri, müzik/ambiyans katmanları ve arayüz simgeleri çalışma anında Three.js ve Web Audio API ile prosedürel olarak üretilir. Arayüzde sistem yazı tipleri kullanılır. **Mobilya modelleri** ise kamu malı (CC0) bir üçüncü taraf model paketinden gelir:
+Kara Ev'de doku veya yazı tipi dosyası **bulunmaz**: dokular, ışıklar, halılar, kapılar, eşyalar ve arayüz simgeleri çalışma anında Three.js ile prosedürel olarak üretilir; arayüzde sistem yazı tipleri kullanılır. **Sesler** gerçek kayıtlardan (Freesound, CC0 1.0), **mobilya modelleri** ise kamu malı (CC0) bir üçüncü taraf model paketinden gelir:
+
+## Ses kayıtları
+
+- **Freesound.org kayıtları — CC0 1.0 Universal (kamu malı)** — https://freesound.org  
+  `public/audio/` altındaki 27 MP3 dosyası (rüzgâr, yağmur, karanlık ev ambiyansı, ayak sesleri, döşeme ve kapı gıcırtıları, kapı çarpması, darbe, fısıltılar, jumpscare çığlığı, hayalet hırıltısı/çığlığı, kalp atışı, sandalye sürükleme, anahtar/pil/fener/kilit sesleri, yanma tıslama, kovalama müziği, gerilim vurgusu, nefes, gök gürültüsü, TV paraziti) bu siteden CC0 lisansıyla indirilmiştir. Dosyalar oyun içi denge için ses seviyesi bakımından ayarlanıp 160 kbps / 44.1 kHz MP3'e dönüştürülmüştür. Her dosyanın kayıt bağlantısı, yapımcısı ve lisansı `public/audio/CREDITS.txt` dosyasında tek tek listelenmiştir. Ses motoru (`src/systems/AudioEngine.js`) bu dosyaları Web Audio API ile çözer; konumsal pan, mesafeye göre azalma, yankı, döngü ve üst üste bindirme uygular.
 
 ## Mobilya modelleri
 

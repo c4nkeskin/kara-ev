@@ -1108,18 +1108,20 @@ export class House {
   }
 
   _buildDecor() {
-    // Portreler
-    this._portrait(0, -4.5, 1.8, 9.86, Math.PI);
-    this._portrait(0, 4.2, 1.8, 9.86, Math.PI);
-    this._portrait(0, -9.86, 1.8, 0.5, Math.PI / 2);
-    this._portrait(0, 13.86, 1.8, 6.8, -Math.PI / 2);
-    this._portrait(0, 0.0, 2.0, 1.32, 0);
-    this._portrait(1, -8.2, 1.8, 9.86, Math.PI);
-    this._portrait(1, 5.2, 1.8, 9.86, Math.PI);
-    this._portrait(1, -13.86, 1.8, 0.4, Math.PI / 2);
-    this._portrait(1, 3.98, 1.9, 6.6, -Math.PI / 2);
-    this._portrait(1, 0.4, 1.9, 1.32, 0);
-    this._portrait(2, -6.0, 1.8, 9.86, Math.PI);
+    // Portreler — her biri duvarın iç yüzüne sıfır, pencere/kapı boşluğu ya da mobilya ile çakışmaz.
+    // (ry: π kuzeye bakan güney duvarı, 0 güneye bakan kuzey duvarı, π/2 doğuya bakan batı duvarı,
+    //  -π/2 batıya bakan doğu duvarı.)
+    this._portrait(0, -5.2, 1.8, 9.86, Math.PI); // salon, güney duvarı (x=-4 bölme duvarından uzak)
+    this._portrait(0, 7.2, 1.8, 9.86, Math.PI); // yemek odası, güney duvarı (dolap ile pencere arası)
+    this._portrait(0, -13.86, 1.8, 0.5, Math.PI / 2); // çalışma odası, batı duvarı
+    this._portrait(0, 13.86, 1.8, 8.8, -Math.PI / 2); // yemek odası, doğu duvarı (pencerenin güneyi)
+    this._portrait(0, 2.2, 2.0, 1.35, 0); // koridor, mutfak kapısının yanındaki duvar
+    this._portrait(1, -9.9, 1.8, 9.86, Math.PI); // ebeveyn odası, güney duvarı (yatak başının üstü)
+    this._portrait(1, 7.8, 1.8, 9.86, Math.PI); // kütüphane, güney duvarı (pencere ile kitaplıklar arası)
+    this._portrait(1, -13.86, 1.8, 0.4, Math.PI / 2); // çocuk odası, batı duvarı
+    this._portrait(1, 3.86, 1.9, 6.6, -Math.PI / 2); // üst hol, doğu duvarı (x=4 duvarının hol yüzü)
+    this._portrait(1, 2.2, 1.9, 1.35, 0); // koridor, misafir odası kapısının yanındaki duvar
+    this._portrait(2, -8.5, 1.8, 9.86, Math.PI); // depo, güney duvarı (pencere ile raf arası)
     this._portrait(2, 12.3, 1.8, 9.86, Math.PI);
     this._portrait(2, 0.6, 1.9, 9.86, Math.PI);
     this._portrait(2, -13.86, 1.8, 0.2, Math.PI / 2);

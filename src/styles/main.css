@@ -1758,12 +1758,15 @@ body.tv-sit #tv-side {
   bottom: 150px;
 }
 
-body.tv-sit .tv-source {
-  display: none;
+/* Kanepede/yatakta izlerken de bağlantı yapıştırma alanı açık kalır; yalnızca biraz sıkışır. */
+body.tv-sit .tv-source .tv-input,
+body.tv-sit .tv-source .tv-chip {
+  height: 32px;
 }
 
 body.tv-sit .tv-url-msg {
-  display: none;
+  min-height: 12px;
+  font-size: 10px;
 }
 
 body.tv-sit #tv-sit-btn {

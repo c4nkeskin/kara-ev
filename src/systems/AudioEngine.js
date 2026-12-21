@@ -1,23 +1,58 @@
 /**
- * Every sound in the game is synthesized at runtime with the Web Audio API.
- * No audio files exist. Headphones strongly recommended.
+ * Kara Ev ses motoru — gerçek kayıtlı sesler (Freesound, CC0) + Web Audio işleme.
  *
- * v2: convolution reverb, rain + thunder weather bed, the entity's breathing
- * and growls, banish shrieks, a chase music layer, and a burn sizzle loop.
+ * Tüm sesler `public/audio/` altındaki MP3 dosyalarından yüklenir; Web Audio API
+ * ile konumsal (stereo pan), mesafeye göre azalan, hafif kilise yankılı (convolver)
+ * ve üst üste bindirilebilir biçimde çalınır. Kayıt listesi ve lisanslar
+ * `public/audio/CREDITS.txt` dosyasındadır.
  */
+const FILES = {
+  amb_wind: 'amb_wind',
+  amb_rain: 'amb_rain',
+  amb_drone: 'amb_drone',
+  footstep_1: 'footstep_1',
+  footstep_2: 'footstep_2',
+  floor_creak: 'floor_creak',
+  house_creak: 'house_creak',
+  door_creak: 'door_creak',
+  door_slam: 'door_slam',
+  thump: 'thump',
+  whisper: 'whisper',
+  scream: 'scream',
+  banish: 'banish',
+  growl: 'growl',
+  heartbeat: 'heartbeat',
+  chair_scrape: 'chair_scrape',
+  pickup: 'pickup',
+  battery: 'battery',
+  click: 'click',
+  unlock: 'unlock',
+  locked: 'locked',
+  static: 'static',
+  sizzle: 'sizzle',
+  chase_music: 'chase_music',
+  stinger: 'stinger',
+  breath: 'breath',
+  thunder: 'thunder',
+};
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
 export class AudioEngine {
   constructor() {
     this.ctx = new (window.AudioContext || window.webkitAudioContext)();
     this.master = this.ctx.createGain();
     this.master.gain.value = 0.9;
     const comp = this.ctx.createDynamicsCompressor();
-    comp.threshold.value = -18;
-    comp.knee.value = 12;
-    comp.ratio.value = 7;
+    comp.threshold.value = -16;
+    comp.knee.value = 14;
+    comp.ratio.value = 6;
+    comp.attack.value = 0.004;
+    comp.release.value = 0.22;
     this.master.connect(comp);
     comp.connect(this.ctx.destination);
 
-    // shared house reverb — a synthesized 2s decaying impulse response
+    // Ortak yankı (eski, boş ev hissi): sentetik, 2 sn'de sönen dürtü yanıtı
     this.reverb = this.ctx.createConvolver();
     this.reverb.buffer = this._makeImpulse(2.1, 2.6);
     const reverbOut = this.ctx.createGain();
@@ -25,711 +60,441 @@ export class AudioEngine {
     this.reverb.connect(reverbOut);
     reverbOut.connect(this.master);
 
-    this.heartbeatTimer = null;
-    this.chaseTimer = null;
-    this._noiseBuffer = this._makeNoise(2);
+    this.buffers = Object.create(null);
+    this._ambientOn = false;
+    this._beds = null;
+    this._breathGain = null;
+    this._sizzleGain = null;
+    this._heart = null;
+    this._heartBpm = 0;
+    this._chase = null;
+    this._droneLevel = 0;
+    this._sizzleLevel = 0;
+    this._breathLevel = 0;
+    this._base = new URL('audio/', document.baseURI).href;
+    this.loaded = this._loadAll();
   }
 
-  resume() { if (this.ctx.state === 'suspended') this.ctx.resume(); }
+  resume() {
+    if (this.ctx.state === 'suspended') {
+      try {
+        this.ctx.resume();
+      } catch {
+        /* yok say */
+      }
+    }
+  }
   get now() { return this.ctx.currentTime; }
 
-  /* ================= primitives ================= */
+  /* ================= dosya yükleme ================= */
 
-  _makeNoise(seconds) {
-    const buf = this.ctx.createBuffer(2, this.ctx.sampleRate * seconds, this.ctx.sampleRate);
-    for (let ch = 0; ch < 2; ch++) {
-      const d = buf.getChannelData(ch);
-      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    }
-    return buf;
+  async _loadAll() {
+    const entries = Object.entries(FILES);
+    await Promise.allSettled(
+      entries.map(async ([name, file]) => {
+        try {
+          const res = await fetch(this._base + file + '.mp3');
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const raw = await res.arrayBuffer();
+          const buf = await this.ctx.decodeAudioData(raw);
+          this.buffers[name] = buf;
+        } catch (err) {
+          console.warn('[ses] yüklenemedi:', file, err?.message || err);
+        }
+      }),
+    );
+    this._onLoaded();
+  }
+
+  _onLoaded() {
+    if (this._ambientOn) this._startBeds();
+    if (this._heartBpm) this._startHeart(this._heartBpm);
+    if (this._wantBreath != null) this._applyBreath();
+    if (this._wantSizzle != null) this._applySizzle();
   }
 
   _makeImpulse(seconds, decay) {
-    const len = this.ctx.sampleRate * seconds;
+    const len = Math.floor(this.ctx.sampleRate * seconds);
     const buf = this.ctx.createBuffer(2, len, this.ctx.sampleRate);
     for (let ch = 0; ch < 2; ch++) {
       const d = buf.getChannelData(ch);
-      for (let i = 0; i < len; i++) {
-        d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
-      }
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
     }
     return buf;
   }
 
-  _noiseSource(loop = false) {
-    const src = this.ctx.createBufferSource();
-    src.buffer = this._noiseBuffer;
-    src.loop = loop;
-    if (loop) src.loopStart = Math.random();
-    return src;
-  }
+  /* ================= ortak çalma yardımcıları ================= */
 
-  /** Connect a node to the master plus a reverb send. */
-  _out(node, wet = 0.2) {
-    node.connect(this.master);
+  _route(node, pan = 0, wet = 0.18) {
+    let out = node;
+    if (pan) {
+      const p = this.ctx.createStereoPanner();
+      p.pan.value = clamp(pan, -1, 1);
+      node.connect(p);
+      out = p;
+    }
+    out.connect(this.master);
     if (wet > 0) {
       const send = this.ctx.createGain();
       send.gain.value = wet;
-      node.connect(send);
+      out.connect(send);
       send.connect(this.reverb);
     }
   }
 
-  _env(gainNode, t0, attack, peak, decay, sustain = 0) {
-    const g = gainNode.gain;
-    g.setValueAtTime(0.0001, t0);
-    g.exponentialRampToValueAtTime(Math.max(peak, 0.0001), t0 + attack);
-    g.exponentialRampToValueAtTime(Math.max(sustain, 0.0001), t0 + attack + decay);
-  }
+  /**
+   * Tek seferlik gerçek ses çalar. Kayıt henüz yüklenmediyse sessizce döner.
+   * opts: volume, rate, pan, wet, offset, duration, attack, release, when
+   */
+  _play(name, opts = {}) {
+    const buf = this.buffers[name];
+    if (!buf) return null;
+    const { volume = 1, rate = 1, pan = 0, wet = 0.18, offset = 0, attack = 0.004, release = 0.07, when = 0 } = opts;
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    src.playbackRate.value = clamp(rate, 0.4, 3.5);
+    const off = clamp(offset, 0, Math.max(0, buf.duration - 0.02));
+    const maxDur = Math.max(0.03, (buf.duration - off) / src.playbackRate.value);
+    const dur = Math.min(opts.duration ?? maxDur, maxDur);
+    const t0 = this.now + Math.max(0, when);
 
-  _distortionCurve(amount = 30) {
-    const n = 256, curve = new Float32Array(n);
-    for (let i = 0; i < n; i++) {
-      const x = (i / (n - 1)) * 2 - 1;
-      curve[i] = ((3 + amount) * x * 20 * (Math.PI / 180)) / (Math.PI + amount * Math.abs(x));
+    const g = this.ctx.createGain();
+    const peak = Math.max(0.0002, volume);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(peak, t0 + Math.min(attack, dur * 0.5));
+    if (dur > attack + release + 0.02) {
+      g.gain.setValueAtTime(peak, t0 + dur - release);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    } else {
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     }
-    return curve;
+    src.connect(g);
+    this._route(g, pan, wet);
+    src.start(t0, off);
+    try {
+      src.stop(t0 + dur + 0.03);
+    } catch {
+      /* yok say */
+    }
+    return src;
   }
 
-  /* ================= persistent beds ================= */
+  _loop(name, { volume = 0.2, pan = 0, wet = 0.15, filter = null, rate = 1 } = {}) {
+    const buf = this.buffers[name];
+    if (!buf) return null;
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    src.playbackRate.value = rate;
+    const g = this.ctx.createGain();
+    g.gain.value = volume;
+    let tail = src;
+    if (filter) {
+      const f = this.ctx.createBiquadFilter();
+      f.type = filter.type || 'lowpass';
+      f.frequency.value = filter.freq || 800;
+      if (filter.q) f.Q.value = filter.q;
+      src.connect(f);
+      tail = f;
+    }
+    tail.connect(g);
+    this._route(g, pan, wet);
+    src.start();
+    return { src, gain: g };
+  }
+
+  /* ================= kalıcı katmanlar ================= */
 
   startAmbient() {
-    const t = this.now;
-    // sub drone — slowly beating sines
-    this.droneGain = this.ctx.createGain();
-    this.droneGain.gain.setValueAtTime(0.0001, t);
-    this.droneGain.gain.exponentialRampToValueAtTime(0.045, t + 6);
-    this._out(this.droneGain, 0.15);
-    for (const f of [48, 52.7, 96.4]) {
-      const o = this.ctx.createOscillator();
-      o.type = 'sine';
-      o.frequency.value = f;
-      const g = this.ctx.createGain();
-      g.gain.value = f > 90 ? 0.22 : 1;
-      o.connect(g);
-      g.connect(this.droneGain);
-      o.start();
-    }
-    // hollow wind through a wandering bandpass
-    const wind = this._noiseSource(true);
-    const bp = this.ctx.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.value = 320;
-    bp.Q.value = 2.4;
-    const wg = this.ctx.createGain();
-    wg.gain.value = 0.016;
-    const lfo = this.ctx.createOscillator();
-    lfo.frequency.value = 0.07;
-    const lfoG = this.ctx.createGain();
-    lfoG.gain.value = 140;
-    lfo.connect(lfoG);
-    lfoG.connect(bp.frequency);
-    wind.connect(bp);
-    bp.connect(wg);
-    this._out(wg, 0.25);
-    wind.start();
-    lfo.start();
-    // rain against the windows — hiss with slow swells
-    const rain = this._noiseSource(true);
-    const rainHp = this.ctx.createBiquadFilter();
-    rainHp.type = 'highpass';
-    rainHp.frequency.value = 2400;
-    const rainLp = this.ctx.createBiquadFilter();
-    rainLp.type = 'lowpass';
-    rainLp.frequency.value = 7500;
-    const rg = this.ctx.createGain();
-    rg.gain.value = 0.011;
-    const rLfo = this.ctx.createOscillator();
-    rLfo.frequency.value = 0.045;
-    const rLfoG = this.ctx.createGain();
-    rLfoG.gain.value = 0.005;
-    rLfo.connect(rLfoG);
-    rLfoG.connect(rg.gain);
-    rain.connect(rainHp); rainHp.connect(rainLp); rainLp.connect(rg);
-    this._out(rg, 0.1);
-    rain.start();
-    rLfo.start();
+    if (this._ambientOn) return;
+    this._ambientOn = true;
+    this._startBeds();
+  }
 
-    this._startBreath();
-    this._startSizzle();
+  _startBeds() {
+    if (this._beds || !this._ambientOn || !this.buffers.amb_wind) return;
+    const t = this.now;
+    const wind = this._loop('amb_wind', { volume: 0.0001, wet: 0.22, filter: { type: 'bandpass', freq: 420, q: 0.7 } });
+    const rain = this._loop('amb_rain', { volume: 0.0001, wet: 0.08, filter: { type: 'highpass', freq: 700 } });
+    const drone = this._loop('amb_drone', { volume: 0.0001, wet: 0.1, filter: { type: 'lowpass', freq: 560, q: 0.4 } });
+    const ramp = (node, from, to, secs) => {
+      if (!node) return;
+      node.gain.cancelScheduledValues(t);
+      node.gain.setValueAtTime(from, t);
+      node.gain.linearRampToValueAtTime(to, t + secs);
+    };
+    ramp(wind?.gain, 0.0001, 0.075, 4);
+    ramp(rain?.gain, 0.0001, 0.06, 5);
+    ramp(drone?.gain, 0.0001, 0.028 + this._droneLevel * 0.125, 6);
+    this._beds = { wind, rain, drone };
+    // Nefes ve yanma tıslama döngüleri (seviyeleri 0'dan başlar)
+    const br = this._loop('breath', { volume: 0.0001, wet: 0.3, filter: { type: 'lowpass', freq: 1500 } });
+    this._breathGain = br?.gain || null;
+    const sz = this._loop('sizzle', { volume: 0.0001, wet: 0.15, filter: { type: 'highpass', freq: 1100 } });
+    this._sizzleGain = sz?.gain || null;
+    this._applyBreath();
+    this._applySizzle();
+  }
+
+  _rampTo(gainNode, value, secs = 0.4) {
+    if (!gainNode) return;
+    const t = this.now;
+    const g = gainNode.gain;
+    try {
+      g.cancelScheduledValues(t);
+      g.setValueAtTime(Math.max(0.0001, g.value), t);
+      g.linearRampToValueAtTime(Math.max(0.0001, value), t + secs);
+    } catch {
+      g.value = value;
+    }
   }
 
   setDroneIntensity(level) { // 0..1
-    if (!this.droneGain) return;
-    this.droneGain.gain.cancelScheduledValues(this.now);
-    this.droneGain.gain.linearRampToValueAtTime(0.045 + level * 0.085, this.now + 1.5);
+    this._droneLevel = clamp(level, 0, 1);
+    if (!this._beds) return;
+    this._rampTo(this._beds.drone?.gain, 0.028 + this._droneLevel * 0.125, 1.6);
+    this._rampTo(this._beds.wind?.gain, 0.06 + this._droneLevel * 0.05, 1.6);
   }
 
-  /* ----- the entity's breathing (volume follows proximity) ----- */
+  /* ----- hayaletin nefesi (yakınlığa göre) ----- */
 
-  _startBreath() {
-    const src = this._noiseSource(true);
-    const bp = this.ctx.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.value = 480;
-    bp.Q.value = 1.1;
-    this.breathGain = this.ctx.createGain();
-    this.breathGain.gain.value = 0;
-    // slow inhale/exhale shape
-    const lfo = this.ctx.createOscillator();
-    lfo.frequency.value = 0.31;
-    const lfoG = this.ctx.createGain();
-    lfoG.gain.value = 0.5;
-    const shaper = this.ctx.createGain();
-    shaper.gain.value = 0.5;
-    lfo.connect(lfoG);
-    lfoG.connect(shaper.gain);
-    src.connect(bp); bp.connect(shaper); shaper.connect(this.breathGain);
-    // wet rumble underneath
-    const o = this.ctx.createOscillator();
-    o.type = 'sawtooth';
-    o.frequency.value = 41;
-    const am = this.ctx.createOscillator();
-    am.frequency.value = 6.3;
-    const amG = this.ctx.createGain();
-    amG.gain.value = 0.5;
-    const oG = this.ctx.createGain();
-    oG.gain.value = 0.5;
-    am.connect(amG); amG.connect(oG.gain);
-    o.connect(oG); oG.connect(this.breathGain);
-    this._out(this.breathGain, 0.3);
-    src.start(); lfo.start(); o.start(); am.start();
+  setBreathLevel(level) { // 0..1
+    this._wantBreath = clamp(level, 0, 1);
+    this._applyBreath();
   }
 
-  /** 0 = silent, 1 = he is on top of you */
-  setBreathLevel(level) {
-    if (!this.breathGain) return;
-    this.breathGain.gain.linearRampToValueAtTime(Math.min(1, level) * 0.14, this.now + 0.25);
+  _applyBreath() {
+    if (!this._breathGain) return;
+    this._rampTo(this._breathGain, 0.0001 + (this._wantBreath || 0) * 0.2, 0.28);
   }
 
-  /* ----- burn sizzle while the beam is on him ----- */
-
-  _startSizzle() {
-    const src = this._noiseSource(true);
-    const hp = this.ctx.createBiquadFilter();
-    hp.type = 'highpass';
-    hp.frequency.value = 2800;
-    this.sizzleGain = this.ctx.createGain();
-    this.sizzleGain.gain.value = 0;
-    // crackle modulation
-    const lfo = this.ctx.createOscillator();
-    lfo.type = 'square';
-    lfo.frequency.value = 27;
-    const lfoG = this.ctx.createGain();
-    lfoG.gain.value = 0.35;
-    const sh = this.ctx.createGain();
-    sh.gain.value = 0.65;
-    lfo.connect(lfoG); lfoG.connect(sh.gain);
-    src.connect(hp); hp.connect(sh); sh.connect(this.sizzleGain);
-    this._out(this.sizzleGain, 0.15);
-    src.start(); lfo.start();
-  }
+  /* ----- fener ışığıyla yanma tıslama ----- */
 
   setSizzle(level) { // 0..1
-    if (!this.sizzleGain) return;
-    this.sizzleGain.gain.linearRampToValueAtTime(level * 0.12, this.now + 0.08);
+    this._wantSizzle = clamp(level, 0, 1);
+    this._applySizzle();
   }
 
-  /* ----- heartbeat ----- */
+  _applySizzle() {
+    if (!this._sizzleGain) return;
+    this._rampTo(this._sizzleGain, 0.0001 + (this._wantSizzle || 0) * 0.17, 0.1);
+  }
+
+  /* ----- kalp atışı ----- */
 
   startHeartbeat(bpm = 80) {
-    if (this._heartBpm === bpm && this.heartbeatTimer) return;
     this._heartBpm = bpm;
-    this.stopHeartbeat(false);
-    const beat = () => {
-      for (const [offset, vol] of [[0, 0.5], [0.16, 0.32]]) {
-        const t = this.now + offset;
-        const o = this.ctx.createOscillator();
-        o.type = 'sine';
-        o.frequency.setValueAtTime(58, t);
-        o.frequency.exponentialRampToValueAtTime(34, t + 0.12);
-        const g = this.ctx.createGain();
-        this._env(g, t, 0.012, vol, 0.16);
-        o.connect(g);
-        g.connect(this.master);
-        o.start(t);
-        o.stop(t + 0.35);
+    if (this._heart && this._heartBpm === bpm) return;
+    this._startHeart(bpm);
+  }
+
+  _startHeart(bpm) {
+    if (!this.buffers.heartbeat) return;
+    if (this._heart) {
+      try {
+        this._heart.src.stop();
+      } catch {
+        /* yok say */
       }
-    };
-    beat();
-    this.heartbeatTimer = setInterval(beat, 60000 / bpm);
+      this._heart = null;
+    }
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.buffers.heartbeat;
+    src.loop = true;
+    src.playbackRate.value = clamp(bpm / 73, 0.82, 2.3);
+    const g = this.ctx.createGain();
+    g.gain.value = 0.62;
+    src.connect(g);
+    this._route(g, 0, 0.04);
+    src.start();
+    this._heart = { src, gain: g, bpm };
   }
 
   stopHeartbeat(clearBpm = true) {
-    if (this.heartbeatTimer) { clearInterval(this.heartbeatTimer); this.heartbeatTimer = null; }
     if (clearBpm) this._heartBpm = 0;
+    if (this._heart) {
+      try {
+        this._heart.src.stop();
+      } catch {
+        /* yok say */
+      }
+      this._heart = null;
+    }
   }
 
-  /* ----- chase music — dissonant pounding ostinato ----- */
+  /* ----- kovalama müziği (gerçek kayıt, döngü) ----- */
 
   startChaseMusic() {
-    if (this.chaseTimer) return;
-    let step = 0;
-    const tick = () => {
-      const t = this.now;
-      // pounding low cluster on every step
-      for (const f of [98, 103.8]) {
-        const o = this.ctx.createOscillator();
-        o.type = 'sawtooth';
-        o.frequency.value = f * (step % 4 === 3 ? 0.84 : 1);
-        const lp = this.ctx.createBiquadFilter();
-        lp.type = 'lowpass';
-        lp.frequency.value = 600;
-        const g = this.ctx.createGain();
-        this._env(g, t, 0.005, 0.085, 0.16);
-        o.connect(lp); lp.connect(g);
-        this._out(g, 0.18);
-        o.start(t); o.stop(t + 0.22);
-      }
-      // shrieking violin tremolo stab every other bar
-      if (step % 8 === 4) {
-        const o = this.ctx.createOscillator();
-        o.type = 'sawtooth';
-        o.frequency.setValueAtTime(1244 + Math.random() * 220, t);
-        o.frequency.linearRampToValueAtTime(1180, t + 0.8);
-        const am = this.ctx.createOscillator();
-        am.frequency.value = 16;
-        const amG = this.ctx.createGain();
-        amG.gain.value = 0.5;
-        const sh = this.ctx.createGain();
-        sh.gain.value = 0.5;
-        am.connect(amG); amG.connect(sh.gain);
-        const g = this.ctx.createGain();
-        this._env(g, t, 0.03, 0.05, 0.85);
-        o.connect(sh); sh.connect(g);
-        this._out(g, 0.4);
-        o.start(t); o.stop(t + 1);
-        am.start(t); am.stop(t + 1);
-      }
-      step++;
-    };
-    tick();
-    this.chaseTimer = setInterval(tick, 214); // ~140bpm eighths
+    if (this._chase || !this.buffers.chase_music) return;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.buffers.chase_music;
+    src.loop = true;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, this.now);
+    g.gain.linearRampToValueAtTime(0.5, this.now + 0.35);
+    src.connect(g);
+    this._route(g, 0, 0.22);
+    src.start();
+    this._chase = { src, gain: g };
   }
 
   stopChaseMusic() {
-    if (this.chaseTimer) { clearInterval(this.chaseTimer); this.chaseTimer = null; }
+    if (!this._chase) return;
+    const c = this._chase;
+    this._chase = null;
+    try {
+      const t = this.now;
+      c.gain.gain.cancelScheduledValues(t);
+      c.gain.gain.setValueAtTime(Math.max(0.0001, c.gain.gain.value), t);
+      c.gain.gain.linearRampToValueAtTime(0.0001, t + 0.3);
+      c.src.stop(t + 0.35);
+    } catch {
+      /* yok say */
+    }
   }
 
-  /* ================= one-shots ================= */
+  /* ================= tek seferlik sesler ================= */
 
   footstep(running = false, pan = 0) {
-    const t = this.now;
-    const p = this.ctx.createStereoPanner();
-    p.pan.value = pan;
-    this._out(p, 0.07);
-    // heel thump
-    const o = this.ctx.createOscillator();
-    o.type = 'sine';
-    o.frequency.setValueAtTime(78, t);
-    o.frequency.exponentialRampToValueAtTime(42, t + 0.07);
-    const og = this.ctx.createGain();
-    this._env(og, t, 0.003, running ? 0.2 : 0.11, 0.07);
-    o.connect(og); og.connect(p);
-    o.start(t); o.stop(t + 0.12);
-    // sole scuff
-    const src = this._noiseSource();
-    const lp = this.ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = 900 + Math.random() * 500;
-    const g = this.ctx.createGain();
-    this._env(g, t, 0.004, running ? 0.07 : 0.04, 0.06);
-    src.connect(lp); lp.connect(g); g.connect(p);
-    src.start(t); src.stop(t + 0.1);
-    // old board resonance, sometimes
-    if (Math.random() < 0.3) {
-      const b = this.ctx.createOscillator();
-      b.type = 'triangle';
-      b.frequency.value = 120 + Math.random() * 90;
-      const bg = this.ctx.createGain();
-      this._env(bg, t + 0.01, 0.01, 0.045, 0.18);
-      b.connect(bg); bg.connect(p);
-      b.start(t); b.stop(t + 0.25);
+    const name = Math.random() < 0.5 ? 'footstep_1' : 'footstep_2';
+    this._play(name, {
+      volume: (running ? 0.62 : 0.42) * (0.85 + Math.random() * 0.25),
+      rate: 0.9 + Math.random() * 0.22,
+      pan,
+      wet: 0.1,
+      attack: 0.002,
+      release: 0.03,
+    });
+    if (Math.random() < (running ? 0.14 : 0.1)) {
+      this._play('floor_creak', {
+        volume: 0.34,
+        rate: 0.85 + Math.random() * 0.3,
+        pan,
+        wet: 0.16,
+        offset: 0.02,
+        duration: 0.65,
+      });
     }
-    if (Math.random() < 0.1) this.creak(0.25);
   }
 
   creak(vol = 0.4) {
-    const t = this.now;
-    const o = this.ctx.createOscillator();
-    o.type = 'sawtooth';
-    o.frequency.setValueAtTime(90 + Math.random() * 60, t);
-    o.frequency.exponentialRampToValueAtTime(40 + Math.random() * 30, t + 0.7);
-    // stick-slip stutter
-    const stut = this.ctx.createOscillator();
-    stut.type = 'square';
-    stut.frequency.value = 11 + Math.random() * 9;
-    const stutG = this.ctx.createGain();
-    stutG.gain.value = 0.4;
-    const sh = this.ctx.createGain();
-    sh.gain.value = 0.6;
-    stut.connect(stutG); stutG.connect(sh.gain);
-    const lp = this.ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = 420;
-    const g = this.ctx.createGain();
-    this._env(g, t, 0.08, vol * 0.16, 0.75);
-    o.connect(lp); lp.connect(sh); sh.connect(g);
-    this._out(g, 0.22);
-    o.start(t); o.stop(t + 1);
-    stut.start(t); stut.stop(t + 1);
+    this._play(Math.random() < 0.6 ? 'house_creak' : 'floor_creak', {
+      volume: clamp(vol, 0.1, 1) * 0.55,
+      rate: 0.72 + Math.random() * 0.3,
+      pan: Math.random() * 1.2 - 0.6,
+      wet: 0.3,
+      offset: Math.random() * 0.25,
+      duration: 1.7,
+      attack: 0.03,
+      release: 0.25,
+    });
   }
 
   doorCreak() {
-    this.creak(0.9);
-    // hinge squeal on top
-    const t = this.now;
-    const o = this.ctx.createOscillator();
-    o.type = 'triangle';
-    o.frequency.setValueAtTime(1180 + Math.random() * 300, t);
-    o.frequency.exponentialRampToValueAtTime(640, t + 0.55);
-    const g = this.ctx.createGain();
-    this._env(g, t + 0.05, 0.06, 0.022, 0.5);
-    o.connect(g);
-    this._out(g, 0.3);
-    o.start(t); o.stop(t + 0.8);
+    this._play('door_creak', { volume: 0.62, rate: 0.88 + Math.random() * 0.14, wet: 0.32, offset: 0.02, duration: 2.15, attack: 0.02, release: 0.2 });
   }
 
   thump(vol = 0.5) {
-    const t = this.now;
-    const o = this.ctx.createOscillator();
-    o.type = 'sine';
-    o.frequency.setValueAtTime(52, t);
-    o.frequency.exponentialRampToValueAtTime(28, t + 0.25);
-    const g = this.ctx.createGain();
-    this._env(g, t, 0.008, vol, 0.45);
-    o.connect(g);
-    this._out(g, 0.2);
-    o.start(t); o.stop(t + 0.7);
+    this._play('thump', { volume: clamp(vol, 0.05, 1) * 1.15, rate: 0.85 + Math.random() * 0.15, wet: 0.2, attack: 0.003, release: 0.12 });
   }
 
   slam() {
-    const t = this.now;
-    this.thump(0.85);
-    const src = this._noiseSource();
-    const lp = this.ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = 900;
-    const g = this.ctx.createGain();
-    this._env(g, t, 0.003, 0.5, 0.22);
-    src.connect(lp); lp.connect(g);
-    this._out(g, 0.3);
-    src.start(t); src.stop(t + 0.3);
-    // rattling frame after the hit
-    const r = this._noiseSource();
-    const bp = this.ctx.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.value = 1700;
-    bp.Q.value = 6;
-    const rg = this.ctx.createGain();
-    this._env(rg, t + 0.06, 0.01, 0.07, 0.4);
-    r.connect(bp); bp.connect(rg);
-    this._out(rg, 0.25);
-    r.start(t); r.stop(t + 0.6);
+    this._play('door_slam', { volume: 0.85, rate: 0.92 + Math.random() * 0.1, wet: 0.34, attack: 0.002, release: 0.1 });
+    this._play('thump', { volume: 0.5, rate: 0.8, wet: 0.2, attack: 0.003, release: 0.1 });
   }
 
   whisper(pan = 0) {
-    const t = this.now;
-    const src = this._noiseSource();
-    const bp = this.ctx.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.setValueAtTime(1500 + Math.random() * 900, t);
-    bp.Q.value = 7;
-    const g = this.ctx.createGain();
-    const p = this.ctx.createStereoPanner();
-    p.pan.value = pan;
-    let tt = t;
-    g.gain.setValueAtTime(0.0001, tt);
-    for (let i = 0; i < 11; i++) {
-      const dur = 0.05 + Math.random() * 0.14;
-      g.gain.linearRampToValueAtTime(Math.random() * 0.05 + 0.012, tt + dur * 0.4);
-      g.gain.linearRampToValueAtTime(0.004, tt + dur);
-      tt += dur;
-    }
-    g.gain.linearRampToValueAtTime(0.0001, tt + 0.1);
-    src.connect(bp); bp.connect(g); g.connect(p);
-    this._out(p, 0.55);
-    src.start(t); src.stop(tt + 0.2);
-    // low murmur under the sibilance
-    const o = this.ctx.createOscillator();
-    o.type = 'sine';
-    o.frequency.setValueAtTime(170 + Math.random() * 60, t);
-    o.frequency.linearRampToValueAtTime(120, tt);
-    const og = this.ctx.createGain();
-    this._env(og, t, 0.3, 0.015, tt - t);
-    o.connect(og); og.connect(p);
-    o.start(t); o.stop(tt + 0.3);
+    this._play('whisper', {
+      volume: 0.58,
+      rate: 0.9 + Math.random() * 0.16,
+      pan,
+      wet: 0.55,
+      offset: 0.4 + Math.random() * 0.6,
+      duration: 2.3,
+      attack: 0.25,
+      release: 0.5,
+    });
   }
 
   stinger(intensity = 1) {
-    const t = this.now;
-    for (const f of [98, 103.8, 196.5, 233]) {
-      const o = this.ctx.createOscillator();
-      o.type = 'sawtooth';
-      o.frequency.setValueAtTime(f * (1 + Math.random() * 0.01), t);
-      o.frequency.linearRampToValueAtTime(f * 0.94, t + 1.1);
-      const g = this.ctx.createGain();
-      this._env(g, t, 0.006, 0.15 * intensity, 1.1);
-      o.connect(g);
-      this._out(g, 0.3);
-      o.start(t); o.stop(t + 1.3);
-    }
-    const src = this._noiseSource();
-    const hp = this.ctx.createBiquadFilter();
-    hp.type = 'highpass';
-    hp.frequency.value = 700;
-    const g = this.ctx.createGain();
-    this._env(g, t, 0.004, 0.28 * intensity, 0.5);
-    src.connect(hp); hp.connect(g);
-    this._out(g, 0.35);
-    src.start(t); src.stop(t + 0.7);
+    this._play('stinger', {
+      volume: clamp(0.72 * intensity, 0.1, 1),
+      rate: 0.94 + Math.random() * 0.1,
+      wet: 0.32,
+      offset: 0.65,
+      duration: 2.8,
+      attack: 0.01,
+      release: 0.4,
+    });
   }
 
   scream() {
-    const t = this.now;
-    for (const [f0, f1, type] of [[620, 1480, 'sawtooth'], [880, 1960, 'square']]) {
-      const o = this.ctx.createOscillator();
-      o.type = type;
-      o.frequency.setValueAtTime(f0, t);
-      o.frequency.exponentialRampToValueAtTime(f1, t + 0.45);
-      o.frequency.exponentialRampToValueAtTime(f1 * 0.7, t + 1.1);
-      const vib = this.ctx.createOscillator();
-      vib.frequency.value = 28;
-      const vibG = this.ctx.createGain();
-      vibG.gain.value = 70;
-      vib.connect(vibG); vibG.connect(o.frequency);
-      const g = this.ctx.createGain();
-      this._env(g, t, 0.015, 0.16, 1.15);
-      o.connect(g);
-      this._out(g, 0.35);
-      o.start(t); o.stop(t + 1.35);
-      vib.start(t); vib.stop(t + 1.35);
-    }
-    const src = this._noiseSource();
-    const bp = this.ctx.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.setValueAtTime(900, t);
-    bp.frequency.exponentialRampToValueAtTime(2400, t + 0.5);
-    bp.Q.value = 1.4;
-    const g = this.ctx.createGain();
-    this._env(g, t, 0.01, 0.4, 1.0);
-    src.connect(bp); bp.connect(g);
-    this._out(g, 0.4);
-    src.start(t); src.stop(t + 1.3);
-    this.stinger(1.2);
+    this._play('scream', { volume: 0.95, rate: 0.97, wet: 0.42, offset: 0.15, duration: 2.7, attack: 0.01, release: 0.5 });
+    this._play('thump', { volume: 0.65, rate: 0.8, wet: 0.2, attack: 0.003, release: 0.12 });
+    this._play('stinger', { volume: 0.65, wet: 0.3, offset: 0.65, duration: 2.4, attack: 0.01, release: 0.4 });
   }
 
-  /** The entity recoiling from the light — a falling, defeated shriek. */
+  /** Hayaletin ışıktan kaçarken çıkardığı düşen, yenilmiş çığlık. */
   banishShriek() {
-    const t = this.now;
-    for (const [f0, type] of [[1660, 'sawtooth'], [2210, 'square']]) {
-      const o = this.ctx.createOscillator();
-      o.type = type;
-      o.frequency.setValueAtTime(f0, t);
-      o.frequency.exponentialRampToValueAtTime(f0 * 0.22, t + 1.3);
-      const vib = this.ctx.createOscillator();
-      vib.frequency.value = 34;
-      const vibG = this.ctx.createGain();
-      vibG.gain.value = 110;
-      vib.connect(vibG); vibG.connect(o.frequency);
-      const g = this.ctx.createGain();
-      this._env(g, t, 0.01, 0.12, 1.3);
-      o.connect(g);
-      this._out(g, 0.55);
-      o.start(t); o.stop(t + 1.5);
-      vib.start(t); vib.stop(t + 1.5);
-    }
-    // vapor hiss as he dissolves
-    const src = this._noiseSource();
-    const hp = this.ctx.createBiquadFilter();
-    hp.type = 'highpass';
-    hp.frequency.setValueAtTime(1400, t);
-    hp.frequency.exponentialRampToValueAtTime(5200, t + 1.2);
-    const g = this.ctx.createGain();
-    this._env(g, t, 0.02, 0.18, 1.25);
-    src.connect(hp); hp.connect(g);
-    this._out(g, 0.5);
-    src.start(t); src.stop(t + 1.5);
+    this._play('banish', { volume: 0.82, rate: 1.12, wet: 0.5, attack: 0.006, release: 0.25 });
+    this._play('sizzle', { volume: 0.35, rate: 1.3, wet: 0.3, offset: 0.05, duration: 1.3, attack: 0.02, release: 0.5 });
   }
 
-  /** Wet distorted growl when he begins to stalk. */
+  /** Takip başlarken alçak, boğuk hırıltı. */
   growl() {
-    const t = this.now;
-    const o = this.ctx.createOscillator();
-    o.type = 'sawtooth';
-    o.frequency.setValueAtTime(36, t);
-    o.frequency.linearRampToValueAtTime(52, t + 0.8);
-    o.frequency.linearRampToValueAtTime(30, t + 1.8);
-    const am = this.ctx.createOscillator();
-    am.frequency.value = 7.5;
-    const amG = this.ctx.createGain();
-    amG.gain.value = 0.5;
-    const sh = this.ctx.createGain();
-    sh.gain.value = 0.5;
-    am.connect(amG); amG.connect(sh.gain);
-    const dist = this.ctx.createWaveShaper();
-    dist.curve = this._distortionCurve(60);
-    const lp = this.ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = 320;
-    const g = this.ctx.createGain();
-    this._env(g, t, 0.25, 0.5, 1.6);
-    o.connect(sh); sh.connect(dist); dist.connect(lp); lp.connect(g);
-    this._out(g, 0.3);
-    o.start(t); o.stop(t + 2);
-    am.start(t); am.stop(t + 2);
+    this._play('growl', { volume: 0.8, rate: 0.82, wet: 0.38, offset: 0, duration: 2.1, attack: 0.08, release: 0.4 });
   }
 
-  /** Distant thunder; call with the delay matching the lightning flash. */
+  /** Uzaktan veya yakından gök gürültüsü; şimşek parlamasıyla aynı gecikmede çağır. */
   thunder(delay = 0.8, loud = false) {
-    const t = this.now + delay;
-    const src = this._noiseSource();
-    const lp = this.ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.setValueAtTime(loud ? 160 : 95, t);
-    lp.frequency.exponentialRampToValueAtTime(45, t + 3);
-    lp.Q.value = 1.2;
-    const g = this.ctx.createGain();
-    this._env(g, t, loud ? 0.06 : 0.4, loud ? 0.5 : 0.28, 3.2);
-    src.connect(lp); lp.connect(g);
-    this._out(g, 0.25);
-    src.start(t); src.stop(t + 4);
-    if (loud) {
-      // close-strike crack
-      const c = this._noiseSource();
-      const bp = this.ctx.createBiquadFilter();
-      bp.type = 'bandpass';
-      bp.frequency.value = 900;
-      bp.Q.value = 0.8;
-      const cg = this.ctx.createGain();
-      this._env(cg, t, 0.005, 0.3, 0.5);
-      c.connect(bp); bp.connect(cg);
-      this._out(cg, 0.35);
-      c.start(t); c.stop(t + 0.7);
-    }
+    this._play('thunder', {
+      volume: loud ? 0.8 : 0.5,
+      rate: loud ? 1.0 : 0.86,
+      wet: 0.24,
+      offset: 0.45,
+      duration: loud ? 5.2 : 7.6,
+      attack: loud ? 0.015 : 0.35,
+      release: loud ? 0.8 : 1.6,
+      when: delay,
+    });
   }
 
   staticBurst(vol = 0.25) {
-    const t = this.now;
-    const src = this._noiseSource();
-    const hp = this.ctx.createBiquadFilter();
-    hp.type = 'highpass';
-    hp.frequency.value = 1800;
-    const g = this.ctx.createGain();
-    this._env(g, t, 0.005, vol, 0.3);
-    src.connect(hp); hp.connect(g);
-    this._out(g, 0.15);
-    src.start(t); src.stop(t + 0.4);
+    this._play('static', {
+      volume: clamp(vol, 0.05, 1) * 1.1,
+      rate: 1.0,
+      wet: 0.12,
+      offset: Math.random() * 1.5,
+      duration: 0.55,
+      attack: 0.006,
+      release: 0.2,
+    });
   }
 
   pickup() {
-    const t = this.now;
-    for (const [f, d] of [[1244, 0], [1864, 0.05], [2488, 0.11]]) {
-      const o = this.ctx.createOscillator();
-      o.type = 'triangle';
-      o.frequency.value = f;
-      const g = this.ctx.createGain();
-      this._env(g, t + d, 0.005, 0.08, 0.55);
-      o.connect(g);
-      this._out(g, 0.45);
-      o.start(t + d); o.stop(t + d + 0.7);
-    }
+    this._play('pickup', { volume: 0.85, wet: 0.32, offset: 0.42, duration: 0.92, attack: 0.004, release: 0.2 });
   }
 
   batteryPickup() {
-    const t = this.now;
-    // plastic clack + electric blip
-    const src = this._noiseSource();
-    const bp = this.ctx.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.value = 2100;
-    bp.Q.value = 3;
-    const g = this.ctx.createGain();
-    this._env(g, t, 0.002, 0.14, 0.07);
-    src.connect(bp); bp.connect(g);
-    this._out(g, 0.2);
-    src.start(t); src.stop(t + 0.1);
-    for (const [f, d] of [[520, 0.06], [780, 0.13]]) {
-      const o = this.ctx.createOscillator();
-      o.type = 'square';
-      o.frequency.value = f;
-      const lp = this.ctx.createBiquadFilter();
-      lp.type = 'lowpass';
-      lp.frequency.value = 1600;
-      const og = this.ctx.createGain();
-      this._env(og, t + d, 0.004, 0.06, 0.09);
-      o.connect(lp); lp.connect(og);
-      this._out(og, 0.2);
-      o.start(t + d); o.stop(t + d + 0.14);
-    }
+    this._play('battery', { volume: 0.8, wet: 0.14, offset: 0.4, duration: 0.56, attack: 0.002, release: 0.08 });
+    this._play('click', { volume: 0.42, wet: 0.08, offset: 0.2, duration: 0.14, attack: 0.002, release: 0.04 });
   }
 
   click() {
-    const t = this.now;
-    const src = this._noiseSource();
-    const bp = this.ctx.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.value = 2600;
-    bp.Q.value = 4;
-    const g = this.ctx.createGain();
-    this._env(g, t, 0.001, 0.12, 0.05);
-    src.connect(bp); bp.connect(g); g.connect(this.master);
-    src.start(t); src.stop(t + 0.08);
+    this._play('click', { volume: 0.55, wet: 0.06, offset: 0.2, duration: 0.14, attack: 0.002, release: 0.03 });
   }
 
   lockedRattle() {
-    for (const d of [0, 0.13, 0.24]) {
-      const t = this.now + d;
-      const src = this._noiseSource();
-      const bp = this.ctx.createBiquadFilter();
-      bp.type = 'bandpass';
-      bp.frequency.value = 1100 + Math.random() * 500;
-      bp.Q.value = 3;
-      const g = this.ctx.createGain();
-      this._env(g, t, 0.002, 0.2, 0.08);
-      src.connect(bp); bp.connect(g);
-      this._out(g, 0.2);
-      src.start(t); src.stop(t + 0.12);
-    }
-    this.thump(0.25);
+    this._play('locked', { volume: 0.72, wet: 0.16, offset: 0.45, duration: 1.75, attack: 0.004, release: 0.18 });
+    this._play('thump', { volume: 0.22, wet: 0.12, attack: 0.003, release: 0.1, when: 0.12 });
   }
 
   unlock() {
-    const t = this.now;
-    for (const [f, d] of [[480, 0], [720, 0.12], [340, 0.26], [180, 0.4]]) {
-      const o = this.ctx.createOscillator();
-      o.type = 'square';
-      o.frequency.value = f;
-      const lp = this.ctx.createBiquadFilter();
-      lp.type = 'lowpass';
-      lp.frequency.value = 1400;
-      const g = this.ctx.createGain();
-      this._env(g, t + d, 0.002, 0.09, 0.09);
-      o.connect(lp); lp.connect(g);
-      this._out(g, 0.25);
-      o.start(t + d); o.stop(t + d + 0.15);
-    }
+    this._play('unlock', { volume: 0.72, wet: 0.2, offset: 0.0, duration: 2.0, attack: 0.01, release: 0.35 });
+    this._play('pickup', { volume: 0.35, wet: 0.25, offset: 0.42, duration: 0.85, attack: 0.004, release: 0.2, when: 0.2 });
   }
 
   chairScrape() {
-    const t = this.now;
-    const o = this.ctx.createOscillator();
-    o.type = 'sawtooth';
-    o.frequency.setValueAtTime(190, t);
-    o.frequency.linearRampToValueAtTime(150, t + 0.8);
-    const bp = this.ctx.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.value = 800;
-    bp.Q.value = 1.2;
-    const g = this.ctx.createGain();
-    this._env(g, t, 0.04, 0.18, 0.85);
-    o.connect(bp); bp.connect(g);
-    this._out(g, 0.3);
-    o.start(t); o.stop(t + 1);
-    const src = this._noiseSource();
-    const g2 = this.ctx.createGain();
-    this._env(g2, t, 0.04, 0.06, 0.85);
-    src.connect(bp);
-    src.start(t); src.stop(t + 1);
+    this._play('chair_scrape', { volume: 0.78, rate: 0.92, wet: 0.24, offset: 0.1, duration: 2.4, attack: 0.03, release: 0.28 });
   }
 }

@@ -9,8 +9,13 @@
 - **İnceleme modu (geçici, `F9`):** Ev tamamen aydınlanır; hayalet, korku olayları, sayaç, pil tükenmesi ve eşya toplama ipuçları kapanır; vinyet, film greni ve pil göstergesi gizlenir. Ayar `karaev.inspect.v1` olarak saklanır; `F9` normal karanlığa döndürür.
 - **Gerçek 3B mobilya modelleri:** Prosedürel küp mobilyalar, Kenney "Furniture Kit" (CC0) paketinden alınan 43 GLB modeliyle değiştirildi (kanepe, koltuk, yataklar, masa ve sandalyeler, kitaplıklar, gardırop/dolaplar, mutfak dolapları, evye, ocak, buzdolabı, küvet, lavabo, klozet, sandıklar, karton kutular, portmanto, oyuncak ayı, ayna vb.). `src/world/FurnitureModels.js` modelleri yükler, gömülü "unlit" renkleri evin antika/karanlık ışık alan paletine çevirir, tabanı zemine oturtup ayak izini ortalar; `House._model()` istenen ölçüye ölçekler, döndürür ve çarpışma kutusunu ayak izinden üretir. Dede saati, çatı kirişleri, halılar, duvarlar, kapılar ve eşyalar prosedürel kalır; mutfak sandalyesi (`props.kitchenChair`) korku sahnesinde yine sürüklenir.
 
+- **Gerçek kayıtlı sesler:** Oyunun tüm ses efektleri ve ambiyans katmanları sentezlenmiş tonlar yerine gerçek kayıtlara (Freesound, CC0 1.0) geçirildi: rüzgâr, yağmur, karanlık ev ambiyansı, iki farklı ahşap ayak sesi, döşeme/kapı gıcırtıları, kapı çarpması, darbe, fısıltılar, jumpscare çığlığı, hayalet çığlığı/hırıltısı, kalp atışı döngüsü, sandalye sürükleme, anahtar/pil/fener/kilit sesleri, yanma tıslama, kovalama müziği, gerilim vurgusu, nefes, gök gürültüsü ve TV paraziti (27 dosya). `src/systems/AudioEngine.js` bu dosyaları Web Audio API ile çözer; konumsal pan, mesafeye göre azalma, yankı, döngüler ve katmanlama korunmuştur. Kaynak listesi `public/audio/CREDITS.txt` dosyasındadır.
+
 ### Düzeltmeler ve iyileştirmeler
 
+- Televizyon arayüzü ilk açılışta ekranı yanlış yere koyuyor ve video panellerin altında kalıyordu (CSS3D katmanı pencere boyutunu ancak bir `resize` olayında öğreniyordu). Katman artık açılışta da pencerenin gerçek boyutuyla başlatılır; ayrıca arayüz açıkken kamera görüş açısı (FOV) ve görüntü kaydırması, YouTube ekranını üst çubuk / alt panel / yan panel arasındaki boş alana 16:9 oranıyla tam sığdıracak şekilde her karede uyarlanır. Ekran hangi pencere boyutunda olursa olsun kırpılmaz, panellerin altında kalmaz.
+- Kanepede/yatakta izlerken (`C`) video bağlantısı yapıştırma alanı ("YouTube bağlantısı veya video kimliği…", OYNAT, SIRAYA EKLE) gizleniyordu; artık otururken de görünür ve kullanılabilir (yalnızca biraz sıkışır).
+- 15 portrenin yerleşimi gözden geçirildi: duvar içinde kalan (üst holdeki doğu duvarı, çalışma odasında havada asılı duran), kapı boşluğuna veya pencereye denk gelen ve bölme duvarıyla çakışan portreler duvarların iç yüzüne, pencere/kapı/mobilya ile çakışmayacak konumlara taşındı; her biri oyun içinde tek tek fotoğraflanarak doğrulandı.
 - Üst holdeki televizyonun gövdesi ve CSS3D ekranı duvarın içinde kalıyordu; televizyon odaya doğru çekildi (`z = 9.70`).
 - Salon, yemek odası, kütüphane, çalışma odası, yatak odaları, hizmetçi odası, banyolar ve kilerlerdeki mobilya yerleşimleri yeni modellerin ayak izlerine göre düzenlendi; kitaplar, mumlar, notlar, piller ve anahtarlar yeni yüzeylerin üzerine oturtuldu.
 - Ebeveyn odası makyaj masası, banyo lavaboları ve hizmetçi odası şifonyeri için duvar aynaları eklendi; koridorlara portmanto ve konsollar yerleştirildi.
@@ -18,7 +23,7 @@
 
 ### Belgeler
 
-- README, ASSETS_CREDITS ve CHANGELOG üç televizyon, yürünebilir merdivenler, inceleme modu ve Kenney CC0 mobilya modelleriyle güncellendi; "sıfır varlık dosyası" ifadesi düzeltildi.
+- README, ASSETS_CREDITS ve CHANGELOG üç televizyon, yürünebilir merdivenler, inceleme modu, Kenney CC0 mobilya modelleri ve Freesound CC0 ses kayıtlarıyla güncellendi; "sıfır varlık dosyası" ifadesi düzeltildi.
 
 ## 1.0.0 — Kara Ev (21 Aralık 2026)
 

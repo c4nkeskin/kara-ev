@@ -77,6 +77,9 @@ export class TVSystem {
 
     // --- CSS3D sahnesi
     this.cssRenderer.domElement.classList.add('css3d-root');
+    // CSS3D katmanı pencere boyutunu ancak bir resize olayı gelirse öğreniyordu; ilk açılışta
+    // (Electron penceresi doğrudan 1440x900 açılınca) ekran yanlış konumlanıyordu. Baştan ayarla.
+    this.cssRenderer.setSize(window.innerWidth, window.innerHeight);
     cssLayer.appendChild(this.cssRenderer.domElement);
     cssLayer.classList.add('is-hidden');
 
@@ -150,6 +153,13 @@ export class TVSystem {
     this.occludedForAudio = true;
     this.occludedCache = false;
     this.occlTimer = 0;
+
+    // TV odak görünümü (ekranı panellerin arasına sığdıran kamera uyarlaması)
+    this._uiBaseFov = null;
+    this._lastFitFov = 0;
+    this._fitActive = false;
+    this._fitTmp = new THREE.Vector3();
+    this._fitBox = { minX: 0, maxX: 0, minY: 0, maxY: 0 };
 
     this.el = {};
     this.dragging = false;
@@ -388,6 +398,9 @@ export class TVSystem {
 
   /** Kanepe modundayken arayüzü sadeleştirmek için çağrılır. */
   setSitting(sitting) {
+    // Game, oturma/kalkma geçişinde kameranın FOV'unu kendisi ayarlar; uyarlamayı sıfırla.
+    this._uiBaseFov = null;
+    this._lastFitFov = 0;
     document.body.classList.toggle('tv-sit', !!sitting);
     const hint = this.el['tv-exit-hint'];
     if (hint) {
@@ -1541,6 +1554,121 @@ export class TVSystem {
     ui.style.height = `${(maxY - minY).toFixed(1)}px`;
   }
 
+  /* =================================================================== odak görünümü (ekranı sığdır) */
+
+  /** Ekranın dört köşesinin piksel sınır kutusu. Kamera ekranın arkasındaysa false döner. */
+  _screenCornersPx(spot, camera, out) {
+    const a = this._axes(spot);
+    const w = spot.screenW / 2;
+    const h = spot.screenH / 2;
+    const q = this._cssPos(spot, 0);
+    const v = this._fitTmp;
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    for (const sx of [-1, 1]) {
+      for (const sy of [-1, 1]) {
+        v.set(q.x + a.tx * sx * w, q.y + sy * h, q.z + a.tz * sx * w).project(camera);
+        if (!Number.isFinite(v.x) || !Number.isFinite(v.y) || v.z >= 1) return false;
+        const px = (v.x * 0.5 + 0.5) * window.innerWidth;
+        const py = (-v.y * 0.5 + 0.5) * window.innerHeight;
+        if (px < minX) minX = px;
+        if (px > maxX) maxX = px;
+        if (py < minY) minY = py;
+        if (py > maxY) maxY = py;
+      }
+    }
+    out.minX = minX;
+    out.maxX = maxX;
+    out.minY = minY;
+    out.maxY = maxY;
+    return true;
+  }
+
+  /**
+   * TV arayüzü açıkken YouTube ekranını üst çubuk, alt panel ve (açıksa) yan panelin
+   * arasında kalan boş alana tam sığdırır: FOV'u ekranın en-boy oranını koruyacak şekilde
+   * ayarlar ve görüntüyü view offset ile o boş alanın ortasına taşır. Böylece hangi pencere
+   * boyutunda olursa olsun video kırpılmaz, panellerin altında kalmaz.
+   */
+  _fitScreenView(camera) {
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    if (this._uiBaseFov == null) {
+      camera.clearViewOffset();
+      this._uiBaseFov = camera.fov;
+      this._lastFitFov = camera.fov;
+    }
+    const spot = this.visibleSpot || this.focusedSpot() || this.audioSpot;
+    const topbar = this.el['tv-topbar'];
+    const panel = this.el['tv-panel'];
+    const side = this.el['tv-side'];
+    if (!spot || !topbar || !panel || !(W > 0) || !(H > 0)) return;
+    if (!this._inFrontOf(spot, camera.position)) return;
+
+    const tb = topbar.getBoundingClientRect();
+    const pb = panel.getBoundingClientRect();
+    let left = 16;
+    let right = W - 16;
+    if (side && !this.sideCollapsed) {
+      const sb = side.getBoundingClientRect();
+      if (sb.width > 40) right = Math.min(right, sb.left - 12);
+    }
+    const top = tb.bottom + 10;
+    const bottom = pb.top - 10;
+    const safeW = Math.max(120, right - left);
+    const safeH = Math.max(90, bottom - top);
+    const safeCX = (left + right) / 2;
+    const safeCY = (top + bottom) / 2;
+
+    const base = this._uiBaseFov;
+    const bb = this._fitBox;
+    camera.clearViewOffset();
+    camera.fov = base;
+    camera.updateMatrixWorld();
+    camera.updateProjectionMatrix();
+    if (!this._screenCornersPx(spot, camera, bb)) {
+      camera.fov = base;
+      camera.updateProjectionMatrix();
+      return;
+    }
+    const bw = Math.max(1, bb.maxX - bb.minX);
+    const bh = Math.max(1, bb.maxY - bb.minY);
+    const s = Math.max(bw / safeW, bh / safeH);
+    const tanBase = Math.tan(THREE.MathUtils.degToRad(base) / 2);
+    let fov = THREE.MathUtils.radToDeg(2 * Math.atan(tanBase * s));
+    fov = Math.max(26, Math.min(104, fov));
+    camera.fov = fov;
+    camera.updateProjectionMatrix();
+    if (!this._screenCornersPx(spot, camera, bb)) {
+      camera.fov = base;
+      camera.updateProjectionMatrix();
+      return;
+    }
+    // İçerik merkezini güvenli alanın merkezine taşı (view offset içeriği ters yöne kaydırır).
+    const dx = safeCX - (bb.minX + bb.maxX) / 2;
+    const dy = safeCY - (bb.minY + bb.maxY) / 2;
+    camera.setViewOffset(W, H, -dx, -dy, W, H);
+    this._lastFitFov = fov;
+    this._fitActive = true;
+  }
+
+  /** Odak görünümü uyarlamasını geri al (FOV'u Game'in bıraktığı değere dokunmadan). */
+  _releaseFit(camera) {
+    if (!this._fitActive) {
+      this._uiBaseFov = null;
+      return;
+    }
+    const ours = Math.abs(camera.fov - this._lastFitFov) < 1e-4;
+    camera.clearViewOffset();
+    if (ours && this._uiBaseFov != null) camera.fov = this._uiBaseFov;
+    camera.updateProjectionMatrix();
+    this._fitActive = false;
+    this._uiBaseFov = null;
+    this._lastFitFov = 0;
+  }
+
   blurInputs() {
     const active = document.activeElement;
     if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA')) active.blur();
@@ -1618,6 +1746,8 @@ export class TVSystem {
   tick(dt, camera) {
     this.updateVisibility(camera, dt);
     this.updateSpatialAudio(dt, camera);
+    if (this.uiVisible) this._fitScreenView(camera);
+    else if (this._fitActive || this._uiBaseFov != null) this._releaseFit(camera);
     if (!this.uiVisible) return;
     this.syncCoverUi(camera);
     if (this.dragging) return;
