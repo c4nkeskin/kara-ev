@@ -2,7 +2,12 @@
 
 > Bu oyun **Turan G.** için **Barış K.** tarafından yapılmıştır.
 
-Kara Ev'de üçüncü taraf ses, doku, model veya yazı tipi dosyası **bulunmaz**. Tüm dokular, mobilya ve eşya modelleri, ışıklar, ses efektleri, müzik/ambiyans katmanları ve arayüz simgeleri çalışma anında Three.js ve Web Audio API ile prosedürel olarak üretilir. Arayüzde sistem yazı tipleri kullanılır.
+Kara Ev'de ses, doku veya yazı tipi dosyası **bulunmaz**: dokular, ışıklar, halılar, kapılar, eşyalar, ses efektleri, müzik/ambiyans katmanları ve arayüz simgeleri çalışma anında Three.js ve Web Audio API ile prosedürel olarak üretilir. Arayüzde sistem yazı tipleri kullanılır. **Mobilya modelleri** ise kamu malı (CC0) bir üçüncü taraf model paketinden gelir:
+
+## Mobilya modelleri
+
+- **Kenney — Furniture Kit 2.0** — CC0 1.0 Universal (kamu malı) — https://kenney.nl/assets/furniture-kit  
+  `public/models/furniture/` altındaki 43 GLB dosyası (kanepe, koltuk, yatak, masa, sandalye, kitaplık, dolap, mutfak dolapları, buzdolabı, küvet, lavabo, klozet, sandık, karton kutu, portmanto vb.) bu paketten alınmıştır; lisans metni `public/models/furniture/LICENSE-Kenney-Furniture-Kit.txt` dosyasındadır. Modellerin gömülü düz renkleri `src/world/FurnitureModels.js` içinde evin antika/karanlık paletine eşlenir, tabanları zemine oturacak ve ayak izleri ortalanacak şekilde normalize edilip `House._model()` ile ölçeklenir. Paketin geri kalanı (kullanılmayan modeller, önizleme görselleri) uygulamaya dahil edilmemiştir.
 
 ## Temel alınan proje
 

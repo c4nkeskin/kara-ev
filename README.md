@@ -4,7 +4,7 @@
 
 > Bu oyun **Turan G.** için **Barış K.** tarafından yapılmıştır.
 
-Birinci şahıs 3B korku oyunu: üç katlı, dokuzar odalı eski bir evde beş pirinç anahtarı bul, karanlıkta seni izleyen şeyden kaç ve ön kapıdan çık. Salondaki televizyonda gerçek bir YouTube oynatıcısı çalışır; kanepene kurulup kısa bir molanın ardından eve geri dönebilirsin.
+Birinci şahıs 3B korku oyunu: üç katlı, dokuzar odalı eski bir evde beş pirinç anahtarı bul, karanlıkta seni izleyen şeyden kaç ve ön kapıdan çık. Her kattaki televizyonda gerçek bir YouTube oynatıcısı çalışır; kanepene ya da yatağına kurulup kısa bir molanın ardından eve geri dönebilirsin.
 
 **Temel alınan proje:** [Bridge Horror House](https://github.com/bridge-mind/bridge-horror-house) (MIT, Copyright © 2026 BridgeMind) — oyunun ruhu, mekanikleri (el feneri pili, ışığın hayaleti yakması, ikinci anahtardan sonra takip, final kovalamacası, duvarlardan geçen hayalet, prosedürel dokular ve sesler, Three.js + Vite) korunmuş ve genişletilmiştir. Özgün lisans `LICENSE-BRIDGE-HORROR-HOUSE.txt` dosyasında, bu projenin lisansı `LICENSE` dosyasındadır.
 
@@ -17,17 +17,19 @@ Birinci şahıs 3B korku oyunu: üç katlı, dokuzar odalı eski bir evde beş p
   - 1. kat: Ebeveyn Yatak Odası, Üst Hol, Kütüphane, Koridor, Çocuk Odası, Banyo, Misafir Odası, Arşiv, Kiler.
   - 2. kat: Eski Eşya Deposu, Tavan Arası Holü, Hizmetçi Odası, Koridor, Sandık Odası, Dikiş Odası, Tavan Arası, Kurutma Odası, Kömürlük.
 
-  İki merdiven boşluğu (batı ve doğu) katları birbirine bağlar.
+  İki merdiven boşluğu (batı: zemin → 1. kat, doğu: 1. → 2. kat) katları gerçek, yürünebilir basamaklarla birbirine bağlar; korkuluklar ve merdiven boşluğu çevresindeki bariyerler düşmeyi engeller.
+- **Gerçek 3B mobilya modelleri:** evin tüm odalarındaki mobilyalar (kanepe, koltuk, yatak, masa, sandalye, kitaplık, dolap, mutfak tezgâhı, buzdolabı, küvet, lavabo, klozet, sandık, kutu, portmanto…) prosedürel küpler yerine Kenney "Furniture Kit" (CC0) paketinden alınan gerçek GLB modelleridir. Modeller eve uyacak biçimde antika/karanlık palete boyanır, ölçeklenir ve çarpışma kutuları ayak izlerine göre hesaplanır. Dede saati, çatı kirişleri, halılar, duvarlar, kapılar ve eşyalar prosedürel kalır.
 - **Sessiz başlangıç:** "Yeni Oyun"da oyun henüz başlamaz. İlk anahtarı ya da pili alana kadar ev sessizdir: bütün odaları ve merdivenleri serbestçe gezebilir, notları okuyabilir, televizyonu açıp kanepede izleyebilirsin. Bu sırada sayaç durur, pil azalmaz, hayalet ve gerilim olayları kapalıdır, kayıt yazılmaz ("Kaydet ve Ana Menü" bu aşamada "Menüye Dön" olur). İlk anahtar ya da pili aldığın an "Ev uyandı. Artık başladı." bildirimi gelir; sayaç, pil, kayıt ve asıl korku o andan itibaren devreye girer.
 - **Beş anahtar, beş kilit:** anahtarlar zemin kattaki mutfak ve çalışma odasında, 1. kattaki ana yatak odası ve kütüphanede, 2. kattaki sandık odasında saklıdır. İkinci anahtardan sonra evin sakinleri seni izlemeye başlar. Beşinci anahtar elektriği keser ve son kovalamacayı başlatır; ön kapı ancak beş anahtarla açılır.
 - **Hayalet:** karanlıkta belirir, seni takip eder, merdivenlerden geçer, duvarların içinden süzülür. Fenerinle (ışıkla) üzerine tutarsan dağılır — ama bu pilden yer. Yakalanırsan ölürsün; kaydından devam edebilirsin.
-- **Salondaki YouTube televizyonu:** gerçek YouTube IFrame oynatıcısı, sehpa üzerinde kanepenin karşısında duran CRT televizyonun ekranında. Aç/kapa, oynat/duraklat, ileri-geri sarma, ses, sessiz, oynatma listesi, 49 videoluk yerleşik katalog (tür filtresi ve arama), YouTube bağlantısı veya 11 haneli video kimliği yapıştırma (oEmbed ile başlık çözümü). Arayüz 2,6 metreden uzaklaşınca kendiliğinden kapanır; oynatma devam eder, ses mesafeye göre azalır. İnternet yoksa ekranda ve panelde açık bir uyarı çıkar.
-- **Rahat izleme modu:** kanepede oturarak izleme (`C`), düşük HUD, ekranı kaplayan arayüz, hayalet yaklaşınca otomatik kalkış.
+- **Her katta bir YouTube televizyonu (toplam 3):** gerçek YouTube IFrame oynatıcısı; zemin katta salon kanepesinin karşısında, 1. katta üst holde kanepenin karşısında, 2. katta hizmetçi odasında yatağın karşısında duran televizyonların ekranında çalışır. Üç televizyon aynı yayını paylaşır; her birinin kendi açma/kapama düğmesi, ışığı ve çarpışması vardır. Aç/kapa, oynat/duraklat, ileri-geri sarma, ses, sessiz, oynatma listesi, 49 videoluk yerleşik katalog (tür filtresi ve arama), YouTube bağlantısı veya 11 haneli video kimliği yapıştırma (oEmbed ile başlık çözümü). Arayüz menzilden (2,6–3,3 m) uzaklaşınca kendiliğinden kapanır; oynatma devam eder, ses mesafeye göre azalır. İnternet yoksa ekranda ve panelde açık bir uyarı çıkar.
+- **Rahat izleme modu:** kanepede ya da yatakta oturarak izleme (`C`), düşük HUD, ekranı kaplayan arayüz, hayalet yaklaşınca otomatik kalkış.
+- **İnceleme modu (geçici, `F9`):** ev tamamen aydınlanır; hayalet, korku olayları, sayaç, pil tükenmesi ve eşya toplama ipuçları devre dışı kalır, vinyet/gren/pil göstergesi gizlenir. Ayar `localStorage` içinde (`karaev.inspect.v1`) saklanır; `F9` ile normal karanlığa dönülür.
 - **Türkçe arayüz:** menü, HUD, duraklatma, ayarlar, hakkında, 11 okunabilir not, ipuçları, ölüm ve final ekranları.
 - **Ayarlar:** ana ses, televizyon sesi, fare hassasiyeti, grafik kalitesi (otomatik / düşük / orta / yüksek), uyarlanabilir çözünürlük, film greni, Y eksenini ters çevirme. Değişiklikler anında uygulanır ve bilgisayarda saklanır.
 - **Kayıt ve devam:** otomatik kayıt + duraklatma ekranından kaydetme, kayıttan devam, en iyi süre. Veriler `localStorage` içinde tutulur (`karaev.save.v1`, `karaev.best.v1`, `karaev.settings.v1`).
 - **Masaüstü uygulaması:** Electron 45 ile Windows için kurulum (NSIS) ve taşınabilir sürüm. Oyun sabit `http://127.0.0.1:17917` adresinden sunulur; böylece ayarlar ve kayıtlar uygulama kapatılıp açıldığında korunur.
-- **Sıfır varlık dosyası:** tüm dokular, modeller ve sesler çalışma anında prosedürel olarak üretilir.
+- **Prosedürel dokular ve sesler, gerçek mobilya modelleri:** duvar kâğıtları, ahşap/porselen dokuları, portreler, halılar, ışıklar, ses efektleri, müzik/ambiyans katmanları ve arayüz simgeleri çalışma anında üretilir; mobilyalar ise `public/models/furniture/` altındaki GLB modelleridir (Kenney Furniture Kit, CC0).
 
 ---
 
@@ -53,9 +55,10 @@ Kurulum isteğe bağlıdır; taşınabilir sürümü çift tıklayıp doğrudan 
 | `E` | Etkileşim (kapı, not, anahtar, pil, televizyon, kanepeden kalkma) |
 | `F` | El feneri |
 | `ESC` | Duraklat / televizyon arayüzünü kapat |
+| `F9` | Geçici inceleme modu (tam aydınlık ev) aç/kapat |
 | `F11` (masaüstü) | Tam ekran |
 
-**Televizyon açıkken:** `Boşluk` oynat/duraklat, `←` `→` 10 saniye geri/ileri, `↑` `↓` ses, `M` sessiz, `C` kanepede izle / kalk, `E` veya `ESC` arayüzü kapat (televizyon açık kalır, ses devam eder), `WASD` televizyondan uzaklaş.
+**Televizyon açıkken:** `Boşluk` oynat/duraklat, `←` `→` 10 saniye geri/ileri, `↑` `↓` ses, `M` sessiz, `C` kanepede/yatakta izle / kalk, `E` veya `ESC` arayüzü kapat (televizyon açık kalır, ses devam eder), `WASD` televizyondan uzaklaş.
 
 ---
 
@@ -81,8 +84,9 @@ Masaüstü sarmalayıcı `electron/main.cjs` (ana süreç, sabit portlu yerel su
 index.html              Türkçe DOM iskeleti (menüler, HUD, TV arayüzü)
 src/main.js             giriş noktası
 src/Game.js             oyun denetleyicisi, ayarlar, girişler, kayıt, final
-src/world/House.js      üç katlı ev, odalar, mobilya, kapılar, eşyalar, çarpışma
-src/player/Player.js    birinci şahıs hareket, merdivenler, fener
+src/world/House.js      üç katlı ev, odalar, mobilya yerleşimi, kapılar, eşyalar, çarpışma
+src/world/FurnitureModels.js  GLB mobilya yükleyici, ölçek/merkezleme, antika palet
+src/player/Player.js    birinci şahıs hareket, yürünebilir merdivenler, fener
 src/systems/Ghost.js    hayalet yapay zekâsı (takip, kovalama, kat geçişi)
 src/systems/ScareDirector.js  gerilim, ani korkular, takip zamanlaması
 src/systems/TVSystem.js televizyon: YouTube IFrame, katalog, ses, çevrimdışı
@@ -95,6 +99,7 @@ src/styles/main.css     stiller (CSS3D ekran, TV arayüzü, menüler)
 electron/               masaüstü ana süreç ve preload
 build/                  uygulama simgeleri ve kurulum görselleri
 public/icon.png         sekme simgesi
+public/models/furniture/  Kenney Furniture Kit (CC0) GLB mobilya modelleri + lisans metni
 shots/                  test ekran görüntüleri ve raporları (git dışı)
 ```
 
@@ -107,6 +112,10 @@ Bu sürüm yayınlanmadan önce aşağıdaki otomatik sınamalar çalıştırıl
 - **Yerleşim ve çarpışma denetimi:** 3 kattaki tüm eşyalar (5 anahtar, piller, 11 not) serbest bir hücreden 2,45 m içinde ve görüş hattında erişilebilir; 27 odanın tamamı gezilebilir; kapılar listelenir.
 - **Oynanış sınaması (gerçek GPU'lu Chrome):** not açma/kapama, pil toplama, kapı açma, beş anahtarın tamamının alınması, ikinci anahtardan sonra takip, ışıkla yakma, hayaletin 0 → 1 → 2 kat takibi, yakalanma ve kayıttan devam, duraklatma, kaydetme, menüden devam, ayarların anında uygulanması, beşinci anahtar sonrası elektrik kesintisi ve kovalama, ön kapının açılması, kaçış/final ekranı, yeni oyun.
 - **Televizyon sınaması:** 49 katalog videosunun gerçek gömülü oynatıcıda açılması, katalog araması, bağlantı yapıştırma, geçersiz bağlantı uyarısı, ses kaydırıcısı, kanepede izleme, Boşluk/ESC davranışı, uzaklaşınca katmanın gizlenmesi ve sesin azalması, hayalet yaklaşınca otomatik kalkış, canlı bağlantı kopması, engelli API ve "Tekrar Dene" / otomatik toparlanma.
+- **Üç televizyon sınaması:** üç kattaki televizyonun da `E` ile açılması, kendi konumunda görünmesi, kanepede/yatakta izleme düğme ve ipuçlarının ("Kanepede İzle" / "Yatakta İzle") doğru olması, ESC ile çıkışta o kattaki durma noktasına dönülmesi, her televizyonun kendi güç/ışık/parıltı durumu, menzil dışına çıkınca arayüzün kapanması, hayaletin otururken kaldırması, güç düğmesiyle yalnızca odaklanılan televizyonun kapanması ve tümü kapalıyken oynatmanın durması.
+- **Merdiven sınaması:** batı merdiveni (zemin → 1. kat) ve doğu merdiveni (1. → 2. kat) yukarı ve aşağı yürüyerek tamamlanır; basamaklarda yandan kayma engellenir, korkuluk/bariyerler koridordan merdiven boşluğuna girişi keser, üst kattan basamağa yan adımda yükseklik doğru oturur.
+- **Mobilya modeli sınaması:** 43 GLB modelinin tamamı yüklenir; 27 oda ve 40 eşya erişilebilir kalır, sıfır konsol hatası; F9 tam aydınlık görüntüleriyle her oda gözden geçirilir.
+- **İnceleme modu sınaması:** `F9` ile aydınlatma/efekt geçişi, hayalet ve toplamanın kapanması, ayarın kalıcılığı, `F9` ile normal karanlığa dönüş.
 - **Masaüstü sınaması (gerçek Electron paketi):** `http://127.0.0.1:17917` kaynağı, `window.desktop` API'si, izolasyon ayarları, not okuma, ayar değiştirme, YouTube oynatma, kanepede izleme, ESC ile çıkış, F11 tam ekran, kaydetme ve yeniden başlatma sonrası ayar/kayıt kalıcılığı; oturumlarda sıfır konsol hatası.
 - **Ekran görüntüleri:** menü, ayarlar, hakkında, tüm odalar, merdivenler, hayalet, TV (dünya görünümü, oturma, çevrimdışı, katalog, bağlantı), final ve duraklatma ekranları.
 
@@ -116,6 +125,7 @@ Bu sürüm yayınlanmadan önce aşağıdaki otomatik sınamalar çalıştırıl
 
 - **Kara Ev** — Copyright © 2026 Barış K. (Turan G. için). MIT Lisansı (`LICENSE`).
 - **Bridge Horror House** — Copyright © 2026 BridgeMind. MIT Lisansı (`LICENSE-BRIDGE-HORROR-HOUSE.txt`). Kara Ev bu proje temel alınarak geliştirilmiş ve genişletilmiştir.
+- **Kenney — Furniture Kit** — CC0 1.0 (kamu malı) — https://kenney.nl/assets/furniture-kit — mobilya GLB modelleri (`public/models/furniture/`, lisans metni `LICENSE-Kenney-Furniture-Kit.txt`).
 - **Three.js** — MIT Lisansı.
 - **Electron**, **electron-builder**, **Vite** — MIT Lisansı.
 - Televizyondaki videolar YouTube üzerinden, kendi sahiplerinin kanallarından oynatılır; uygulama videoları barındırmaz veya yeniden dağıtmaz.

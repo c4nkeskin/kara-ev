@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CSS3DObject, CSS3DRenderer } from 'three/addons/renderers/CSS3DRenderer.js';
 import { DEFAULT_PLAYLIST, TV_CATALOG, TV_CATALOG_GENRES } from '../data/tvCatalog.js';
-import { TV_SPOT } from '../world/House.js';
+import { TV_SPOTS } from '../world/House.js';
 import { TEXT } from '../data/content.js';
 
 /* ------------------------------------------------------------------ */
@@ -25,11 +25,11 @@ const TV_NEAR_NORM = 1 + Math.pow(TV_NEAR_DIST / TV_NEAR_REF, TV_FALLOFF_EXP);
 
 const SCREEN_PX_W = 1180;
 const SCREEN_PX_H = 664;
-const SCREEN_POS = {
-  x: TV_SPOT.x + 0.14, // parıltı düzleminin hemen önü (salona bakan yüz)
-  y: TV_SPOT.y,
-  z: TV_SPOT.z,
-};
+// CSS3D ekranı, gerçek ekran yüzeyinin biraz gerisinde (TV gövdesinin içinde) durur:
+// böylece WebGL'deki gövde çerçevesi ekranın çevresinde çerçeve gibi görünür.
+const CSS_BACK_OFFSET = 0.14;
+const CSS_COVER_OFFSET = 0.128;
+const COVER_UI_OFFSET = 0.12;
 
 /* ------------------------------------------------------------------ */
 /*  SVG ikonları                                                       */
@@ -80,21 +80,30 @@ export class TVSystem {
     cssLayer.appendChild(this.cssRenderer.domElement);
     cssLayer.classList.add('is-hidden');
 
-    // --- TV ekranı (CSS3D düzlemi)
+    // --- Televizyon noktaları (her katta bir tane) ---
+    this.spots = TV_SPOTS;
+    this.spotsById = new Map(TV_SPOTS.map((s) => [s.id, s]));
+    /** Açık televizyonların kimlikleri. Tek ortak YouTube oynatıcısı "ev yayınını" oynatır. */
+    this.power = new Set();
+    /** Arayüzü açık olan televizyon. */
+    this.focusId = null;
+    /** Şu an CSS3D katmanında gösterilen (kameranın gördüğü) televizyon. */
+    this.visibleSpot = null;
+    /** Ses kaynağı olarak kullanılan (kameraya en yakın açık) televizyon. */
+    this.audioSpot = null;
+
+    // --- TV ekranı (CSS3D düzlemi): tek DOM öğesi, görünen televizyona taşınır
     const el = document.createElement('div');
     el.id = 'yt-screen';
     el.innerHTML = '<div id="yt-player"></div><div id="yt-fallback"></div>';
     this.screenEl = el;
     this.screenObj = new CSS3DObject(el);
-    this.screenObj.scale.setScalar(TV_SPOT.screenW / SCREEN_PX_W);
-    this.screenObj.position.set(SCREEN_POS.x, SCREEN_POS.y, SCREEN_POS.z);
-    this.screenObj.rotation.y = -Math.PI / 2; // ekran batıya (−x), kanepenin olduğu yöne bakar
-    this.screenWorldPos = new THREE.Vector3(SCREEN_POS.x, SCREEN_POS.y, SCREEN_POS.z);
+    this.screenWorldPos = new THREE.Vector3();
     scene.add(this.screenObj);
     this.cssScene = new THREE.Scene();
     this.cssScene.add(this.screenObj);
 
-    // --- bekleme / çevrimdışı perdesi: ekranın az önünde ayrı bir CSS3D düzlemi.
+    // --- bekleme / çevrimdışı perdesi: ekranın az gerisinde ayrı bir CSS3D düzlemi.
     // (iframe ayrı bir birleştirme katmanında kaldığı için visibility/opacity ile
     // gizlemek her ortamda güvenilir değil; fiziksel olarak önde duran perde kapatır.)
     const cover = document.createElement('div');
@@ -104,10 +113,8 @@ export class TVSystem {
     this.coverEl = cover;
     this.fallbackText = cover.querySelector('#yt-fallback-text');
     this.coverObj = new CSS3DObject(cover);
-    this.coverObj.scale.setScalar(TV_SPOT.screenW / SCREEN_PX_W);
-    this.coverObj.position.set(SCREEN_POS.x - 0.012, SCREEN_POS.y, SCREEN_POS.z);
-    this.coverObj.rotation.y = -Math.PI / 2;
     this.cssScene.add(this.coverObj);
+    this._placeScreenOn(this.spots[0]);
 
     // --- durum
     this.yt = null;
@@ -119,9 +126,9 @@ export class TVSystem {
     this.pendingCue = null;
     this.playerState = YT_UNSTARTED;
 
-    this.powerOn = false;
     this.uiVisible = false;
     this.layerShown = false;
+    this.visId = null;
     this.online = typeof navigator === 'undefined' ? true : navigator.onLine !== false;
     this.apiFailed = false;
 
@@ -161,6 +168,45 @@ export class TVSystem {
       this.syncNetBadge();
     });
     window.addEventListener('keydown', this.onKeyDown);
+  }
+
+  /* =================================================================== çoklu TV yardımcıları */
+
+  /** En az bir televizyon açık mı? */
+  get powerOn() {
+    return this.power.size > 0;
+  }
+
+  /** Ekranın baktığı yön (nx,nz) ve ekran genişliği boyunca eksen (tx,tz). */
+  _axes(spot) {
+    const a = spot.rotY;
+    return { nx: Math.sin(a), nz: Math.cos(a), tx: Math.cos(a), tz: -Math.sin(a) };
+  }
+
+  /** CSS3D ekranının dünya konumu (ekran yüzeyinin CSS_BACK_OFFSET kadar gerisi). */
+  _cssPos(spot, offset = CSS_BACK_OFFSET) {
+    const { nx, nz } = this._axes(spot);
+    return { x: spot.x - nx * offset, y: spot.y, z: spot.z - nz * offset };
+  }
+
+  focusedSpot() {
+    return (this.focusId && this.spotsById.get(this.focusId)) || null;
+  }
+
+  /** CSS3D ekran ve perde düzlemlerini verilen televizyona taşır. */
+  _placeScreenOn(spot) {
+    const a = this._axes(spot);
+    const scale = spot.screenW / SCREEN_PX_W;
+    const css = this._cssPos(spot, CSS_BACK_OFFSET);
+    this.screenObj.scale.setScalar(scale);
+    this.screenObj.position.set(css.x, css.y, css.z);
+    this.screenObj.rotation.y = spot.rotY;
+    this.screenWorldPos.set(css.x, css.y, css.z);
+    const cov = this._cssPos(spot, CSS_COVER_OFFSET);
+    this.coverObj.scale.setScalar(scale);
+    this.coverObj.position.set(cov.x, cov.y, cov.z);
+    this.coverObj.rotation.y = spot.rotY;
+    this.screenSpotId = spot.id;
   }
 
   /* =================================================================== DOM */
@@ -345,9 +391,10 @@ export class TVSystem {
     document.body.classList.toggle('tv-sit', !!sitting);
     const hint = this.el['tv-exit-hint'];
     if (hint) {
+      const onBed = this.focusedSpot()?.id === 'servant';
       hint.innerHTML = sitting
-        ? '<kbd>E</kbd>/<kbd>ESC</kbd> Kanepeden Kalk <i></i> <kbd>BOŞLUK</kbd> Oynat/Duraklat'
-        : '<kbd>E</kbd>/<kbd>ESC</kbd> Kapat <i></i> <kbd>WASD</kbd> Yürü <i></i> <kbd>C</kbd> Kanepede İzle';
+        ? `<kbd>E</kbd>/<kbd>ESC</kbd> ${onBed ? 'Yataktan Kalk' : 'Kanepeden Kalk'} <i></i> <kbd>BOŞLUK</kbd> Oynat/Duraklat`
+        : `<kbd>E</kbd>/<kbd>ESC</kbd> Kapat <i></i> <kbd>WASD</kbd> Yürü <i></i> <kbd>C</kbd> ${onBed ? 'Yatakta İzle' : 'Kanepede İzle'}`;
     }
   }
 
@@ -371,31 +418,64 @@ export class TVSystem {
     return { x: this.screenWorldPos.x, y: this.screenWorldPos.y, z: this.screenWorldPos.z };
   }
 
+  /** Kamera verilen ekranın önünde mi (ekranın baktığı yönde, makul mesafe ve yanal aralıkta)? */
+  _inFrontOf(spot, c) {
+    const { nx, nz, tx, tz } = this._axes(spot);
+    const dx = c.x - spot.x;
+    const dz = c.z - spot.z;
+    const front = dx * nx + dz * nz;
+    const lateral = Math.abs(dx * tx + dz * tz);
+    const dy = Math.abs(c.y - spot.y);
+    const inside = c.x > -14.2 && c.x < 14.2 && c.z > -10.2 && c.z < 10.2;
+    return inside && front > 0.2 && lateral < 3.4 && dy < 2.6;
+  }
+
   /**
-   * CSS3D katmanı: TV açıkken, kamera ekranın önündeyse (salon tarafında) ve arada
-   * duvar yoksa görünür. Katman gizlense bile YouTube iframe'i DOM'dan kaldırılmaz;
-   * video başka odadayken oynamaya devam eder.
+   * CSS3D katmanı: açık televizyonlardan kamera ekranın önündeyse ve arada duvar yoksa
+   * ekran/perde düzlemleri o televizyona taşınır ve görünür olur. Katman gizlense bile
+   * YouTube iframe'i DOM'dan kaldırılmaz; video başka odadayken oynamaya devam eder.
    */
   updateVisibility(camera, dt) {
-    let visible = false;
+    const c = camera.position;
+    let best = null;
+    let bestDist = Infinity;
     if (this.powerOn) {
-      const c = camera.position;
-      // Ekran −x yönüne bakar: kamera ekranın batısında (salon/kanepe tarafında) olmalı.
-      const inFront = c.x < SCREEN_POS.x - 0.2 && c.x > -14 && c.y < 3.05 && c.y > -0.2 && Math.abs(c.z - SCREEN_POS.z) < 3.4;
-      if (inFront) {
-        this.occlTimer -= dt;
-        if (this.occlTimer <= 0) {
-          this.occlTimer = 0.12;
-          this.occludedCache = this.handlers.isOccluded(c, this.screenWorldPos);
+      for (const spot of this.spots) {
+        if (!this.power.has(spot.id)) continue;
+        if (!this._inFrontOf(spot, c)) continue;
+        const d = Math.hypot(c.x - spot.x, c.y - spot.y, c.z - spot.z);
+        if (d < bestDist) {
+          bestDist = d;
+          best = spot;
         }
-        visible = !this.occludedCache;
-        this.occludedForAudio = this.occludedCache;
-      } else {
-        this.occludedCache = true;
-        this.occludedForAudio = true;
       }
+    }
+
+    let visible = false;
+    if (best) {
+      if (best.id !== this.visId) {
+        this.visId = best.id;
+        this.occlTimer = 0;
+      }
+      this.occlTimer -= dt;
+      if (this.occlTimer <= 0) {
+        this.occlTimer = 0.12;
+        const target = this._tmpTarget || (this._tmpTarget = new THREE.Vector3());
+        const css = this._cssPos(best, 0);
+        target.set(css.x, css.y, css.z);
+        this.occludedCache = this.handlers.isOccluded(c, target);
+      }
+      visible = !this.occludedCache;
     } else {
-      this.occludedForAudio = true;
+      this.visId = null;
+      this.occludedCache = true;
+    }
+
+    if (visible) {
+      if (this.screenSpotId !== best.id) this._placeScreenOn(best);
+      this.visibleSpot = best;
+    } else {
+      this.visibleSpot = null;
     }
     if (visible !== this.layerShown) {
       this.layerShown = visible;
@@ -409,15 +489,50 @@ export class TVSystem {
   /* =================================================================== 3B konumsal ses */
 
   updateSpatialAudio(dt, camera) {
-    const dx = camera.position.x - TV_SPOT.x;
-    const dz = camera.position.z - SCREEN_POS.z;
-    const dy = camera.position.y - SCREEN_POS.y;
-    const dist = Math.hypot(dx, dz, dy);
-    this.distToTv = dist;
+    const c = camera.position;
+    // Ses, kameraya en yakın açık televizyondan gelir.
+    let src = null;
+    let srcDist = Infinity;
+    if (this.powerOn) {
+      for (const spot of this.spots) {
+        if (!this.power.has(spot.id)) continue;
+        const d = Math.hypot(c.x - spot.x, c.y - spot.y, c.z - spot.z);
+        if (d < srcDist) {
+          srcDist = d;
+          src = spot;
+        }
+      }
+    }
+    this.audioSpot = src;
+    this.distToTv = src ? srcDist : 0;
+
+    if (src) {
+      if (this.visibleSpot?.id === src.id) {
+        // görünen televizyon: görünürlük kontrolündeki tazecik örtü sonucunu kullan
+        this._audioInFront = !this.occludedCache;
+      } else if (!this._inFrontOf(src, c)) {
+        // ekranın arkasında ya da alakasız bir açıda: ses boğuk gelir
+        this._audioInFront = false;
+      } else {
+        // önünde ama görünürlük başka televizyonda: örtüyü ayrıca kontrol et
+        if (this.audioOcclId !== src.id || (this.audioOcclTimer -= dt) <= 0) {
+          this.audioOcclId = src.id;
+          this.audioOcclTimer = 0.15;
+          const css = this._cssPos(src, 0);
+          const t = this._tmpTarget2 || (this._tmpTarget2 = new THREE.Vector3());
+          t.set(css.x, css.y, css.z);
+          this.audioOccluded = this.handlers.isOccluded(c, t);
+        }
+        this._audioInFront = !this.audioOccluded;
+      }
+    } else {
+      this._audioInFront = false;
+    }
+    this.occludedForAudio = !this._audioInFront || !src;
 
     let target = 1;
-    if (this.powerOn) {
-      target = (1 / (1 + Math.pow(dist / TV_NEAR_REF, TV_FALLOFF_EXP))) * TV_NEAR_NORM;
+    if (src) {
+      target = (1 / (1 + Math.pow(srcDist / TV_NEAR_REF, TV_FALLOFF_EXP))) * TV_NEAR_NORM;
       if (this.occludedForAudio) target *= TV_OCCLUDED_FACTOR;
       target = Math.max(TV_MIN_ATTEN, Math.min(1, target));
     }
@@ -479,14 +594,18 @@ export class TVSystem {
     return this.uiVisible;
   }
 
-  /** Oyuncu TV'nin yanındayken [E] ile arayüzü açar; kapalıysa gücü açar. */
-  enter() {
+  /** Oyuncu TV'nin yanındayken [E] ile arayüzü açar; o televizyon kapalıysa gücünü açar. */
+  enter(tvId = this.spots[0].id) {
+    const spot = this.spotsById.get(tvId) || this.spots[0];
+    this.focusId = spot.id;
     this.uiVisible = true;
     this.uiRoot.classList.remove('hidden');
     this.el['tv-toggle-side']?.classList.add('active');
-    if (!this.powerOn) {
-      this.powerOn = true;
-      this.handlers.onPower(true);
+    const sitBtn = this.el['tv-sit-btn'];
+    if (sitBtn) sitBtn.textContent = spot.id === 'servant' ? 'Yatakta İzle' : 'Kanepede İzle';
+    if (!this.power.has(spot.id)) {
+      this.power.add(spot.id);
+      this.handlers.onPower(spot.id, true);
       this.activateScreen();
       return;
     }
@@ -516,6 +635,7 @@ export class TVSystem {
     this.hideMessage();
     this.blurInputs();
     this.handlers.onExit?.();
+    this.focusId = null;
   }
 
   /** Arayüzü sessizce kapat (oyun duraklatılırken / ölümde / menüye dönerken). */
@@ -525,18 +645,27 @@ export class TVSystem {
     this.uiRoot.classList.add('hidden');
     this.hideMessage();
     this.blurInputs();
+    this.focusId = null;
   }
 
   powerOffAndExit() {
-    this.setPower(false);
+    if (this.focusId) this.setPower(false, this.focusId);
     this.exit();
   }
 
-  setPower(on) {
-    if (this.powerOn === on) return;
-    this.powerOn = on;
-    this.handlers.onPower(on);
-    if (!on) {
+  /**
+   * Bir televizyonun gücünü açar/kapatır. Bütün televizyonlar aynı YouTube oynatıcısını
+   * (ev yayınını) paylaşır: son açık televizyon kapanınca oynatıcı durur.
+   */
+  setPower(on, tvId = this.focusId || this.spots[0].id) {
+    const spot = this.spotsById.get(tvId);
+    if (!spot) return;
+    const was = this.power.has(spot.id);
+    if (was === on) return;
+    if (on) this.power.add(spot.id);
+    else this.power.delete(spot.id);
+    this.handlers.onPower(spot.id, on);
+    if (!this.powerOn) {
       window.clearTimeout(this.endTimer);
       if (this.ready()) {
         try {
@@ -549,6 +678,8 @@ export class TVSystem {
       this.hideMessage();
       this.layer.classList.add('is-hidden');
       this.layerShown = false;
+      this.visibleSpot = null;
+      this.visId = null;
       this.setFallback(true, 'SİNYAL BEKLENİYOR');
       // Arayüz kapalıyken göstergeyi hemen sıfırla (tick kapalıyken çalışmaz)
       this.paintProgress(0, 0);
@@ -557,7 +688,7 @@ export class TVSystem {
       this.updateNowPlaying();
       this.updatePlayButton();
       this.updateMuteButton();
-    } else {
+    } else if (on) {
       this.activateScreen();
     }
   }
@@ -1382,18 +1513,21 @@ export class TVSystem {
     }
   }
 
-  /** Bekleme perdesini ekranın dört köşesinin ekran uzayındaki izdüşümüne oturtur. */
+  /** Bekleme perdesini açık televizyonun ekran dört köşesinin ekran uzayındaki izdüşümüne oturtur. */
   syncCoverUi(camera) {
     const ui = this.coverUi || (this.coverUi = document.getElementById('tv-cover-ui'));
     if (!ui || !ui.classList.contains('is-on') || !this.uiVisible || !camera) return;
-    const w = TV_SPOT.screenW / 2;
-    const h = TV_SPOT.screenH / 2;
-    const x = SCREEN_POS.x - 0.02;
+    const spot = this.visibleSpot || this.focusedSpot() || this.audioSpot;
+    if (!spot) return;
+    const a = this._axes(spot);
+    const w = spot.screenW / 2;
+    const h = spot.screenH / 2;
+    const q = this._cssPos(spot, COVER_UI_OFFSET);
     const v = new THREE.Vector3();
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
     for (const sx of [-1, 1]) {
       for (const sy of [-1, 1]) {
-        v.set(x, SCREEN_POS.y + sy * h, SCREEN_POS.z + sx * w).project(camera);
+        v.set(q.x + a.tx * sx * w, q.y + sy * h, q.z + a.tz * sx * w).project(camera);
         const px = (v.x * 0.5 + 0.5) * window.innerWidth;
         const py = (-v.y * 0.5 + 0.5) * window.innerHeight;
         minX = Math.min(minX, px); maxX = Math.max(maxX, px);
@@ -1542,6 +1676,12 @@ export class TVSystem {
       layerShown: this.layerShown,
       muted: this.muted,
       sitting: document.body.classList.contains('tv-sit'),
+      focusSpot: this.focusId,
+      visibleSpot: this.visibleSpot?.id ?? null,
+      audioSpot: this.audioSpot?.id ?? null,
+      screenSpot: this.screenSpotId ?? null,
+      powered: [...this.power],
+      screenWorldPos: { x: +this.screenWorldPos.x.toFixed(3), y: +this.screenWorldPos.y.toFixed(3), z: +this.screenWorldPos.z.toFixed(3) },
       ...this.getSpatialState(),
     };
   }

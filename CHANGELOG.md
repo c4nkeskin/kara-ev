@@ -1,5 +1,25 @@
 # Değişiklik Günlüğü
 
+## Yayınlanmamış geliştirmeler (1.0.0 sonrası)
+
+### Yeni
+
+- **Gerçek, yürünebilir merdivenler:** Batı (zemin → 1. kat) ve doğu (1. → 2. kat) merdivenleri artık ışınlanma değil, sürekli eğimli basamaklarla yürünür. Giriş konum tabanlıdır (merdiven ağzına basınca başlar); yanlardan kayma sınırlanır, her iki kattaki korkuluk ve bariyerler koridordan boşluğa düşmeyi engeller, varışta kat otomatik değişir. Merdiven ortasında kayıt yapılırsa oyuncu alt sahanlığa yazılır.
+- **Her katta bir televizyon (toplam 3):** Salon (zemin kat), üst hol (1. kat, kanepenin karşısında) ve hizmetçi odası (2. kat, yatağın karşısında). Tek YouTube oynatıcısı görünen televizyona taşınır; her televizyonun kendi güç durumu, ışığı, parıltısı, çarpışması ve oturma noktası vardır. Arayüz 2,6–3,3 m menzil dışına çıkınca kapanır, oynatma devam eder. Hizmetçi odasında `C` "Yatakta İzle" olur; hayalet aynı katta yaklaşınca oyuncu kanepeden/yataktan kalkar.
+- **İnceleme modu (geçici, `F9`):** Ev tamamen aydınlanır; hayalet, korku olayları, sayaç, pil tükenmesi ve eşya toplama ipuçları kapanır; vinyet, film greni ve pil göstergesi gizlenir. Ayar `karaev.inspect.v1` olarak saklanır; `F9` normal karanlığa döndürür.
+- **Gerçek 3B mobilya modelleri:** Prosedürel küp mobilyalar, Kenney "Furniture Kit" (CC0) paketinden alınan 43 GLB modeliyle değiştirildi (kanepe, koltuk, yataklar, masa ve sandalyeler, kitaplıklar, gardırop/dolaplar, mutfak dolapları, evye, ocak, buzdolabı, küvet, lavabo, klozet, sandıklar, karton kutular, portmanto, oyuncak ayı, ayna vb.). `src/world/FurnitureModels.js` modelleri yükler, gömülü "unlit" renkleri evin antika/karanlık ışık alan paletine çevirir, tabanı zemine oturtup ayak izini ortalar; `House._model()` istenen ölçüye ölçekler, döndürür ve çarpışma kutusunu ayak izinden üretir. Dede saati, çatı kirişleri, halılar, duvarlar, kapılar ve eşyalar prosedürel kalır; mutfak sandalyesi (`props.kitchenChair`) korku sahnesinde yine sürüklenir.
+
+### Düzeltmeler ve iyileştirmeler
+
+- Üst holdeki televizyonun gövdesi ve CSS3D ekranı duvarın içinde kalıyordu; televizyon odaya doğru çekildi (`z = 9.70`).
+- Salon, yemek odası, kütüphane, çalışma odası, yatak odaları, hizmetçi odası, banyolar ve kilerlerdeki mobilya yerleşimleri yeni modellerin ayak izlerine göre düzenlendi; kitaplar, mumlar, notlar, piller ve anahtarlar yeni yüzeylerin üzerine oturtuldu.
+- Ebeveyn odası makyaj masası, banyo lavaboları ve hizmetçi odası şifonyeri için duvar aynaları eklendi; koridorlara portmanto ve konsollar yerleştirildi.
+- Electron masaüstü yerel sunucusu `.glb`, `.gltf` ve `.txt` için doğru MIME türlerini döndürür.
+
+### Belgeler
+
+- README, ASSETS_CREDITS ve CHANGELOG üç televizyon, yürünebilir merdivenler, inceleme modu ve Kenney CC0 mobilya modelleriyle güncellendi; "sıfır varlık dosyası" ifadesi düzeltildi.
+
 ## 1.0.0 — Kara Ev (21 Aralık 2026)
 
 Bridge Horror House (MIT, BridgeMind) temel alınarak hazırlanan ilk Kara Ev sürümü. Bu sürüm **yayınlanmamıştır**; kurulum ve taşınabilir paketler yalnızca bu bilgisayardaki `release/` klasöründedir.

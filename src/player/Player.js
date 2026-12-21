@@ -9,12 +9,9 @@ const SPRINT_SPEED = 4.3;
 const BEAM_INTENSITY = 26;
 const DRAIN_PER_SEC = 0.55; // idle flashlight drain
 const BURN_DRAIN_PER_SEC = 5; // extra drain while burning him
-const STAIR_COOLDOWN = 0.9; // saniye: kat değiştikten sonra merdivenin geri tetiklenmemesi için
+const STAIR_COOLDOWN = 0.6; // saniye: kat değiştikten hemen sonra tekrar binilmesin diye
+const STAIR_BAND = 0.35; // basamaklarda yürünebilir şeridin yarı genişliği (z = s.z ± 0.35)
 const MOUSE_SENS = 0.0021;
-
-function inZone(x, z, b) {
-  return x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ;
-}
 
 export class Player {
   constructor(camera, domElement, audio) {
@@ -42,7 +39,11 @@ export class Player {
     this.batteryDrain = true;
     this.burning = false;
     this.stairCooldown = 0;
-    /** Kat değişince çağrılır: (yeniKat, merdiven, yön) */
+    /** Şu an basamaklarda mı: { s: STAIRS öğesi, dir: 1 yukarı / -1 aşağı } */
+    this.stair = null;
+    /** this.floor tabanına göre yükseklik farkı (basamaklardayken 0..FLOOR_H arası, aşağıda negatif). */
+    this.stairY = 0;
+    /** Kat değişince çağrılır: (yeniKat, merdiven, yön, eskiKat) */
     this.onFloorChange = null;
     this.sitting = false;
 
@@ -140,6 +141,8 @@ export class Player {
 
   reset(newFloor, x, z, yaw, pitch) {
     this.floor = newFloor;
+    this.stair = null;
+    this.stairY = 0;
     this.position.set(x, newFloor * FLOOR_H + EYE_HEIGHT, z);
     this.yaw = yaw;
     this.pitch = pitch;
@@ -154,6 +157,8 @@ export class Player {
 
   sitAt(x, y, z, yaw, pitch) {
     this.sitting = true;
+    this.stair = null;
+    this.stairY = 0;
     this.position.set(x, y, z);
     this.yaw = yaw;
     this.pitch = pitch;
@@ -163,6 +168,8 @@ export class Player {
 
   standAt(x, z) {
     this.sitting = false;
+    this.stair = null;
+    this.stairY = 0;
     this.position.set(x, this.floor * FLOOR_H + EYE_HEIGHT, z);
     this.velocity.set(0, 0, 0);
     this.stairCooldown = 0.4;
@@ -212,7 +219,7 @@ export class Player {
 
     // --- stairs ---
     this.stairCooldown = Math.max(0, this.stairCooldown - dt);
-    this._checkStairs();
+    this._updateStairs();
 
     // --- footsteps (alternating stereo) ---
     const moved = Math.hypot(step.x, step.z);
@@ -233,42 +240,99 @@ export class Player {
     this._updateFlashlight(dt);
   }
 
-  _checkStairs() {
-    if (this.stairCooldown > 0) return;
+  /**
+   * Gerçek merdiven yürüyüşü: oyuncu basamakların üzerinde yatayda yürürken yüksekliği
+   * (this.stairY) eğim boyunca sürekli değişir; alt uca (baseX) ya da üst uca (topX)
+   * ulaşınca kat değişir. Işınlama yoktur.
+   */
+  _updateStairs() {
     const x = this.position.x;
     const z = this.position.z;
+
+    if (this.stair) {
+      const s = this.stair.s;
+      // basamak şeridinde kal (yan bariyerler zaten zorlar; emniyet için burada da sıkıştır)
+      const zMin = s.z - STAIR_BAND;
+      const zMax = s.z + STAIR_BAND;
+      if (z < zMin) this.position.z = zMin;
+      else if (z > zMax) this.position.z = zMax;
+      const xx = this.position.x;
+      if (this.stair.dir > 0 && xx < s.baseX - 0.01) {
+        // basamaklardan geri çekildi (alt uçtan çıktı)
+        this.stair = null;
+        this.stairY = 0;
+      } else if (this.stair.dir < 0 && xx > s.topX + 0.01) {
+        // üst uçtan geri çekildi (üst kattaki sahanlığa döndü)
+        this.stair = null;
+        this.stairY = 0;
+      } else {
+        const p = Math.max(0, Math.min(1, (xx - s.baseX) / (s.topX - s.baseX)));
+        if (this.stair.dir > 0) {
+          this.stairY = p * FLOOR_H;
+          if (p >= 1) {
+            this._finishStairs(s, s.toFloor, 'up');
+            return;
+          }
+        } else {
+          this.stairY = (p - 1) * FLOOR_H;
+          if (p <= 0) {
+            this._finishStairs(s, s.fromFloor, 'down');
+            return;
+          }
+        }
+      }
+      this.position.y = this.floor * FLOOR_H + this.stairY + EYE_HEIGHT;
+      return;
+    }
+
+    // Basamak şeridinde, merdivenin x aralığındaysak artık basamakların üzerindeyiz
+    // (alt kattan baseX'i geçerek ya da üst kattan topX'i geçerek girmiş oluruz; yan
+    // bariyerler başka türlü girmeyi zaten engeller). Konum tabanlı tetikleme, üst
+    // kattaki boşluğun üzerinde havada durmayı da önler: yandan adım atınca basamak
+    // yüksekliği anında uygulanır ve şerit içinde kalınır.
     for (const s of STAIRS) {
-      if (this.floor === s.fromFloor && inZone(x, z, s.up) && this.velocity.x > s.up.needX) {
-        this._useStairs(s, 'up');
+      if (Math.abs(z - s.z) > STAIR_BAND) continue;
+      if (x < s.baseX - 0.001 || x > s.topX + 0.001) continue;
+      const p = Math.max(0, Math.min(1, (x - s.baseX) / (s.topX - s.baseX)));
+      if (this.floor === s.fromFloor) {
+        this.stair = { s, dir: 1 };
+        this.stairY = p * FLOOR_H;
+        this.position.y = this.floor * FLOOR_H + this.stairY + EYE_HEIGHT;
         return;
       }
-      if (this.floor === s.toFloor && inZone(x, z, s.down) && this.velocity.x < s.down.needX) {
-        this._useStairs(s, 'down');
+      if (this.floor === s.toFloor) {
+        this.stair = { s, dir: -1 };
+        this.stairY = (p - 1) * FLOOR_H;
+        this.position.y = this.floor * FLOOR_H + this.stairY + EYE_HEIGHT;
         return;
       }
     }
+
+    this.stairY = 0;
+    this.position.y = this.floor * FLOOR_H + EYE_HEIGHT;
   }
 
-  _useStairs(s, dir) {
-    const up = dir === 'up';
-    const newFloor = up ? s.toFloor : s.fromFloor;
-    const target = up ? s.arriveUp : s.arriveDown;
+  _finishStairs(s, newFloor, dir) {
+    const oldFloor = this.floor;
+    this.stair = null;
+    this.stairY = 0;
     this.floor = newFloor;
-    this.position.x = target.x;
-    this.position.z = target.z;
     this.position.y = newFloor * FLOOR_H + EYE_HEIGHT;
-    this.velocity.set(0, 0, 0);
-    this.stepDistance = 0;
     this.stairCooldown = STAIR_COOLDOWN;
-    try {
-      this.onFloorChange?.(newFloor, s, dir);
-    } catch (err) {
-      console.warn('[oyuncu] kat değişimi dinleyicisi hata verdi', err);
+    if (oldFloor !== newFloor) {
+      try {
+        this.onFloorChange?.(newFloor, s, dir, oldFloor);
+      } catch (err) {
+        console.warn('[oyuncu] kat değişimi dinleyicisi hata verdi', err);
+      }
     }
   }
 
   _resolveCollisions(colliders, axis) {
     for (const b of colliders) {
+      // Basamaklardayken o merdivenin korkuluk/yan bariyer/üst uç kapısı yok sayılır;
+      // şerit zaten basamak genişliğine sıkıştırılır (aşağı inerken alt uçtaki korkulukta takılmasın).
+      if (this.stair && b.stairId === this.stair.s.id) continue;
       const cx = Math.max(b.minX, Math.min(this.position.x, b.maxX));
       const cz = Math.max(b.minZ, Math.min(this.position.z, b.maxZ));
       const dx = this.position.x - cx;

@@ -3,7 +3,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { House, FLOOR_NAMES, TV_SPOT, STAIRS } from './world/House.js';
+import { House, FLOOR_NAMES, TV_SPOTS, STAIRS } from './world/House.js';
 import { ghostFaceDataURL } from './world/Textures.js';
 import { Player, EYE_HEIGHT } from './player/Player.js';
 import { AudioEngine } from './systems/AudioEngine.js';
@@ -37,6 +37,8 @@ export class Game {
     this.banishes = 0;
     this.elapsed = 0;
     this.sitting = false;
+    /** Açık olan televizyon (TV_SPOTS öğesi); kanepeden kalkarken ve uzaklaşma kontrolünde kullanılır. */
+    this.tvSpot = null;
     /** Sessiz başlangıç: yeni oyunda ilk anahtar/pil alınana kadar oyun henüz başlamadı sayılır. */
     this.dormant = false;
     /** Geçici inceleme modu (F9): ev aydınlık, oyun donar. */
@@ -75,7 +77,7 @@ export class Game {
       $('tv-ui'),
       {
         onExit: () => this._onTvExit(),
-        onPower: (on) => this.house.setTvPower(on),
+        onPower: (id, on) => this.house.setTvPower(id, on),
         onWatched: () => {},
         isOccluded: (from, to) => this.house.isOccluded(from, to),
         onSit: () => this._toggleSit(),
@@ -181,6 +183,9 @@ export class Game {
           this._closeNote();
         } else {
           this._tryInteract();
+          // E ile televizyon açıldıysa aynı tuş olayı TV arayüzüne ulaşıp onu hemen
+          // kapatmasın (TVSystem dinleyicisi window üzerinde).
+          if (this.tv.isFocused()) e.stopPropagation();
         }
       } else if (e.code === 'Escape' && this.state === 'playing' && !this.tv.isFocused() && !this.sitting && document.pointerLockElement !== this.canvas) {
         if (this.hud.noteOpen) this._closeNote();
@@ -583,10 +588,21 @@ export class Game {
   }
 
   _serialize() {
+    // Basamakların ortasında kaydedilirse oyuncuyu merdivenin alt ucundaki sahanlığa yaz
+    // (devam edince havada/asılı kalmasın).
+    let floor = this.player.floor;
+    let px = this.player.position.x;
+    let pz = this.player.position.z;
+    if (this.player.stair) {
+      const s = this.player.stair.s;
+      floor = s.fromFloor;
+      px = s.arriveDown.x;
+      pz = s.arriveDown.z;
+    }
     return {
-      floor: this.player.floor,
-      x: Number(this.player.position.x.toFixed(3)),
-      z: Number(this.player.position.z.toFixed(3)),
+      floor,
+      x: Number(px.toFixed(3)),
+      z: Number(pz.toFixed(3)),
       yaw: Number(this.player.yaw.toFixed(4)),
       pitch: Number(this.player.pitch.toFixed(4)),
       keysFound: this.keysFound,
@@ -727,7 +743,8 @@ export class Game {
 
   /* ================================================================ TV */
 
-  _enterTv() {
+  _enterTv(spot = this.tv.focusedSpot() || TV_SPOTS[0]) {
+    if (!spot) return;
     this.audio.click();
     this._hadLock = false;
     if (document.pointerLockElement === this.canvas) document.exitPointerLock?.();
@@ -736,13 +753,15 @@ export class Game {
     this.player.lookEnabled = false;
     this.player.clearKeys();
     this.hud.setPrompt(null);
-    this.tv.enter();
+    this.tvSpot = spot;
+    this.tv.enter(spot.id);
   }
 
   _onTvExit() {
     if (this.sitting) this._setSitting(false);
     this.tv.setSitting(false);
     this.hud.showSitHint(false);
+    this.tvSpot = null;
     if (this.state === 'playing') {
       this.player.enabled = true;
       // ESC ile çıkışta işaretçi kilidi hemen istenirse tarayıcı bunu ESC'nin
@@ -760,23 +779,29 @@ export class Game {
     if (this.sitting) this._setSitting(false);
     this.tv.setSitting(false);
     this.hud.showSitHint(false);
+    this.tvSpot = null;
   }
 
   _toggleSit() {
-    if (this.state !== 'playing' || this.player.floor !== 0) return;
+    if (this.state !== 'playing') return;
     if (this.sitting) {
       this._setSitting(false);
-      this.hud.toast('Kanepeden kalktın.', 1800);
+      this.hud.toast(this._sitLeaveText || 'Kanepeden kalktın.', 1800);
     } else if (this.tv.isFocused()) {
+      const spot = this.tv.focusedSpot();
+      if (spot && this.player.floor !== spot.floor) return;
       this._setSitting(true);
     }
   }
 
   _setSitting(on) {
     if (on === this.sitting) return;
-    const sit = TV_SPOT.sit;
-    const stand = TV_SPOT.standPos;
+    const spot = this.tvSpot || this.tv.focusedSpot();
+    if (!spot) return;
+    const sit = spot.sit;
+    const stand = spot.standPos;
     if (on) {
+      this._sitLeaveText = spot.id === 'servant' ? 'Yataktan kalktın.' : 'Kanepeden kalktın.';
       this.sitting = true;
       this._flashBeforeSit = this.player.flashlightOn;
       this.player.flashlightOn = false;
@@ -786,7 +811,7 @@ export class Game {
       this.camera.updateProjectionMatrix();
       document.body.classList.add('tv-sit');
       this.tv.setSitting(true);
-      this.hud.showSitHint(true);
+      this.hud.showSitHint(true, spot.id === 'servant' ? 'Yataktan kalk' : 'Kanepeden kalk');
       this.hud.setPrompt(null);
       this.player.enabled = false;
       this.player.lookEnabled = false;
@@ -928,13 +953,14 @@ export class Game {
         }
         break;
       case 'tv': {
+        const spot = TV_SPOTS.find((t) => t.id === info.tvId) ?? TV_SPOTS[0];
         const p = this.camera.position;
-        const d = Math.hypot(p.x - TV_SPOT.x, p.z - TV_SPOT.z);
-        if (this.player.floor !== 0 || d > TV_SPOT.range + 0.15) {
+        const d = Math.hypot(p.x - spot.x, p.z - spot.z);
+        if (this.player.floor !== spot.floor || d > spot.range + 0.15) {
           this.hud.toast(TEXT.tvTooFar, 2200);
           this.audio.click();
         } else {
-          this._enterTv();
+          this._enterTv(spot);
         }
         break;
       }
@@ -1088,17 +1114,18 @@ export class Game {
           this.audio.startHeartbeat(Math.round(THREE.MathUtils.clamp(160 - d * 9, 88, 160) / 8) * 8);
         }
 
-        // kanepede izlerken hayalet yaklaşırsa kalk
-        if (this.sitting && this.ghost.engaged && this.ghost.floor === 0 && this.ghost.distanceTo(this.player) < 4.4) {
+        const tvSpot = this.tv.focusedSpot() || this.tvSpot;
+        // kanepede/yatakta izlerken hayalet aynı kata yaklaşırsa kalk
+        if (this.sitting && tvSpot && this.ghost.engaged && this.ghost.floor === tvSpot.floor && this.ghost.distanceTo(this.player) < 4.4) {
           this.tv.exit();
           this.hud.toast(TEXT.tvGhost, 2800);
         }
 
         // TV arayüzü açıkken oyuncu TV'den uzaklaşırsa kapat
-        if (this.tv.isFocused() && !this.sitting) {
+        if (this.tv.isFocused() && !this.sitting && tvSpot) {
           const p = this.camera.position;
-          const d = Math.hypot(p.x - TV_SPOT.x, p.z - TV_SPOT.z);
-          if (this.player.floor !== 0 || d > TV_SPOT.range + 0.45) {
+          const d = Math.hypot(p.x - tvSpot.x, p.z - tvSpot.z);
+          if (this.player.floor !== tvSpot.floor || d > tvSpot.range + 0.45) {
             this.tv.exit();
             this.hud.toast(TEXT.tvAway, 2400);
           }
@@ -1208,6 +1235,7 @@ export class Game {
       banishes: this.banishes,
       elapsed: Number(this.elapsed.toFixed(1)),
       sitting: this.sitting,
+      stair: this.player.stair ? { id: this.player.stair.s.id, dir: this.player.stair.dir, y: Number(this.player.stairY.toFixed(2)) } : null,
       battery: Number(this.player.battery.toFixed(1)),
       flashlightOn: this.player.flashlightOn,
       ghost: { mode: this.ghost.mode, floor: this.ghost.floor, x: Number(this.ghost.group.position.x.toFixed(2)), z: Number(this.ghost.group.position.z.toFixed(2)) },

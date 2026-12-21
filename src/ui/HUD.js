@@ -163,7 +163,11 @@ export class HUD {
     return !!this.el.noteOverlay && !this.el.noteOverlay.classList.contains('hidden');
   }
 
-  showSitHint(on) {
+  showSitHint(on, text = null) {
+    if (text && this.el.sitHint) {
+      const span = this.el.sitHint.querySelector('span');
+      if (span) span.textContent = text;
+    }
     this.el.sitHint?.classList.toggle('hidden', !on);
   }
 

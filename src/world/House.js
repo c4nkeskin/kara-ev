@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import * as TX from './Textures.js';
 import { NOTES } from '../data/content.js';
+import { createFurniture, furnitureSize } from './FurnitureModels.js';
 
 /* =========================================================================
  * KARA EV — üç katlı ev
@@ -91,17 +92,65 @@ export const STAIRS = [
   },
 ];
 
-/** Salondaki televizyonun ve kanepenin konumu. */
-export const TV_SPOT = {
-  x: -9.08,
-  y: 1.5,
-  z: 7.0,
-  screenW: 1.9,
-  screenH: 1.07,
-  range: 2.6,
-  sit: { x: -11.5, y: 1.12, z: 7.0, yaw: -Math.PI / 2, pitch: 0.02, fov: 50 },
-  standPos: { x: -10.4, z: 7.0, yaw: -Math.PI / 2 },
-};
+/**
+ * Televizyonlar: her katta bir tane. x,y,z ekran yüzeyinin merkezi (dünya koordinatı),
+ * rotY ekranın baktığı yön (normal = (sin rotY, 0, cos rotY)).
+ * sit: kanepede/yatakta rahat izleme kamerası; standPos: kalkınca durulacak yer.
+ */
+export const TV_SPOTS = [
+  {
+    id: 'living',
+    floor: 0,
+    room: 'Salon',
+    label: 'Salon Televizyonu',
+    x: -9.08,
+    y: 1.5,
+    z: 7.0,
+    rotY: -Math.PI / 2, // ekran batıya (−x), kanepenin olduğu yöne bakar
+    screenW: 1.9,
+    screenH: 1.07,
+    range: 2.6,
+    standW: 2.4,
+    sit: { x: -11.5, y: 1.12, z: 7.0, yaw: -Math.PI / 2, pitch: 0.02, fov: 50 },
+    // Sehpanın kuzey yanından TV'ye bakacak şekilde ayağa kalk (sehpa ile TV sehpası arası dar).
+    standPos: { x: -10.3, z: 5.45, yaw: -2.475 },
+  },
+  {
+    id: 'landing',
+    floor: 1,
+    room: 'Üst Hol',
+    label: 'Üst Hol Televizyonu',
+    x: 0.0,
+    y: FLOOR_H + 1.5,
+    z: 9.7,
+    rotY: Math.PI, // güney duvarında, kuzeye (odaya) bakar
+    screenW: 1.9,
+    screenH: 1.07,
+    range: 3.3,
+    standW: 2.4,
+    sit: { x: 0.0, y: FLOOR_H + 1.12, z: 7.25, yaw: Math.PI, pitch: 0.07, fov: 50 },
+    standPos: { x: 0.0, z: 8.45, yaw: Math.PI },
+  },
+  {
+    id: 'servant',
+    floor: 2,
+    room: 'Hizmetçi Odası',
+    label: 'Hizmetçi Odası Televizyonu',
+    x: 10.8,
+    y: FLOOR_H * 2 + 1.5,
+    z: 4.2,
+    rotY: 0, // kuzey duvarında, yatağın karşısına bakar
+    screenW: 1.9,
+    screenH: 1.07,
+    range: 3.2,
+    standW: 2.4,
+    sit: { x: 10.8, y: FLOOR_H * 2 + 1.25, z: 7.3, yaw: 0, pitch: 0.08, fov: 50 },
+    standPos: { x: 10.8, z: 5.6, yaw: 0 },
+  },
+];
+
+/** Geriye dönük uyumluluk: salon televizyonu. */
+export const TV_SPOT = TV_SPOTS[0];
 
 const WALL_T = 0.25;
 
@@ -234,6 +283,7 @@ export class House {
     this.candles = [];
     this.occluders = [];
     this.props = {};
+    this.tvs = [];
     this.flickerTime = 0;
     this.lightningTime = 0;
     this.blackout = false;
@@ -250,6 +300,7 @@ export class House {
     this._buildFurniture0();
     this._buildFurniture1();
     this._buildFurniture2();
+    this._buildTvs();
     this._buildWindows();
     this._buildDecor();
     this._buildLights();
@@ -428,22 +479,59 @@ export class House {
       sideL.position.set((s.baseX + s.topX) / 2, fy + FLOOR_H * 0.5, zCenter - zDepth / 2);
       sideL.rotation.z = Math.atan2(FLOOR_H, run);
       this.scene.add(sideL);
-      // merdiven gövdesi: çıkış katında geçilemez
-      this.staticColliders.push({ f: s.fromFloor, minX: s.baseX - 0.02, maxX: s.topX, minZ: 1.27, maxZ: 2.83 });
-      // üst kattaki boşluk: korkuluklarla birlikte tamamen kapatılır (kimse düşmez)
+
+      // açık (güney) kenarda eğimli tırabzan: basamaklara yandan girilmesin, görsel olarak da gerçekçi olsun
+      const railSlope = Math.hypot(run, FLOOR_H);
+      const railAngle = Math.atan2(FLOOR_H, run);
+      const zRail = zCenter + zDepth / 2 - 0.03;
+      for (const hOff of [0.98, 0.5]) {
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(railSlope, 0.07, 0.07), mat);
+        bar.position.set((s.baseX + s.topX) / 2, fy + FLOOR_H * 0.5 + hOff, zRail);
+        bar.rotation.z = railAngle;
+        bar.castShadow = true;
+        this.scene.add(bar);
+      }
+      for (let i = 0; i <= 4; i++) {
+        const p = i / 4;
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.0, 0.07), mat);
+        post.position.set(s.baseX + run * p, fy + FLOOR_H * p + 0.5, zRail);
+        post.castShadow = true;
+        this.scene.add(post);
+      }
+
+      // ---- ÇARPIŞMALAR ----
+      // Basamaklar gerçekten yürünebilir (bkz. Player._updateStairs): gövdeyi kaplayan yüzen
+      // çarpışma kutusu yok. Yalnızca yan bariyerler (kuzey duvar / güney tırabzan) ve
+      // alt kattaki üst uç kapısı (basamakların altına/üstüne yandan girilmesin) vardır.
+      const zMin = zCenter - zDepth / 2; // 1.33
+      const zMax = zCenter + zDepth / 2; // 2.77
+      this.staticColliders.push({ f: s.fromFloor, minX: s.baseX, maxX: s.topX, minZ: zMin - 0.06, maxZ: 1.40, stairId: s.id });
+      this.staticColliders.push({ f: s.fromFloor, minX: s.baseX, maxX: s.topX, minZ: 2.70, maxZ: zMax + 0.06, stairId: s.id });
+      this.staticColliders.push({
+        f: s.fromFloor,
+        minX: s.topX - 0.02,
+        maxX: s.topX + 0.06,
+        minZ: zMin - 0.06,
+        maxZ: zMax + 0.06,
+        stairGate: true,
+        stairId: s.id,
+      });
+      // Üst kattaki boşluk: yalnızca yan kenarlar kapalı; üst uç (x = topX) açık,
+      // oyuncu oradan basamaklara binip aşağı yürür.
       const h = s.hole;
-      this.staticColliders.push({ f: s.toFloor, minX: h.minX - 0.02, maxX: h.maxX + 0.02, minZ: h.minZ, maxZ: h.maxZ });
+      this.staticColliders.push({ f: s.toFloor, minX: h.minX, maxX: h.maxX, minZ: h.minZ - 0.05, maxZ: 1.40, stairId: s.id });
+      this.staticColliders.push({ f: s.toFloor, minX: h.minX, maxX: h.maxX, minZ: 2.70, maxZ: h.maxZ + 0.05, stairId: s.id });
     }
 
     // 1. kattaki batı boşluğunun korkulukları
-    this._railing(1, STAIRS[0].hole, 'south');
-    this._railing(1, STAIRS[0].hole, 'west');
+    this._railing(1, STAIRS[0].hole, 'south', STAIRS[0].id);
+    this._railing(1, STAIRS[0].hole, 'west', STAIRS[0].id);
     // 2. kattaki doğu boşluğunun korkulukları
-    this._railing(2, STAIRS[1].hole, 'south');
-    this._railing(2, STAIRS[1].hole, 'west');
+    this._railing(2, STAIRS[1].hole, 'south', STAIRS[1].id);
+    this._railing(2, STAIRS[1].hole, 'west', STAIRS[1].id);
   }
 
-  _railing(f, hole, edge) {
+  _railing(f, hole, edge, stairId = null) {
     const fy = f * FLOOR_H;
     const mat = this.mats.wood;
     const h = 1.0;
@@ -466,7 +554,7 @@ export class House {
       rail(len, 0.05, (hole.minX + hole.maxX) / 2, z, h * 0.5);
       const n = Math.max(2, Math.round(len / 0.8));
       for (let i = 0; i <= n; i++) post(hole.minX + (len * i) / n, z);
-      this.staticColliders.push({ f, minX: hole.minX - 0.06, maxX: hole.maxX + 0.06, minZ: hole.maxZ - 0.05, maxZ: hole.maxZ + 0.1 });
+      this.staticColliders.push({ f, minX: hole.minX - 0.06, maxX: hole.maxX + 0.06, minZ: hole.maxZ - 0.05, maxZ: hole.maxZ + 0.1, stairId });
     } else {
       const x = hole.minX - 0.02;
       const len = hole.maxZ - hole.minZ;
@@ -474,7 +562,7 @@ export class House {
       rail(0.05, len, x, (hole.minZ + hole.maxZ) / 2, h * 0.5);
       const n = Math.max(2, Math.round(len / 0.8));
       for (let i = 0; i <= n; i++) post(x, hole.minZ + (len * i) / n);
-      this.staticColliders.push({ f, minX: hole.minX - 0.1, maxX: hole.minX + 0.05, minZ: hole.minZ - 0.02, maxZ: hole.maxZ + 0.05 });
+      this.staticColliders.push({ f, minX: hole.minX - 0.1, maxX: hole.minX + 0.05, minZ: hole.minZ - 0.02, maxZ: hole.maxZ + 0.05, stairId });
     }
   }
 
@@ -521,6 +609,50 @@ export class House {
     return mesh;
   }
 
+  /**
+   * Gerçek mobilya modeli (Kenney Furniture Kit) yerleştirir.
+   * Yerel ölçüler: w = ön yüz boyunca genişlik, d = önden arkaya derinlik, h = yükseklik.
+   * Modelin önü yerel +z'dir (yataklarda baş yerel −z ucundadır), rotY kadar döndürülür.
+   * Çarpışma kutusu döndürülmüş ayak izinden hesaplanır; opts.collide=false ya da
+   * opts.collider={minX,maxX,minZ,maxZ} ile değiştirilebilir.
+   */
+  _model(f, name, x, z, w, h, d, rotY = 0, opts = {}) {
+    const fy = f * FLOOR_H;
+    const baseY = fy + (opts.y || 0);
+    const model = createFurniture(name);
+    let mesh;
+    if (model) {
+      const size = furnitureSize(name);
+      mesh = model;
+      mesh.scale.set(w / size.x, h / size.y, d / size.z);
+      mesh.position.set(x, baseY, z);
+      mesh.rotation.y = rotY;
+      this.scene.add(mesh);
+    } else {
+      // Model yüklenemezse eski kutu mobilyaya düş (oyun yine çalışsın)
+      const mat = this.mats[opts.fallback || 'wood'] || this.mats.wood;
+      mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      mesh.position.set(x, baseY + h / 2, z);
+      mesh.rotation.y = rotY;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      this.scene.add(mesh);
+    }
+    if (opts.collide !== false) {
+      if (opts.collider) {
+        this.staticColliders.push({ f, ...opts.collider });
+      } else {
+        const c = Math.abs(Math.cos(rotY));
+        const s = Math.abs(Math.sin(rotY));
+        const hx = (w / 2) * c + (d / 2) * s;
+        const hz = (w / 2) * s + (d / 2) * c;
+        this.staticColliders.push({ f, minX: x - hx, maxX: x + hx, minZ: z - hz, maxZ: z + hz });
+      }
+    }
+    return mesh;
+  }
+
+  /** Duvar/oda sınırına göre eksen hizalı tek parça mobilya için kısa yol. */
   _rug(f, x, z, w, d, r = 36, g = 24, b = 24) {
     const rug = new THREE.Mesh(
       new THREE.PlaneGeometry(w, d),
@@ -536,46 +668,28 @@ export class House {
   /* ---------------- ZEMİN KAT mobilyaları ---------------- */
 
   _buildFurniture0() {
-    const { wood, fabric, porcelain, darkMetal, screen } = this.mats;
+    const { wood } = this.mats;
+    const PI = Math.PI;
 
     // --- SALON (x -14..-4, z 4..10) ---
-    // Kanepe: sırtı batı duvarına yakın, yüzü doğuya (televizyona) dönük
-    // NOT: oturak çarpışma kutusu yok — oyuncu kanepenin üstüne tırmanıp TV önüne geçemez,
-    // kanepenin önünde durup izler; "Kanepede İzle" modu kamerayı oturağa oturtur.
-    this._box(0, -11.7, 7.0, 1.0, 0.45, 2.6, fabric, false); // oturak
-    this.staticColliders.push({ f: 0, minX: -12.3, maxX: -11.2, minZ: 5.7, maxZ: 8.3 }); // kanepe gövdesi (yaklaşma sınırı)
-    this._box(0, -12.16, 7.0, 0.26, 1.18, 2.6, fabric, false, 0.59); // sırtlık
-    this._box(0, -11.7, 5.62, 1.0, 0.62, 0.16, fabric, false, 0.31); // kolçak
-    this._box(0, -11.7, 8.38, 1.0, 0.62, 0.16, fabric, false, 0.31); // kolçak
-    // TV sehpası ve televizyon
-    const stand = this._box(0, -9.3, 7.0, 0.6, 0.6, 2.4, wood);
-    const neck = this._box(0, -9.18, 7.0, 0.18, 0.34, 0.5, darkMetal, false, 0.77);
-    const tvBody = this._box(0, -9.02, 7.0, 0.1, 1.16, 1.98, darkMetal, false, 1.5);
-    const tvGlow = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.07), screen);
-    tvGlow.position.set(-9.075, 1.5, 7.0);
-    tvGlow.rotation.y = -Math.PI / 2;
-    this.scene.add(tvGlow);
-    stand.userData.interact = { type: 'tv' };
-    neck.userData.interact = { type: 'tv' };
-    tvBody.userData.interact = { type: 'tv' };
-    this.interactables.push(stand, neck, tvBody);
-    this.props.tvGlow = tvGlow;
-    const tvLight = new THREE.PointLight(0x9fb8ff, 0, 7.5, 1.7);
-    tvLight.position.set(-8.7, 1.6, 7.0);
-    this.scene.add(tvLight);
-    this.props.tvLight = tvLight;
-
+    // Kanepe: sırtı batı duvarına yakın, yüzü doğuya (televizyona) dönük.
+    // "Kanepede İzle" modu kamerayı oturağa oturtur; gövde çarpışması yaklaşmayı sınırlar.
+    this._model(0, 'loungeSofaLong', -11.7, 7.0, 2.6, 1.12, 1.0, PI / 2, {
+      collider: { minX: -12.3, maxX: -11.2, minZ: 5.7, maxZ: 8.3 },
+    });
     // Diğer salon eşyaları
-    this._box(0, -5.9, 8.6, 1.0, 0.9, 1.0, fabric); // koltuk
-    this._box(0, -5.9, 9.14, 1.0, 1.2, 0.2, fabric, false, 0.6); // koltuk sırtı
-    this._box(0, -6.5, 6.2, 1.1, 0.42, 1.7, wood); // sehpa
-    this._box(0, -8.6, 9.55, 2.2, 2.3, 0.45, wood); // kitaplık (güney duvarı)
-    this._box(0, -13.55, 4.9, 0.6, 2.5, 1.4, wood); // uzun dolap (batı duvarı, kuzey)
-    this._box(0, -13.55, 9.4, 0.6, 2.2, 1.0, wood); // dolap (batı duvarı, güney)
+    this._model(0, 'loungeChairRelax', -5.9, 8.6, 1.0, 1.0, 1.0, -PI / 2, { fallback: 'fabric' }); // koltuk (okuma köşesi)
+    // Sehpa kanepenin önünde (kanepe ile TV sehpası arasında), TV'nin arkasında değil.
+    this._model(0, 'tableCoffee', -10.35, 7.0, 1.5, 0.42, 0.7, PI / 2); // sehpa
+    this._model(0, 'bookcaseClosedWide', -8.6, 9.55, 2.2, 2.3, 0.45, PI); // kitaplık (güney duvarı)
+    this._model(0, 'bookcaseClosed', -13.55, 4.9, 1.4, 2.5, 0.6, PI / 2); // uzun dolap (batı duvarı, kuzey)
+    this._model(0, 'bookcaseClosed', -13.55, 9.4, 1.0, 2.2, 0.6, PI / 2); // dolap (batı duvarı, güney)
     this._rug(0, -10.2, 7.0, 3.4, 2.6, 38, 26, 22);
 
     // --- GİRİŞ HOLÜ (x -4..4, z 4..10) ---
-    this._box(0, 2.6, 9.3, 1.0, 0.85, 0.5, wood); // yan sehpa (not burada)
+    this._model(0, 'sideTableDrawers', 2.6, 9.3, 1.0, 0.85, 0.5, PI); // yan sehpa (not burada)
+    this._model(0, 'coatRackStanding', -3.4, 6.4, 0.5, 1.75, 0.5, 0.4); // portmanto
+    // Dede saati (özel yüz kadranıyla)
     this._box(0, -3.2, 9.4, 0.55, 2.6, 0.55, wood); // dede saati gövdesi
     const clockFace = new THREE.Mesh(
       new THREE.CircleGeometry(0.16, 20),
@@ -593,180 +707,279 @@ export class House {
     this._rug(0, 0, 7.2, 3.0, 2.2, 34, 26, 30);
 
     // --- YEMEK ODASI (x 4..14, z 4..10) ---
-    this._box(0, 9.2, 6.8, 3.0, 0.78, 1.4, wood); // uzun masa
-    for (const [cx, cz] of [
-      [8.1, 5.85],
-      [9.2, 5.85],
-      [10.3, 5.85],
-      [8.1, 7.75],
-      [9.2, 7.75],
-      [10.3, 7.75],
+    this._model(0, 'tableCross', 9.2, 6.8, 3.0, 0.78, 1.4, 0); // uzun masa
+    for (const [cx, cz, ry] of [
+      [8.1, 5.8, 0],
+      [9.2, 5.8, 0],
+      [10.3, 5.8, 0],
+      [8.1, 7.8, PI],
+      [9.2, 7.8, PI],
+      [10.3, 7.8, PI],
     ]) {
-      this._box(0, cx, cz, 0.42, 0.9, 0.42, wood, false, 0.45);
+      this._model(0, 'chair', cx, cz, 0.42, 0.9, 0.42, ry, { collide: false }); // sandalyeler masaya dönük
     }
-    this._box(0, 13.5, 5.3, 0.6, 1.5, 1.8, wood); // büfe
-    this._box(0, 5.2, 9.55, 1.6, 2.4, 0.5, wood); // porselen dolabı
+    this._model(0, 'bookcaseClosedDoors', 13.5, 5.3, 1.8, 1.5, 0.6, -PI / 2); // büfe
+    this._model(0, 'bookcaseClosedDoors', 5.2, 9.55, 1.6, 2.4, 0.5, PI); // porselen dolabı
     this._rug(0, 9.2, 6.8, 3.6, 2.4, 40, 26, 22);
 
     // --- ÇALIŞMA ODASI (x -14..-8, z -10..1.2) ---
-    this._box(0, -11.0, -8.0, 1.9, 0.78, 0.95, wood); // çalışma masası
-    this._box(0, -11.0, -7.05, 0.45, 0.9, 0.45, wood, false); // sandalye
-    this._box(0, -13.55, -6.5, 0.6, 2.5, 2.2, wood); // kitaplık (batı)
-    this._box(0, -13.55, -9.0, 0.6, 2.5, 1.6, wood); // kitaplık (batı 2)
-    this._box(0, -9.2, -9.55, 1.6, 2.3, 0.5, wood); // raf (kuzey)
+    this._model(0, 'desk', -11.0, -8.0, 1.9, 0.78, 0.95, 0); // çalışma masası
+    this._model(0, 'books', -11.5, -7.55, 0.34, 0.1, 0.24, 0.35, { y: 0.78, collide: false });
+    this._model(0, 'chair', -11.0, -7.05, 0.45, 0.9, 0.45, PI, { collide: false }); // sandalye
+    this._model(0, 'bookcaseClosed', -13.55, -6.5, 2.2, 2.5, 0.6, PI / 2); // kitaplık (batı)
+    this._model(0, 'bookcaseClosed', -13.55, -9.0, 1.6, 2.5, 0.6, PI / 2); // kitaplık (batı 2)
+    this._model(0, 'bookcaseClosedWide', -9.2, -9.55, 1.6, 2.3, 0.5, 0); // raf (kuzey)
 
     // --- YATAK ODASI (x -8..-3, z -10..1.2) ---
-    this._box(0, -5.4, -7.6, 1.9, 0.55, 2.5, fabric); // yatak
-    this._box(0, -5.4, -8.82, 1.9, 1.3, 0.18, wood, false, 0.65); // başucu
-    this._box(0, -7.4, -8.9, 1.0, 1.1, 0.6, wood); // şifonyer (not burada)
-    this._box(0, -4.1, -9.0, 0.5, 0.6, 0.5, wood); // komodin
-    this._box(0, -3.45, -5.2, 0.6, 2.4, 1.4, wood); // gardırop
+    this._model(0, 'bedDouble', -5.4, -7.6, 1.9, 0.55, 2.5, 0, { fallback: 'fabric' }); // yatak (baş kuzeyde)
+    this._model(0, 'sideTableDrawers', -7.4, -8.9, 1.0, 1.1, 0.6, 0); // şifonyer (not burada)
+    this._model(0, 'cabinetBedDrawer', -4.1, -9.0, 0.5, 0.6, 0.5, 0); // komodin
+    this._model(0, 'bookcaseClosedDoors', -3.45, -5.2, 1.4, 2.4, 0.6, -PI / 2); // gardırop
 
     // --- MUTFAK (x -3..4, z -10..1.2) ---
-    this._box(0, 0.5, -9.45, 6.4, 0.95, 0.75, wood); // tezgâh (kuzey)
-    this._box(0, 3.55, -8.0, 0.6, 0.95, 2.6, wood); // tezgâh (doğu)
-    this._box(0, 3.4, -5.6, 0.85, 1.9, 0.85, wood); // buzdolabı
-    this._box(0, 0.2, -4.2, 1.6, 0.78, 1.6, wood); // mutfak masası
-    this.props.kitchenChair = this._box(0, -1.1, -4.2, 0.42, 0.9, 0.42, wood, false, 0.45); // kayan sandalye
-    this._box(0, 1.5, -4.2, 0.42, 0.9, 0.42, wood, false, 0.45); // ikinci sandalye
+    // Kuzey tezgâhı: yan yana gerçek mutfak dolapları (dolap, çekmece, evye, ocak…)
+    const northUnits = ['kitchenCabinet', 'kitchenCabinetDrawer', 'kitchenSink', 'kitchenStove', 'kitchenCabinet', 'kitchenCabinetDrawer', 'kitchenCabinet'];
+    const unitW = 6.4 / northUnits.length;
+    northUnits.forEach((name, i) => {
+      this._model(0, name, -2.7 + (i + 0.5) * unitW, -9.45, unitW, 0.95, 0.75, 0);
+    });
+    // Doğu tezgâhı (kuzey tezgâhının bittiği z=-9.075'ten z=-6.7'ye kadar; köşede üst üste binmez)
+    const eastZ0 = -9.075;
+    const eastLen = 2.375 / 3;
+    ['kitchenCabinet', 'kitchenCabinetDrawer', 'kitchenCabinet'].forEach((name, i) => {
+      this._model(0, name, 3.55, eastZ0 + (i + 0.5) * eastLen, eastLen, 0.95, 0.6, -PI / 2);
+    });
+    this._model(0, 'kitchenFridgeLarge', 3.4, -5.6, 0.85, 1.9, 0.85, -PI / 2); // buzdolabı
+    this._model(0, 'table', 0.2, -4.2, 1.2, 0.78, 1.6, PI / 2); // mutfak masası (sandalyeler iki yanında)
+    this.props.kitchenChair = this._model(0, 'chair', -1.1, -4.2, 0.45, 0.9, 0.45, PI / 2, { collide: false }); // kayan sandalye
+    this._model(0, 'chair', 1.5, -4.2, 0.45, 0.9, 0.45, -PI / 2, { collide: false }); // ikinci sandalye
 
     // --- BANYO (x 4..8, z -10..1.2) ---
-    this._box(0, 7.2, -8.6, 1.2, 0.6, 2.2, porcelain); // küvet
-    this._box(0, 4.6, -8.8, 0.9, 0.85, 0.6, wood); // lavabo dolabı
-    this._box(0, 4.5, -6.0, 0.6, 1.6, 1.2, wood); // dolap
+    this._model(0, 'bathtub', 7.2, -8.6, 2.2, 0.6, 1.2, PI / 2, { fallback: 'porcelain' }); // küvet
+    this._model(0, 'bathroomSink', 4.6, -8.8, 0.9, 0.85, 0.6, PI / 2); // lavabo dolabı
+    this._model(0, 'bathroomMirror', 4.2, -8.8, 0.7, 0.9, 0.06, PI / 2, { y: 1.15, collide: false }); // ayna
+    this._model(0, 'bathroomCabinet', 4.5, -6.0, 1.2, 1.6, 0.5, PI / 2); // dolap
+    this._model(0, 'toiletSquare', 7.5, -4.6, 0.62, 0.76, 0.7, -PI / 2, { fallback: 'porcelain' }); // klozet
 
     // --- KİLER (x 8..14, z -10..1.2) ---
-    this._box(0, 13.5, -8.0, 0.6, 2.4, 3.0, wood); // raflar (doğu)
-    this._box(0, 10.2, -9.55, 2.4, 2.2, 0.5, wood); // raflar (kuzey)
-    this._box(0, 9.2, -5.0, 0.9, 0.9, 0.9, wood); // sandık
-    this._box(0, 11.8, -7.2, 1.0, 0.7, 1.0, wood); // sandık
+    this._model(0, 'bookcaseOpen', 13.5, -7.0, 1.0, 2.4, 0.6, -PI / 2); // raflar (doğu)
+    this._model(0, 'bookcaseOpen', 13.5, -8.0, 1.0, 2.4, 0.6, -PI / 2);
+    this._model(0, 'bookcaseOpen', 13.5, -9.0, 1.0, 2.4, 0.6, -PI / 2);
+    this._model(0, 'bookcaseOpen', 9.4, -9.55, 1.2, 2.2, 0.5, 0); // raflar (kuzey)
+    this._model(0, 'bookcaseOpen', 10.6, -9.55, 1.2, 2.2, 0.5, 0);
+    this._model(0, 'cabinetBed', 9.2, -5.0, 0.9, 0.9, 0.9, 0); // sandık
+    this._model(0, 'cabinetBed', 11.8, -7.2, 1.0, 0.7, 1.0, 0); // sandık
 
     // --- KORİDOR ---
-    this._box(0, 2.2, 3.62, 1.2, 0.85, 0.4, wood); // koridor sehpası
-    this._box(0, -3.6, 3.6, 1.0, 0.8, 0.42, wood); // konsol
+    this._model(0, 'sideTable', 2.2, 3.62, 1.2, 0.85, 0.4, PI); // koridor sehpası
+    this._model(0, 'sideTableDrawers', -3.6, 3.6, 1.0, 0.8, 0.42, PI); // konsol
   }
 
   /* ---------------- 1. KAT mobilyaları ---------------- */
 
   _buildFurniture1() {
-    const { wood, fabric, porcelain } = this.mats;
+    const PI = Math.PI;
 
     // --- EBEVEYN YATAK ODASI (x -14..-4, z 4..10) ---
-    this._box(1, -10.4, 7.4, 2.0, 0.55, 2.6, fabric); // yatak
-    this._box(1, -10.4, 8.82, 2.0, 1.3, 0.18, wood, false, 0.65); // başucu
-    this._box(1, -10.4, 5.5, 1.4, 0.5, 0.5, wood); // sandık (yatak ucu)
-    this._box(1, -13.2, 8.9, 1.2, 1.1, 0.6, wood); // şifonyer
-    this._box(1, -4.5, 8.8, 0.6, 2.4, 1.6, wood); // gardırop
-    this._box(1, -6.2, 9.55, 1.4, 0.8, 0.5, wood); // makyaj masası
-    this._box(1, -6.0, 8.7, 0.45, 0.5, 0.45, wood, false); // puf
-    this._box(1, -13.55, 5.4, 0.6, 1.8, 1.0, wood); // komodin
+    this._model(1, 'bedDouble', -10.4, 7.4, 2.0, 0.55, 2.6, PI, { fallback: 'fabric' }); // yatak (baş güneyde)
+    this._model(1, 'bench', -10.4, 5.5, 1.4, 0.5, 0.5, 0); // sandık/banç (yatak ucu)
+    this._model(1, 'sideTableDrawers', -13.2, 8.9, 1.2, 1.1, 0.6, PI / 2); // şifonyer (batı duvarı)
+    this._model(1, 'bookcaseClosedDoors', -4.5, 8.8, 1.6, 2.4, 0.6, -PI / 2); // gardırop
+    this._model(1, 'sideTableDrawers', -6.2, 9.55, 1.4, 0.8, 0.5, PI); // makyaj masası
+    this._model(1, 'bathroomMirror', -6.2, 9.85, 0.8, 1.0, 0.06, PI, { y: 0.82, collide: false }); // makyaj aynası
+    this._model(1, 'stoolBar', -6.0, 8.7, 0.45, 0.5, 0.45, 0, { collide: false }); // puf
+    this._model(1, 'cabinetBedDrawer', -12.0, 9.55, 0.6, 0.65, 0.5, PI); // komodin (yatak başının yanında)
     this._rug(1, -10.4, 7.2, 3.6, 2.6, 44, 30, 26);
 
     // --- ÜST HOL (x -4..4, z 4..10) ---
-    this._box(1, 2.9, 9.4, 1.2, 0.85, 0.5, wood); // konsol
-    this._rug(1, 0, 7.2, 3.0, 2.2, 34, 28, 30);
+    // Kanepenin sırtı kuzeye (koridora), yüzü güney duvarındaki televizyona dönük.
+    // Gövde çarpışması yaklaşmayı sınırlar (salondaki gibi).
+    this._model(1, 'loungeSofaLong', 0, 7.0, 2.6, 1.12, 1.0, 0, {
+      collider: { minX: -1.35, maxX: 1.35, minZ: 6.48, maxZ: 7.52 },
+    });
+    this._model(1, 'sideTableDrawers', 2.9, 9.4, 1.2, 0.85, 0.5, PI); // konsol
+    this._rug(1, 0, 7.4, 3.2, 2.4, 34, 28, 30);
 
     // --- KÜTÜPHANE (x 4..14, z 4..10) ---
-    this._box(1, 11.0, 9.6, 4.0, 2.8, 0.5, wood); // kitaplıklar (güney)
-    this._box(1, 13.6, 7.0, 0.45, 2.8, 3.2, wood); // kitaplıklar (doğu)
-    this._box(1, 8.0, 7.0, 1.8, 0.78, 1.0, wood); // okuma masası
-    this._box(1, 8.0, 6.1, 0.45, 0.9, 0.45, wood, false); // sandalye
-    this._box(1, 6.2, 8.4, 0.95, 0.9, 0.95, fabric); // koltuk
-    this._box(1, 6.2, 8.94, 0.95, 1.2, 0.2, fabric, false, 0.6); // koltuk sırtı
-    this._box(1, 4.6, 9.0, 0.55, 2.0, 1.2, wood); // küçük dolap
+    const libShelfW = 4.0 / 3;
+    ['bookcaseClosedWide', 'bookcaseOpen', 'bookcaseClosedWide'].forEach((name, i) => {
+      this._model(1, name, 11.0 - 4.0 / 2 + (i + 0.5) * libShelfW, 9.6, libShelfW, 2.8, 0.5, PI); // kitaplıklar (güney)
+    });
+    for (let i = 0; i < 3; i++) {
+      this._model(1, i === 1 ? 'bookcaseClosedWide' : 'bookcaseOpen', 13.6, 7.0 - 3.2 / 2 + (i + 0.5) * (3.2 / 3), 3.2 / 3, 2.8, 0.45, -PI / 2); // kitaplıklar (doğu)
+    }
+    this._model(1, 'tableCross', 8.0, 7.0, 1.8, 0.78, 1.0, 0); // okuma masası
+    this._model(1, 'books', 7.7, 6.85, 0.3, 0.09, 0.22, 0.4, { y: 0.78, collide: false });
+    this._model(1, 'chair', 8.0, 6.1, 0.45, 0.9, 0.45, 0, { collide: false }); // sandalye (masaya dönük)
+    this._model(1, 'loungeChair', 6.2, 8.4, 0.95, 0.9, 0.95, PI, { fallback: 'fabric' }); // koltuk
+    this._model(1, 'bookcaseClosedDoors', 4.6, 9.0, 1.2, 2.0, 0.55, PI / 2); // küçük dolap
     this._rug(1, 8.6, 7.2, 3.2, 2.2, 30, 34, 28);
 
     // --- ÇOCUK ODASI (x -14..-8, z -10..1.2) ---
-    this._box(1, -12.8, -7.8, 1.6, 0.5, 2.2, fabric); // küçük yatak
-    this._box(1, -12.8, -8.92, 1.6, 1.0, 0.16, wood, false, 0.5); // başucu
-    this._box(1, -9.0, -9.3, 1.2, 0.6, 0.6, wood); // oyuncak sandığı
-    this._box(1, -9.2, -5.4, 1.4, 0.72, 0.7, wood); // çocuk masası
-    this._box(1, -9.2, -4.6, 0.4, 0.7, 0.4, wood, false); // tabure
-    this._box(1, -13.6, -5.0, 0.45, 1.8, 1.6, wood); // raf
+    this._model(1, 'bedSingle', -12.8, -7.8, 1.6, 0.5, 2.2, 0, { fallback: 'fabric' }); // küçük yatak (baş kuzeyde)
+    this._model(1, 'cabinetBed', -9.0, -9.3, 1.2, 0.6, 0.6, 0, { fallback: 'wood' }); // oyuncak sandığı
+    this._model(1, 'bear', -8.75, -9.3, 0.36, 0.42, 0.24, -0.4, { y: 0.6, collide: false }); // oyuncak ayı
+    this._model(1, 'table', -9.2, -5.4, 1.4, 0.72, 0.7, 0); // çocuk masası
+    this._model(1, 'stoolBar', -9.2, -4.6, 0.4, 0.7, 0.4, 0, { collide: false }); // tabure
+    this._model(1, 'bookcaseClosed', -13.6, -5.0, 1.6, 1.8, 0.45, PI / 2); // raf
 
     // --- BANYO (x -8..-3, z -10..1.2) ---
-    this._box(1, -3.7, -8.6, 1.0, 0.6, 2.2, porcelain); // küvet
-    this._box(1, -7.3, -9.4, 1.0, 0.85, 0.6, wood); // lavabo
-    this._box(1, -7.5, -5.0, 0.5, 1.6, 1.2, wood); // dolap
+    this._model(1, 'bathtub', -3.7, -8.6, 2.2, 0.6, 1.0, PI / 2, { fallback: 'porcelain' }); // küvet
+    this._model(1, 'bathroomSink', -7.3, -9.4, 1.0, 0.85, 0.6, 0, { fallback: 'porcelain' }); // lavabo
+    this._model(1, 'bathroomMirror', -7.3, -9.85, 0.7, 0.9, 0.06, 0, { y: 1.1, collide: false }); // ayna
+    this._model(1, 'bathroomCabinet', -7.5, -5.0, 1.2, 1.6, 0.5, PI / 2); // dolap
 
     // --- MİSAFİR ODASI (x -3..4, z -10..1.2) ---
-    this._box(1, 1.2, -7.6, 1.7, 0.55, 2.3, fabric); // yatak
-    this._box(1, 1.2, -8.8, 1.7, 1.1, 0.16, wood, false, 0.55); // başucu
-    this._box(1, 3.45, -5.2, 0.6, 2.3, 1.5, wood); // gardırop
-    this._box(1, -1.6, -6.0, 0.9, 0.75, 0.9, wood); // küçük masa
-    this._box(1, -1.6, -5.2, 0.42, 0.85, 0.42, wood, false); // sandalye
+    this._model(1, 'bedDouble', 1.2, -7.6, 1.7, 0.55, 2.3, 0, { fallback: 'fabric' }); // yatak (baş kuzeyde)
+    this._model(1, 'bookcaseClosedDoors', 3.45, -5.2, 1.5, 2.3, 0.6, -PI / 2); // gardırop
+    this._model(1, 'table', -1.6, -6.0, 0.9, 0.75, 0.9, 0); // küçük masa
+    this._model(1, 'chair', -1.6, -5.2, 0.42, 0.85, 0.42, PI, { collide: false }); // sandalye (masaya dönük)
 
     // --- ARŞİV (x 4..8, z -10..1.2) ---
-    this._box(1, 7.6, -7.4, 0.5, 2.3, 3.0, wood); // raflar (doğu)
-    this._box(1, 5.6, -9.55, 2.6, 2.2, 0.5, wood); // raflar (kuzey)
-    this._box(1, 4.6, -6.0, 0.8, 0.8, 0.8, wood); // kutu
-    this._box(1, 5.3, -4.6, 0.7, 1.1, 0.7, wood); // kutu
+    for (let i = 0; i < 3; i++) {
+      this._model(1, 'bookcaseOpen', 7.6, -7.4 - 3.0 / 2 + (i + 0.5) * 1.0, 1.0, 2.3, 0.5, -PI / 2); // raflar (doğu)
+    }
+    this._model(1, 'bookcaseClosedWide', 4.95, -9.55, 1.3, 2.2, 0.5, 0); // raflar (kuzey)
+    this._model(1, 'bookcaseOpenLow', 6.25, -9.55, 1.3, 2.2, 0.5, 0);
+    this._model(1, 'cardboardBoxClosed', 4.6, -6.0, 0.8, 0.8, 0.8, 0.25); // kutu
+    this._model(1, 'cardboardBoxOpen', 5.3, -4.6, 0.7, 1.1, 0.7, -0.2); // kutu
 
     // --- KİLER (x 8..14, z -10..1.2) ---
-    this._box(1, 13.55, -8.0, 0.6, 2.4, 3.0, wood); // raflar
-    this._box(1, 9.3, -6.0, 0.9, 0.9, 0.9, wood); // sandık
-    this._box(1, 10.6, -3.4, 1.0, 0.7, 1.0, wood); // sandık
+    for (let i = 0; i < 3; i++) {
+      this._model(1, 'bookcaseOpen', 13.55, -8.0 - 3.0 / 2 + (i + 0.5) * 1.0, 1.0, 2.4, 0.6, -PI / 2); // raflar
+    }
+    this._model(1, 'cabinetBed', 9.3, -6.0, 0.9, 0.9, 0.9, 0); // sandık
+    this._model(1, 'cabinetBed', 10.6, -3.4, 1.0, 0.7, 1.0, 0.2); // sandık
   }
 
   /* ---------------- 2. KAT mobilyaları ---------------- */
 
   _buildFurniture2() {
-    const { wood, fabric } = this.mats;
+    const { wood } = this.mats;
+    const PI = Math.PI;
 
     // --- ESKİ EŞYA DEPOSU (x -14..-4, z 4..10) ---
-    this._box(2, -13.5, 7.0, 0.7, 2.4, 2.2, wood); // eski gardırop
-    this._box(2, -11.6, 9.2, 1.2, 1.0, 1.0, wood); // sandık
-    this._box(2, -10.0, 8.9, 1.0, 1.4, 1.0, wood); // yığılı sandık
-    this._box(2, -9.4, 6.0, 1.0, 0.8, 1.0, wood); // kasa
-    this._box(2, -12.2, 5.4, 1.6, 0.8, 0.8, wood); // eski masa (not burada)
-    this._box(2, -6.6, 9.5, 1.4, 1.6, 0.5, wood); // raf (güney)
+    this._model(2, 'bookcaseClosedDoors', -13.5, 7.0, 2.2, 2.4, 0.7, PI / 2); // eski gardırop
+    this._model(2, 'cabinetBed', -11.6, 9.2, 1.2, 1.0, 1.0, 0.15); // sandık
+    this._model(2, 'cabinetBed', -10.0, 8.9, 1.0, 0.8, 1.0, -0.1); // yığılı sandık (alt)
+    this._model(2, 'cabinetBedDrawer', -10.05, 8.86, 0.78, 0.6, 0.72, 0.35, { y: 0.8, collide: false }); // yığılı sandık (üst)
+    this._model(2, 'cabinetBed', -9.4, 6.0, 1.0, 0.8, 1.0, -0.18); // kasa
+    this._model(2, 'tableCross', -12.2, 5.4, 1.6, 0.8, 0.8, 0); // eski masa (not burada)
+    this._model(2, 'bookcaseOpen', -6.6, 9.5, 1.4, 1.6, 0.5, PI); // raf (güney)
     this._rug(2, -10.0, 7.0, 3.2, 2.4, 34, 28, 22);
 
     // --- TAVAN ARASI HOLÜ (x -4..4, z 4..10) ---
-    this._box(2, -3.2, 9.3, 1.2, 0.6, 0.7, wood); // sandık
-    this._box(2, 3.2, 9.4, 0.5, 1.6, 1.4, wood); // dolap
+    this._model(2, 'cabinetBed', -3.2, 9.3, 1.2, 0.6, 0.7, 0.1); // sandık
+    this._model(2, 'bookcaseClosedDoors', 3.55, 9.35, 1.0, 1.6, 0.55, -PI / 2); // dolap (duvara sıfır)
     this._rug(2, 0, 7.0, 3.0, 2.2, 36, 28, 24);
 
     // --- HİZMETÇİ ODASI (x 4..14, z 4..10) ---
-    this._box(2, 10.8, 7.8, 1.7, 0.52, 2.2, fabric); // yatak
-    this._box(2, 10.8, 8.92, 1.7, 1.0, 0.16, wood, false, 0.5); // başucu
-    this._box(2, 13.3, 8.8, 1.1, 1.0, 0.6, wood); // şifonyer (not burada)
-    this._box(2, 6.0, 9.5, 1.2, 1.9, 0.5, wood); // dolap
-    this._box(2, 6.2, 6.6, 0.6, 0.9, 0.6, wood); // sandalye
-    this._box(2, 13.4, 6.0, 0.6, 1.4, 1.0, wood); // komodin
+    this._model(2, 'bedDouble', 10.8, 7.8, 1.7, 0.52, 2.2, PI, { fallback: 'fabric' }); // yatak (baş güneyde)
+    this._model(2, 'sideTableDrawers', 13.3, 8.8, 1.1, 1.0, 0.6, -PI / 2); // şifonyer (not burada)
+    this._model(2, 'bookcaseClosedDoors', 6.0, 9.5, 1.2, 1.9, 0.5, PI); // dolap
+    this._model(2, 'desk', 6.2, 6.4, 1.0, 0.75, 0.6, 0); // küçük çalışma masası
+    this._model(2, 'books', 5.95, 6.3, 0.28, 0.08, 0.2, -0.3, { y: 0.75, collide: false });
+    this._model(2, 'chair', 6.2, 7.05, 0.42, 0.9, 0.42, PI, { collide: false }); // sandalye (masanın önünde)
+    this._model(2, 'sideTableDrawers', 13.4, 6.0, 1.0, 0.8, 0.6, -PI / 2); // komodin
+    this._rug(2, 10.8, 5.7, 2.2, 1.6, 36, 26, 24);
 
     // --- SANDIK ODASI (x -14..-8, z -10..1.2) ---
-    this._box(2, -10.8, -6.2, 1.5, 0.7, 2.0, wood); // büyük sandık (anahtar burada)
-    this._box(2, -12.9, -9.0, 1.2, 0.7, 0.8, wood); // sandık (not burada)
-    this._box(2, -13.2, -6.6, 1.0, 0.9, 1.0, wood); // sandık
-    this._box(2, -9.0, -9.4, 1.4, 1.1, 0.6, wood); // raf
-    this._box(2, -8.5, -4.2, 0.5, 1.9, 1.2, wood); // dolap
+    this._model(2, 'cabinetBed', -10.8, -6.2, 1.5, 0.7, 2.0, 0); // büyük sandık (anahtar burada)
+    this._model(2, 'cabinetBed', -12.9, -9.0, 1.2, 0.7, 0.8, 0.05); // sandık (not burada)
+    this._model(2, 'cabinetBed', -13.2, -6.6, 1.0, 0.9, 1.0, -0.12); // sandık
+    this._model(2, 'bookcaseClosedWide', -9.0, -9.4, 1.4, 1.1, 0.6, 0); // raf
+    this._model(2, 'bookcaseClosedDoors', -8.5, -4.2, 1.2, 1.9, 0.5, -PI / 2); // dolap
 
     // --- DİKİŞ ODASI (x -8..-3, z -10..1.2) ---
-    this._box(2, -5.6, -7.0, 1.8, 0.78, 1.0, wood); // masa
-    this._box(2, -5.6, -5.6, 0.5, 1.55, 0.5, fabric); // manken
-    this._box(2, -7.55, -8.6, 0.7, 2.0, 2.0, wood); // dolap
-    this._box(2, -4.4, -9.0, 1.0, 0.9, 0.8, wood); // sandık
+    this._model(2, 'tableCross', -5.6, -7.0, 1.8, 0.78, 1.0, 0); // masa
+    this._box(2, -5.6, -5.6, 0.5, 1.55, 0.5, this.mats.fabric); // manken (kitte karşılığı yok)
+    this._model(2, 'bookcaseClosedDoors', -7.55, -8.6, 2.0, 2.0, 0.7, PI / 2); // dolap
+    this._model(2, 'cabinetBed', -4.4, -9.0, 1.0, 0.9, 0.8, 0.08); // sandık
+    this._model(2, 'books', -5.1, -6.8, 0.3, 0.09, 0.22, 0.5, { y: 0.78, collide: false });
 
     // --- TAVAN ARASI (x -3..4, z -10..1.2) ---
-    this._box(2, 1.8, -8.6, 1.4, 0.7, 0.9, wood); // sandık (not + pil)
-    this._box(2, -2.3, -8.8, 0.6, 1.8, 2.4, wood); // raf
-    this._box(2, -1.6, -5.0, 0.6, 0.9, 0.6, wood, false); // sandalye
-    this._box(2, 3.3, -4.2, 0.6, 1.0, 1.6, wood); // sandık
+    this._model(2, 'cabinetBed', 1.8, -8.6, 1.4, 0.7, 0.9, 0.06); // sandık (not + pil)
+    this._model(2, 'bookcaseClosed', -2.3, -8.68, 2.3, 1.8, 0.6, PI / 2); // raf
+    this._model(2, 'chair', -1.6, -5.0, 0.6, 0.9, 0.6, 0.6, { collide: false }); // sandalye
+    this._model(2, 'bookcaseClosedWide', 3.3, -4.2, 1.6, 1.0, 0.6, -PI / 2); // sandık
     // çatı kirişleri (dekor)
     for (const bz of [-8.5, -6.5, -4.5, -2.5, -0.5]) {
       this._box(2, 0.5, bz, 6.6, 0.16, 0.16, wood, false, 2.92);
     }
 
     // --- KURUTMA ODASI (x 4..8, z -10..1.2) ---
-    this._box(2, 5.0, -8.6, 1.6, 0.8, 0.9, wood); // masa
-    this._box(2, 7.55, -6.0, 0.6, 2.0, 2.2, wood); // raf
-    this._box(2, 4.6, -4.6, 0.8, 1.0, 0.8, wood); // kasa
+    this._model(2, 'tableCross', 5.0, -8.6, 1.6, 0.8, 0.9, 0); // masa
+    for (let i = 0; i < 2; i++) {
+      this._model(2, 'bookcaseOpen', 7.55, -6.0 - 2.2 / 2 + (i + 0.5) * 1.1, 1.1, 2.0, 0.6, -PI / 2); // raf
+    }
+    this._model(2, 'cabinetBed', 4.6, -4.6, 0.8, 1.0, 0.8, 0.12); // kasa
 
     // --- KÖMÜRLÜK (x 8..14, z -10..1.2) ---
-    this._box(2, 10.2, -8.8, 1.6, 0.9, 1.2, wood); // kömür kasası
-    this._box(2, 13.3, -5.0, 0.8, 1.4, 1.6, wood); // dolap
-    this._box(2, 9.0, -4.0, 0.7, 0.6, 0.7, wood, false); // kova
+    this._model(2, 'cabinetBed', 10.2, -8.8, 1.6, 0.9, 1.2, 0.04); // kömür kasası
+    this._model(2, 'bookcaseClosedDoors', 13.3, -5.0, 1.6, 1.4, 0.8, -PI / 2); // dolap
+    this._model(2, 'trashcan', 9.0, -4.0, 0.7, 0.6, 0.7, 0.4, { collide: false }); // kova
+  }
+
+  /* ---------------- televizyonlar ---------------- */
+
+  /**
+   * Her kattaki televizyonu kurar: sehpa, boyun, gövde, parıltı düzlemi, ışık ve çarpışma.
+   * Ekranın kendisi (YouTube iframe) TVSystem tarafından CSS3D katmanında çizilir.
+   */
+  _buildTv(spot) {
+    const g = new THREE.Group();
+    g.position.set(spot.x, spot.y, spot.z);
+    g.rotation.y = spot.rotY; // yerel +z ekranın baktığı yön, yerel +x ekranın genişliği
+    this.scene.add(g);
+
+    const standW = spot.standW ?? 2.4;
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.98, 1.16, 0.1), this.mats.darkMetal);
+    body.position.set(0, 0, -0.06);
+    const glowMat = this.mats.screen.clone();
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(spot.screenW, spot.screenH), glowMat);
+    glow.position.set(0, 0, 0.006);
+    const neck = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.34, 0.18), this.mats.darkMetal);
+    neck.position.set(0, -0.73, 0.1);
+    const fy = spot.floor * FLOOR_H;
+    const standH = 0.6;
+    const stand = new THREE.Mesh(new THREE.BoxGeometry(standW, standH, 0.6), this.mats.wood);
+    stand.position.set(0, fy + standH / 2 - spot.y, 0.22);
+    for (const m of [body, neck, stand]) {
+      m.castShadow = true;
+      m.receiveShadow = true;
+      m.userData.interact = { type: 'tv', tvId: spot.id };
+      this.interactables.push(m);
+      g.add(m);
+    }
+    g.add(glow);
+
+    // sehpa çarpışma kutusu (eksen hizalı AABB)
+    const nx = Math.sin(spot.rotY);
+    const nz = Math.cos(spot.rotY);
+    const tx = Math.cos(spot.rotY);
+    const tz = -Math.sin(spot.rotY);
+    const cx = spot.x + nx * 0.22;
+    const cz = spot.z + nz * 0.22;
+    const hx = Math.abs(tx) * (standW / 2) + Math.abs(nx) * 0.3;
+    const hz = Math.abs(tz) * (standW / 2) + Math.abs(nz) * 0.3;
+    this.staticColliders.push({ f: spot.floor, minX: cx - hx, maxX: cx + hx, minZ: cz - hz, maxZ: cz + hz });
+
+    // ekranın önüne vuran soğuk parıltı
+    const light = new THREE.PointLight(0x9fb8ff, 0, 7.5, 1.7);
+    light.position.set(spot.x + nx * 0.5, spot.y + 0.12, spot.z + nz * 0.5);
+    this.scene.add(light);
+
+    const entry = { spot, group: g, glow, glowMat, light, power: false, flick: 0 };
+    this.tvs.push(entry);
+    if (spot.id === 'living') {
+      this.props.tvGlow = glow;
+      this.props.tvLight = light;
+    }
+    return entry;
+  }
+
+  _buildTvs() {
+    for (const spot of TV_SPOTS) this._buildTv(spot);
   }
 
   /* ---------------- windows ---------------- */
@@ -916,7 +1129,7 @@ export class House {
     this._candle(0, -11.4, 0.78, -8.2); // çalışma masası
     this._candle(0, 10.2, 0.78, 6.5); // yemek masası
     this._candle(0, -4.1, 0.6, -9.0); // yatak odası komodin
-    this._candle(0, 0.7, 0.78, -4.6); // mutfak masası
+    this._candle(0, 0.5, 0.78, -4.7); // mutfak masası
     this._candle(1, -6.2, 0.8, 9.4); // ebeveyn odası makyaj masası
     this._candle(1, 8.5, 0.78, 6.75); // kütüphane masası
     this._candle(2, -12.2, 0.8, 5.4); // depo masası
@@ -1003,7 +1216,7 @@ export class House {
     this._key(0, kitchenSpots[idx][0], kitchenSpots[idx][1], kitchenSpots[idx][2], 'kitchen', idx, 'f0-kitchen');
     const studySpots = [
       [-11.3, 0.86, -7.9],
-      [-11.0, 1.02, -7.05],
+      [-10.35, 0.86, -8.1],
       [-12.7, 0.1, -9.2],
     ];
     idx = pick(studySpots);
@@ -1020,7 +1233,7 @@ export class House {
     const librarySpots = [
       [7.5, 0.81, 6.9],
       [11.6, 0.1, 8.4],
-      [6.2, 0.93, 8.4],
+      [8.2, 0.81, 6.65],
     ];
     idx = pick(librarySpots);
     this._key(1, librarySpots[idx][0], librarySpots[idx][1], librarySpots[idx][2], 'library', idx, 'f1-library');
@@ -1036,7 +1249,7 @@ export class House {
 
     // ---- PİLLER ----
     // Zemin kat
-    this._battery(0, 'b-f0-01', -6.9, 0.43, 6.4); // sehpa
+    this._battery(0, 'b-f0-01', -10.45, 0.43, 6.7); // sehpa
     this._battery(0, 'b-f0-02', 8.6, 0.79, 7.0); // yemek masası
     this._battery(0, 'b-f0-03', 2.2, 0.86, 3.62); // koridor sehpası
     this._battery(0, 'b-f0-04', 0.2, 0.79, -4.0); // mutfak masası
@@ -1214,44 +1427,30 @@ export class House {
     this.flickerTime = Math.max(this.flickerTime, duration);
   }
 
-  /** Salondaki televizyonun açık/kapalı durumu: ekran parıltısı ve salonu yıkayan ışık. */
-  setTvPower(on) {
-    this.tvOn = !!on;
-    const light = this.props.tvLight;
-    const glow = this.props.tvGlow;
-    if (!on) {
-      if (light) light.intensity = 0;
-      if (glow) {
-        glow.material.emissive.setHex(0x0a1220);
-        glow.material.emissiveIntensity = 0.35;
-      }
-      if (this.tvFlickerTimer) {
-        clearInterval(this.tvFlickerTimer);
-        this.tvFlickerTimer = null;
-      }
+  /** Belirli bir televizyonun açık/kapalı durumu: ekran parıltısı ve odayı yıkayan ışık. */
+  setTvPower(id, on) {
+    if (typeof id === 'boolean') {
+      on = id;
+      id = 'living';
+    }
+    const tv = this.tvs.find((t) => t.spot.id === id);
+    if (!tv) return;
+    tv.power = !!on;
+    this.tvOn = this.tvs.some((t) => t.power);
+    if (!tv.power) {
+      tv.light.intensity = 0;
+      tv.glowMat.emissive.setHex(0x0a1220);
+      tv.glowMat.emissiveIntensity = 0.35;
       return;
     }
-    if (glow) {
-      glow.material.emissive.setHex(0x6f8fd8);
-      glow.material.emissiveIntensity = 1.2;
-    }
-    if (light) {
-      light.color.setHex(0xa9c0ff);
-      light.intensity = 1.25;
-    }
-    // Televizyon yayını gibi hafif, düzensiz parlaklık dalgalanması
-    if (!this.tvFlickerTimer) {
-      this.tvFlickerTimer = setInterval(() => {
-        if (!this.tvOn) return;
-        const l = this.props.tvLight;
-        const g = this.props.tvGlow;
-        const n = 0.75 + Math.random() * 0.5;
-        if (l) l.intensity = 1.05 * n;
-        if (g) {
-          g.material.emissiveIntensity = 1.0 + Math.random() * 0.5;
-        }
-      }, 180);
-    }
+    tv.glowMat.emissive.setHex(0x6f8fd8);
+    tv.glowMat.emissiveIntensity = 1.2;
+    tv.light.color.setHex(0xa9c0ff);
+    tv.light.intensity = 1.25;
+  }
+
+  isTvPowerOn(id) {
+    return !!this.tvs.find((t) => t.spot.id === id)?.power;
   }
 
   /** Pencerelerin dışındaki şimşek — elektrik kesintisinde bile çalışır. */
@@ -1353,6 +1552,17 @@ export class House {
           l.intensity = this.blackout ? 0 : l.userData.base;
           l.color.setHex(0x44587e);
         }
+      }
+    }
+
+    // açık televizyonların yayın gibi hafif, düzensiz parlaklık dalgalanması
+    for (const tv of this.tvs) {
+      if (!tv.power) continue;
+      tv.flick += dt;
+      if (tv.flick >= 0.16) {
+        tv.flick = 0;
+        tv.light.intensity = 1.05 * (0.75 + Math.random() * 0.5);
+        tv.glowMat.emissiveIntensity = 1.0 + Math.random() * 0.5;
       }
     }
 
