@@ -28,7 +28,7 @@ Birinci şahıs 3B korku oyunu: üç katlı, dokuzar odalı eski bir evde beş p
 - **Türkçe arayüz:** menü, HUD, duraklatma, ayarlar, hakkında, 11 okunabilir not, ipuçları, ölüm ve final ekranları.
 - **Ayarlar:** ana ses, televizyon sesi, fare hassasiyeti, grafik kalitesi (otomatik / düşük / orta / yüksek), uyarlanabilir çözünürlük, film greni, Y eksenini ters çevirme. Değişiklikler anında uygulanır ve bilgisayarda saklanır.
 - **Kayıt ve devam:** otomatik kayıt + duraklatma ekranından kaydetme, kayıttan devam, en iyi süre. Veriler `localStorage` içinde tutulur (`karaev.save.v1`, `karaev.best.v1`, `karaev.settings.v1`).
-- **Masaüstü uygulaması:** Electron 45 ile Windows için kurulum (NSIS). Kurulumun ilk sayfasında lisans anahtarı istenir; yalnızca geçerli anahtar girildiğinde devam edilebilir (anahtar listesi `license-keys.txt` dosyasındadır). Oyun sabit `http://127.0.0.1:17917` adresinden sunulur; böylece ayarlar ve kayıtlar uygulama kapatılıp açıldığında korunur.
+- **Masaüstü uygulaması:** Electron 45 ile Windows için kurulum (NSIS). Kurulumun ilk sayfasında lisans anahtarı istenir; yalnızca geçerli anahtar girildiğinde devam edilebilir ve her anahtar ilk kurulduğu bilgisayara kilitlenir (ayrıntı: "Kurulum" bölümü). Oyun sabit `http://127.0.0.1:17917` adresinden sunulur; böylece ayarlar ve kayıtlar uygulama kapatılıp açıldığında korunur.
 - **Gerçek kayıtlı sesler:** ayak sesleri, gıcırtılar, kapı, çarpma, fısıltı, çığlık, hırıltı, gök gürültüsü, kalp atışı, kovalama müziği, rüzgâr/yağmur/ev ambiyansı ve TV paraziti dâhil 27 ses, `public/audio/` altındaki gerçek kayıtlardan (Freesound, CC0 1.0) yüklenir; Web Audio API ile konumsal pan, mesafeye göre azalma, yankı (convolver), döngüler ve üst üste bindirme uygulanır. Ayrıntılı kaynak listesi `public/audio/CREDITS.txt` ve `ASSETS_CREDITS.md` dosyasındadır.
 - **Prosedürel dokular, gerçek mobilya modelleri:** duvar kâğıtları, ahşap/porselen dokuları, portreler (8 adet; her biri duvar yüzeyine sıfır, pencere/kapı/mobilya ile çakışmayacak konumda), halılar, ışıklar ve arayüz simgeleri çalışma anında üretilir; mobilyalar ise `public/models/furniture/` altındaki GLB modelleridir (Kenney Furniture Kit, CC0).
 
@@ -38,10 +38,10 @@ Birinci şahıs 3B korku oyunu: üç katlı, dokuzar odalı eski bir evde beş p
 
 `release/` klasöründeki dosyalar:
 
-- `KaraEv-Setup-1.0.0.exe` — Windows kurulum sihirbazı (masaüstü ve başlat menüsü kısayolları, kaldırma aracı). Kurulumun ilk sayfası olan "Lisans Anahtarı" sayfasında geçerli bir anahtar girilmeden ilerlenemez; boş ya da yanlış anahtarda "İleri" çalışmaz ve sayfada kalınır. Sessiz kurulum yalnızca `/KEY=KARA-XXXX-XXXX-XXXX` parametresiyle çalışır (`KaraEv-Setup-1.0.0.exe /S /KEY=...`); parametresiz veya hatalı anahtarlı sessiz kurulum hata koduyla çıkar ve hiçbir şey kurmaz.
+- `KaraEv-Setup-1.0.0.exe` — Windows kurulum sihirbazı (masaüstü ve başlat menüsü kısayolları, kaldırma aracı). Kurulumun ilk sayfası olan "Lisans Anahtarı" sayfasında geçerli bir anahtar girilmeden ilerlenemez; boş, yanlış ya da başka bilgisayarda kullanılmış anahtarda "İleri" çalışmaz ve sayfada kalınır. Anahtar doğrulaması internet üzerinden Cloudflare aktivasyon servisine yapılır; kurulum sırasında internet gerekir. Sessiz kurulum yalnızca `/KEY=KARA-XXXX-XXXX-XXXX` parametresiyle çalışır (`KaraEv-Setup-1.0.0.exe /S /KEY=...`); parametresiz, hatalı ya da başka bilgisayara bağlı anahtarda hata koduyla (2) çıkar ve hiçbir şey kurmaz.
 - `SHA256SUMS.txt` — dosyanın SHA-256 özeti.
 
-**Lisans anahtarları:** 1000 adet anahtar proje kökündeki `license-keys.txt` dosyasındadır (`KARA-XXXX-XXXX-XXXX` biçiminde, 0/O/1/I içermeyen 32 karakterlik alfabeden). Anahtar listesi kurulum paketinin içine gömülür ve doğrulama kurulum sırasında çevrimdışı yapılır; bu yüzden `license-keys.txt` dosyasını oyunu dağıtırken paylaşma, sadece kendinde tut. Kurulum paketini indiren herkes anahtar olmadan kuramaz.
+**Lisans anahtarları (tek bilgisayar kilidi):** 1000 adet anahtar proje kökündeki `license-keys.txt` dosyasındadır (`KARA-XXXX-XXXX-XXXX` biçiminde, 0/O/1/I içermeyen 32 karakterlik alfabeden). Anahtarlar artık kurulum paketine gömülmez; Cloudflare Workers + KV üzerinde çalışan `https://kara-ev-license.shetools.workers.dev` servisinde tutulur (`license-server/` klasörü: `worker.js`, `deploy.mjs`, `seed.mjs`). Kurulum ilk kez geçerli bir anahtarla yapıldığında anahtar, o bilgisayarın kalıcı kimliğine (Windows `MachineGuid`) bağlanır. Aynı anahtar aynı bilgisayarda tekrar kurulumda çalışır; başka bir bilgisayarda "Bu lisans anahtarı başka bir bilgisayarda kullanılmış" mesajıyla reddedilir. Bir oyuncu bilgisayar değiştirirse anahtarı sıfırlamak için (yönetici jetonu `license-admin.txt` içinde, git dışı) `POST /admin/reset` uç noktası kullanılır; durum sorgusu `POST /admin/status` uç noktasındadır (`x-admin-token` başlığı gerekir). `license-keys.txt` ve `license-admin.txt` dosyalarını oyunu dağıtırken paylaşma, sadece kendinde tut.
 
 Kurulumdan sonra televizyonun YouTube videolarını oynatabilmesi için internet bağlantısı gerekir; internet yoksa oyunun geri kalanı tamamen çalışır ve televizyon açık bir uyarı gösterir.
 
@@ -100,7 +100,9 @@ src/core/SaveSystem.js  kayıt ve en iyi süre
 src/styles/main.css     stiller (CSS3D ekran, TV arayüzü, menüler)
 electron/               masaüstü ana süreç ve preload
 build/                  uygulama simgeleri, kurulum görselleri ve kurulum betiği (installer.nsh)
-license-keys.txt        kurulum için 1000 adet lisans anahtarı (dağıtıma dâhil edilmez, sadece kurulum paketine gömülür)
+license-keys.txt        kurulum için 1000 adet lisans anahtarı (dağıtıma dâhil edilmez, aktivasyon servisine yüklenir)
+license-admin.txt       aktivasyon servisi yönetici jetonu (git dışı, sadece proje sahibinde)
+license-server/         Cloudflare Worker lisans aktivasyon servisi (worker.js, deploy.mjs, seed.mjs)
 public/icon.png         sekme simgesi
 public/models/furniture/  Kenney Furniture Kit (CC0) GLB mobilya modelleri + lisans metni
 shots/                  test ekran görüntüleri ve raporları (git dışı)

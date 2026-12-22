@@ -16,6 +16,7 @@ shots/
 *.pem
 *.pfx
 *.key
+license-admin.txt
 
 # İşletim sistemi / editör
 .DS_Store

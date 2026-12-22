@@ -1,5 +1,7 @@
-; Kara Ev - kurulum lisans anahtari sayfasi ve dogrulamasi.
-; Anahtar listesi proje kokundeki license-keys.txt dosyasindan gelir.
+; Kara Ev - kurulum lisans anahtari sayfasi ve cevrimici aktivasyon.
+; Anahtar, Cloudflare uzerindeki aktivasyon servisinde dogrulanir ve ilk
+; kullanildigi bilgisayarin makine kimligine (MachineGuid) kilitlenir.
+; Boylece her anahtar yalnizca 1 bilgisayarda kullanilabilir.
 ; Kurulumun ilk sayfasinda gecerli bir anahtar girilmeden devam edilemez.
 ; Sessiz kurulumda (/S) /KEY=KARA-XXXX-XXXX-XXXX parametresi zorunludur.
 
@@ -11,17 +13,13 @@
 
 !ifndef BUILD_UNINSTALLER
 
+!define KARA_EV_ACTIVATE_URL "https://kara-ev-license.shetools.workers.dev/activate"
+
 Var KaraEvKeyEdit
 Var KaraEvKeyStatus
 Var KaraEvKeyValue
-
-; Anahtar listesini $PLUGINSDIR icine cikarir (bir kez).
-Function __KaraEvExtractKeys
-  IfFileExists "$PLUGINSDIR\karaev-keys.txt" __karaev_keys_ready
-  InitPluginsDir
-  File /oname=$PLUGINSDIR\karaev-keys.txt "${__FILEDIR__}\..\license-keys.txt"
-__karaev_keys_ready:
-FunctionEnd
+Var KaraEvHwid
+Var KaraEvResult
 
 ; $0 icindeki anahtari buyuk harfe cevirir, bosluk ve tireleri siler; sonuc $0.
 Function __KaraEvNormalizeKey
@@ -46,9 +44,25 @@ __karaev_norm_done:
   StrCpy $0 $1
 FunctionEnd
 
-; Giris: $R9 = aday anahtar. Cikis: $R8 = "1" (gecerli) ya da "0".
-Function __KaraEvCheckKey
-  StrCpy $R8 "0"
+; Bu bilgisayarin kalici kimligini $KaraEvHwid icine yazar.
+Function __KaraEvReadHwid
+  ReadRegStr $KaraEvHwid HKLM "SOFTWARE\Microsoft\Cryptography" "MachineGuid"
+  ${If} $KaraEvHwid == ""
+    ReadRegStr $KaraEvHwid HKLM "SOFTWARE\Microsoft\Windows NT\CurrentVersion" "ProductId"
+  ${EndIf}
+  ${If} $KaraEvHwid == ""
+    ReadEnvStr $KaraEvHwid "COMPUTERNAME"
+  ${EndIf}
+  ${If} $KaraEvHwid == ""
+    StrCpy $KaraEvHwid "UNKNOWN-PC"
+  ${EndIf}
+FunctionEnd
+
+; Giris: $R9 = aday anahtar.
+; Cikis: $KaraEvResult = "OK" | "USED" | "INVALID" | "FORMAT" | "NET"
+;        (OK oldugunda $R7 = sunucuya gonderilen normal anahtar, orn. KARAXXXX...)
+Function __KaraEvActivate
+  StrCpy $KaraEvResult "FORMAT"
   StrCpy $0 $R9
   Call __KaraEvNormalizeKey
   StrCpy $R7 $0
@@ -56,25 +70,106 @@ Function __KaraEvCheckKey
   ${If} $R6 != 16
     Return
   ${EndIf}
-  Call __KaraEvExtractKeys
-  ClearErrors
-  FileOpen $R5 "$PLUGINSDIR\karaev-keys.txt" r
-  ${If} ${Errors}
+  StrCpy $5 $R7 4
+  ${If} $5 != "KARA"
     Return
   ${EndIf}
-__karaev_check_loop:
-  FileRead $R5 $R4
+
+  ; Kalan 12 karakter sadece harf/rakam olmali (tire ve bosluklar zaten silindi).
+  StrCpy $3 4
+__karaev_chars_loop:
+  IntCmp $3 $R6 __karaev_chars_ok
+  StrCpy $4 $R7 1 $3
+  StrCmp $4 "0" 0 +3
+    StrCpy $KaraEvResult "INVALID"
+    Return
+  StrCmp $4 "1" 0 +3
+    StrCpy $KaraEvResult "INVALID"
+    Return
+  StrCmp $4 "I" 0 +3
+    StrCpy $KaraEvResult "INVALID"
+    Return
+  StrCmp $4 "O" 0 +3
+    StrCpy $KaraEvResult "INVALID"
+    Return
+  IntOp $3 $3 + 1
+  Goto __karaev_chars_loop
+__karaev_chars_ok:
+
+  Call __KaraEvReadHwid
+
+  ClearErrors
+  FileOpen $0 "$TEMP\karaev-act-req.json" w
   ${If} ${Errors}
-    Goto __karaev_check_done
+    StrCpy $KaraEvResult "NET"
+    Return
   ${EndIf}
-  StrCpy $0 $R4
-  Call __KaraEvNormalizeKey
-  StrCmp $0 $R7 __karaev_check_found
-  Goto __karaev_check_loop
-__karaev_check_found:
-  StrCpy $R8 "1"
-__karaev_check_done:
-  FileClose $R5
+  FileWrite $0 '{"key":"'
+  FileWrite $0 $R7
+  FileWrite $0 '","hwid":"'
+  FileWrite $0 $KaraEvHwid
+  FileWrite $0 '"}'
+  FileClose $0
+
+  Delete "$TEMP\karaev-act-res.txt"
+  IfFileExists "$SYSDIR\curl.exe" __karaev_have_curl
+    StrCpy $KaraEvResult "NET"
+    Delete "$TEMP\karaev-act-req.json"
+    Return
+__karaev_have_curl:
+  nsExec::ExecToStack '"$SYSDIR\curl.exe" -s -m 25 -X POST -H "Content-Type: application/json" --data-binary "@$TEMP\karaev-act-req.json" -o "$TEMP\karaev-act-res.txt" "${KARA_EV_ACTIVATE_URL}"'
+  Pop $0
+  Pop $1
+  Delete "$TEMP\karaev-act-req.json"
+  ${If} $0 != 0
+    StrCpy $KaraEvResult "NET"
+    Delete "$TEMP\karaev-act-res.txt"
+    Return
+  ${EndIf}
+
+  ClearErrors
+  FileOpen $0 "$TEMP\karaev-act-res.txt" r
+  ${If} ${Errors}
+    StrCpy $KaraEvResult "NET"
+    Return
+  ${EndIf}
+  FileRead $0 $1
+  FileClose $0
+  Delete "$TEMP\karaev-act-res.txt"
+
+  ; Sondaki satir sonu karakterlerini temizle.
+__karaev_trim_loop:
+  StrLen $2 $1
+  IntCmp $2 0 __karaev_trim_done
+  StrCpy $3 $1 1 -1
+  ${If} $3 == "$\r"
+  ${OrIf} $3 == "$\n"
+  ${OrIf} $3 == " "
+    IntOp $2 $2 - 1
+    StrCpy $1 $1 $2
+    Goto __karaev_trim_loop
+  ${EndIf}
+__karaev_trim_done:
+
+  StrCpy $KaraEvResult "NET"
+  ${If} $1 == "OK"
+    StrCpy $KaraEvResult "OK"
+  ${ElseIf} $1 == "USED"
+    StrCpy $KaraEvResult "USED"
+  ${ElseIf} $1 == "INVALID"
+    StrCpy $KaraEvResult "INVALID"
+  ${EndIf}
+FunctionEnd
+
+; $KaraEvResult degerine gore kullaniciya gosterilecek mesaji $0 icine yazar.
+Function __KaraEvResultMessage
+  ${If} $KaraEvResult == "USED"
+    StrCpy $0 "Bu lisans anahtari baska bir bilgisayarda kullanilmis. Her anahtar yalnizca 1 bilgisayarda gecerlidir."
+  ${ElseIf} $KaraEvResult == "NET"
+    StrCpy $0 "Lisans sunucusuna baglanilamadi. Internet baglantini kontrol edip tekrar dene."
+  ${Else}
+    StrCpy $0 "Gecersiz lisans anahtari. Anahtarini kontrol edip tekrar dene."
+  ${EndIf}
 FunctionEnd
 
 !macro customWelcomePage
@@ -89,7 +184,7 @@ Function KaraEvKeyPageCreate
     Abort
   ${EndIf}
 
-  ${NSD_CreateLabel} 0u 2u 300u 34u "Bu kurulumu tamamlamak icin gecerli bir lisans anahtari gerekir.$\r$\nAnahtarin yoksa kuruluma devam edilemez."
+  ${NSD_CreateLabel} 0u 2u 300u 34u "Bu kurulumu tamamlamak icin gecerli bir lisans anahtari gerekir. Her anahtar yalnizca 1 bilgisayarda kullanilabilir.$\r$\nAnahtarin yoksa kuruluma devam edilemez."
   Pop $0
 
   ${NSD_CreateLabel} 0u 42u 300u 10u "Lisans anahtari:"
@@ -99,7 +194,7 @@ Function KaraEvKeyPageCreate
   Pop $KaraEvKeyEdit
   ${NSD_SetTextLimit} $KaraEvKeyEdit 40
 
-  ${NSD_CreateLabel} 0u 74u 300u 30u ""
+  ${NSD_CreateLabel} 0u 74u 300u 34u ""
   Pop $KaraEvKeyStatus
 
   ${NSD_SetFocus} $KaraEvKeyEdit
@@ -108,18 +203,28 @@ FunctionEnd
 
 Function KaraEvKeyPageLeave
   ${NSD_GetText} $KaraEvKeyEdit $KaraEvKeyValue
+  ${If} $KaraEvKeyValue == ""
+    ${NSD_SetText} $KaraEvKeyStatus "Lutfen lisans anahtarini gir."
+    ${NSD_SetFocus} $KaraEvKeyEdit
+    Abort
+  ${EndIf}
   StrCpy $R9 $KaraEvKeyValue
-  Call __KaraEvCheckKey
-  ${If} $R8 != "1"
-    ${If} $KaraEvKeyValue == ""
-      StrCpy $0 "Lutfen lisans anahtarini gir."
-    ${Else}
-      StrCpy $0 "Gecersiz lisans anahtari. Anahtarini kontrol edip tekrar dene."
-    ${EndIf}
+  Call __KaraEvActivate
+  ${If} $KaraEvResult != "OK"
+    Call __KaraEvResultMessage
     ${NSD_SetText} $KaraEvKeyStatus "$0"
     ${NSD_SetFocus} $KaraEvKeyEdit
     Abort
   ${EndIf}
+  ; Anahtari duzgun bicimde sakla (KARA-XXXX-XXXX-XXXX).
+  StrCpy $0 $R7 "" 4
+  StrCpy $KaraEvKeyValue "KARA-$0"
+  StrCpy $0 $KaraEvKeyValue "" 4
+  StrCpy $1 $KaraEvKeyValue 4
+  StrCpy $2 $0 4
+  StrCpy $3 $0 4 4
+  StrCpy $4 $0 4 8
+  StrCpy $KaraEvKeyValue "$1-$2-$3-$4"
 FunctionEnd
 
 !macro customInit
@@ -128,15 +233,26 @@ FunctionEnd
   ${If} ${Errors}
     StrCpy $R1 ""
   ${EndIf}
-  StrCpy $KaraEvKeyValue "$R1"
   ${If} ${Silent}
-    StrCpy $R9 $R1
-    Call __KaraEvCheckKey
-    ${If} $R8 != "1"
+    ${If} $R1 == ""
       DetailPrint "Kara Ev: Gecerli bir lisans anahtari gerekli (/KEY=KARA-XXXX-XXXX-XXXX)."
       SetErrorLevel 2
       Quit
     ${EndIf}
+    StrCpy $R9 $R1
+    Call __KaraEvActivate
+    ${If} $KaraEvResult != "OK"
+      ${If} $KaraEvResult == "USED"
+        DetailPrint "Kara Ev: Bu lisans anahtari baska bir bilgisayarda kullanilmis."
+      ${ElseIf} $KaraEvResult == "NET"
+        DetailPrint "Kara Ev: Lisans sunucusuna baglanilamadi (internet gerekli)."
+      ${Else}
+        DetailPrint "Kara Ev: Gecersiz lisans anahtari."
+      ${EndIf}
+      SetErrorLevel 2
+      Quit
+    ${EndIf}
+    StrCpy $KaraEvKeyValue "$R1"
   ${EndIf}
 !macroend
 
