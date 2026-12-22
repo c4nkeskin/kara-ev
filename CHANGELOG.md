@@ -4,6 +4,8 @@
 
 ### 22 Aralık 2026 düzeltmeleri
 
+- **Yeni oyun logosu:** Proje sahibinin ChatGPT ile oluşturduğu logo uygulama simgesine (`build/icon.ico`, `build/icon.png`, `public/icon.png`) ve kurulum görsellerine (`build/installerSidebar.bmp`, `build/installerHeader.bmp`) işlendi. Logo oyun içi arayüze eklenmedi; yalnızca simge ve kurulum görsellerinde kullanılır.
+
 - **Pencerelerin önü açıldı:** Üç kattaki 24 pencerenin tamamı içeriden fotoğraflandı. Önünü kapatan mobilyalar düzeltildi: çalışma odasındaki batı kitaplığı, 1. kattaki çocuk odası rafı ve kütüphane doğu kitaplıkları, 2. kattaki kömürlük dolabı kaydırıldı; salon batı ve mutfak kuzey pencereleri tezgâh/kanepenin üstüne alındı; salon güney, kiler kuzey, kütüphane doğu ve depo güney pencereleri boş duvar bölümlerine taşındı. Her pencerenin camı ve çerçevesi artık tamamen görünür.
 - **Yakınlaştırma tamamen televizyona odaklı:** Oturma/yatma modunda kamera, TV ekranının merkezine kilitlenir; FOV doğrudan TV'nin açısal boyundan hesaplanır. Zoom yaparken ekran hep ortada kalır, 0,8×–2,2× aralığında üç televizyonda da kadraja tamamen sığar.
 - **TV menülerini gizleme (`H`):** Otururken/yatarken ya da ayaktayken `H` tuşu veya üst çubuktaki "Menüleri Gizle" düğmesiyle tüm TV menüleri (üst çubuk, paneller, mesaj, yakınlaştırma) gizlenir; köşedeki "Menüleri Göster" düğmesi ya da `H` ile geri gelir, `E`/`ESC` ile çıkış çalışmaya devam eder.
