@@ -34,6 +34,6 @@ Kara Ev'de doku veya yazı tipi dosyası **bulunmaz**: dokular, ışıklar, hal�
 
 ## Simgeler ve görseller
 
-- Oyun logosu (`build/logo-1024.png`, `build/icon.ico`, `build/icon.png`, `public/icon.png`) ve kurulum görselleri (`build/installerHeader.bmp`, `build/installerSidebar.bmp`) proje sahibi tarafından ChatGPT görsel aracıyla oluşturulmuştur; uygulama simgesi ve kurulum görselleri bu logodan türetilmiştir.
+- Oyun logosu (`build/logo-1024.png`, `build/icon.ico`, `build/icon.png`, `public/icon.png`) ve kurulum görselleri (`build/installerHeader.bmp`, `build/installerSidebar.bmp`) proje sahibi tarafından ChatGPT görsel aracıyla oluşturulmuştur; uygulama simgesi logodan türetilmiştir, kurulum görselleri ayrı görsellerden kendi oranlarına kırpılıp ölçeklenmiştir.
 - Oyun içi arayüz simgeleri bu proje için özgün olarak hazırlanmıştır.
 - Jumpscare görseli çalışma anında prosedürel olarak çizilir.
