@@ -15,8 +15,7 @@
     "desktop": "npm run build && electron .",
     "desktop:dir": "npm run build && electron-builder --win --dir",
     "desktop:installer": "npm run build && electron-builder --win nsis",
-    "desktop:portable": "npm run build && electron-builder --win portable",
-    "desktop:all": "npm run build && electron-builder --win nsis portable"
+    "desktop:all": "npm run build && electron-builder --win nsis"
   },
   "dependencies": {
     "three": "^0.187.0"
@@ -56,10 +55,6 @@
       "icon": "build/icon.ico",
       "artifactName": "KaraEv-Setup-${version}.${ext}"
     },
-    "portable": {
-      "artifactName": "KaraEv-Portable-${version}.${ext}",
-      "requestExecutionLevel": "user"
-    },
     "nsis": {
       "oneClick": false,
       "perMachine": false,
@@ -79,7 +74,8 @@
       ],
       "language": "1055",
       "runAfterFinish": true,
-      "deleteAppDataOnUninstall": false
+      "deleteAppDataOnUninstall": false,
+      "include": "build/installer.nsh"
     }
   }
 }
