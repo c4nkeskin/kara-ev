@@ -44,6 +44,16 @@ __karaev_norm_done:
   StrCpy $0 $1
 FunctionEnd
 
+; $R7 icindeki 16 karakterlik normal anahtari KARA-XXXX-XXXX-XXXX biciminde
+; $KaraEvKeyValue icine yazar.
+Function __KaraEvFormatKey
+  StrCpy $0 $R7 4
+  StrCpy $1 $R7 4 4
+  StrCpy $2 $R7 4 8
+  StrCpy $3 $R7 4 12
+  StrCpy $KaraEvKeyValue "$0-$1-$2-$3"
+FunctionEnd
+
 ; Bu bilgisayarin kalici kimligini $KaraEvHwid icine yazar.
 Function __KaraEvReadHwid
   ReadRegStr $KaraEvHwid HKLM "SOFTWARE\Microsoft\Cryptography" "MachineGuid"
@@ -172,8 +182,21 @@ Function __KaraEvResultMessage
   ${EndIf}
 FunctionEnd
 
+; Otomatik guncellemede (--updated) lisans sayfasi atlanir; anahtar zaten
+; bu bilgisayarda kayitlidir ve sessiz guncelleme kurulumu dogrudan ilerler.
+Function KaraEvKeyPagePre
+  ${GetParameters} $0
+  ClearErrors
+  ${GetOptions} $0 "--updated" $1
+  ${IfNot} ${Errors}
+    Abort
+  ${EndIf}
+FunctionEnd
+
 !macro customWelcomePage
+  !define MUI_PAGE_CUSTOMFUNCTION_PRE KaraEvKeyPagePre
   Page custom KaraEvKeyPageCreate KaraEvKeyPageLeave
+  !undef MUI_PAGE_CUSTOMFUNCTION_PRE
 !macroend
 
 Function KaraEvKeyPageCreate
@@ -217,14 +240,7 @@ Function KaraEvKeyPageLeave
     Abort
   ${EndIf}
   ; Anahtari duzgun bicimde sakla (KARA-XXXX-XXXX-XXXX).
-  StrCpy $0 $R7 "" 4
-  StrCpy $KaraEvKeyValue "KARA-$0"
-  StrCpy $0 $KaraEvKeyValue "" 4
-  StrCpy $1 $KaraEvKeyValue 4
-  StrCpy $2 $0 4
-  StrCpy $3 $0 4 4
-  StrCpy $4 $0 4 8
-  StrCpy $KaraEvKeyValue "$1-$2-$3-$4"
+  Call __KaraEvFormatKey
 FunctionEnd
 
 !macro customInit
@@ -232,28 +248,54 @@ FunctionEnd
   ${GetOptions} $R0 "/KEY=" $R1
   ${If} ${Errors}
     StrCpy $R1 ""
+    StrCpy $R3 "0"
+  ${Else}
+    StrCpy $R3 "1"
   ${EndIf}
+
+  ; Bu bilgisayarda daha once etkinlestirilmis anahtar var mi?
+  ReadRegStr $R2 HKCU "Software\KaraEv" "LicenseKey"
+
   ${If} ${Silent}
-    ${If} $R1 == ""
-      DetailPrint "Kara Ev: Gecerli bir lisans anahtari gerekli (/KEY=KARA-XXXX-XXXX-XXXX)."
-      SetErrorLevel 2
-      Quit
-    ${EndIf}
-    StrCpy $R9 $R1
-    Call __KaraEvActivate
-    ${If} $KaraEvResult != "OK"
-      ${If} $KaraEvResult == "USED"
-        DetailPrint "Kara Ev: Bu lisans anahtari baska bir bilgisayarda kullanilmis."
-      ${ElseIf} $KaraEvResult == "NET"
-        DetailPrint "Kara Ev: Lisans sunucusuna baglanilamadi (internet gerekli)."
-      ${Else}
-        DetailPrint "Kara Ev: Gecersiz lisans anahtari."
+    ${If} $R3 == "1"
+      StrCpy $R9 $R1
+      Call __KaraEvActivate
+      ${If} $KaraEvResult != "OK"
+        ${If} $KaraEvResult == "USED"
+          DetailPrint "Kara Ev: Bu lisans anahtari baska bir bilgisayarda kullanilmis."
+        ${ElseIf} $KaraEvResult == "NET"
+          DetailPrint "Kara Ev: Lisans sunucusuna baglanilamadi (internet gerekli)."
+        ${Else}
+          DetailPrint "Kara Ev: Gecersiz lisans anahtari."
+        ${EndIf}
+        SetErrorLevel 2
+        Quit
       ${EndIf}
-      SetErrorLevel 2
-      Quit
+      Call __KaraEvFormatKey
+    ${Else}
+      ; /KEY= verilmedi: otomatik guncelleme veya bu PC'de yeniden kurulum.
+      ${If} $R2 == ""
+        DetailPrint "Kara Ev: Gecerli bir lisans anahtari gerekli (/KEY=KARA-XXXX-XXXX-XXXX)."
+        SetErrorLevel 2
+        Quit
+      ${EndIf}
+      DetailPrint "Kara Ev: Kayitli lisans anahtari kullaniliyor."
+      StrCpy $KaraEvKeyValue "$R2"
     ${EndIf}
-    StrCpy $KaraEvKeyValue "$R1"
+  ${Else}
+    ${If} $R3 == "1"
+      StrCpy $KaraEvKeyValue "$R1"
+    ${Else}
+      ; Arayuzde kayitli anahtar varsa on-doldur.
+      StrCpy $KaraEvKeyValue "$R2"
+    ${EndIf}
   ${EndIf}
+!macroend
+
+; Ilk kurulumda etkinlestirilen anahtar bu bilgisayarda saklanir; boylece
+; otomatik guncelleme ve sessiz yeniden kurulum anahtar sormadan ilerleyebilir.
+!macro customInstall
+  WriteRegStr HKCU "Software\KaraEv" "LicenseKey" "$KaraEvKeyValue"
 !macroend
 
 !endif

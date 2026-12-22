@@ -1218,11 +1218,6 @@ export class House {
     const hemi = new THREE.HemisphereLight(0x2a3550, 0x080706, 0.34);
     this.scene.add(hemi);
     this.hemi = hemi;
-    // İnceleme modu için nötr gündüz ışığı (normalde kapalı).
-    this.inspect = false;
-    const ambient = new THREE.AmbientLight(0xfff6e8, 0);
-    this.scene.add(ambient);
-    this.inspectLight = ambient;
 
     // Zemin kat
     this._bulb(0, 0, 6.8, 0xffc788, 1.5); // giriş holü
@@ -1525,50 +1520,10 @@ export class House {
 
   setBlackout(on) {
     this.blackout = on;
-    if (this.inspect) return;
     const all = [...this.bulbs, ...this.windowLights];
     for (const l of all) l.intensity = on ? 0 : l.userData.base;
     this.hemi.intensity = on ? 0.07 : 0.34;
     for (const b of this.bulbs) if (b.userData.mesh) b.userData.mesh.material.emissiveIntensity = on ? 0 : 1.4;
-  }
-
-  /**
-   * İnceleme modu: evin tamamı aydınlık olur, titreme/kesinti/şimşek durur.
-   * Kapatıldığında tüm ışıklar normal karanlık değerlerine döner.
-   */
-  setInspect(on) {
-    this.inspect = !!on;
-    const ambient = this.inspectLight;
-    if (this.inspect) {
-      this.flickerTime = 0;
-      this.lightningTime = 0;
-      this.blackout = false;
-      if (ambient) ambient.intensity = 2.6;
-      this.hemi.color.setHex(0xffffff);
-      this.hemi.groundColor.setHex(0xb0a898);
-      this.hemi.intensity = 2.8;
-      for (const b of this.bulbs) {
-        b.distance = 30;
-        b.intensity = Math.max(b.userData.base * 3.2, 3.0);
-        if (b.userData.mesh) b.userData.mesh.material.emissiveIntensity = 1.6;
-      }
-      for (const l of this.windowLights) {
-        l.color.setHex(0x44587e);
-        l.intensity = l.userData.base;
-      }
-    } else {
-      if (ambient) ambient.intensity = 0;
-      this.hemi.color.setHex(0x2a3550);
-      this.hemi.groundColor.setHex(0x080706);
-      this.hemi.intensity = 0.34;
-      for (const b of this.bulbs) {
-        b.distance = 8.5;
-        b.intensity = b.userData.base;
-        if (b.userData.mesh) b.userData.mesh.material.emissiveIntensity = 1.4;
-      }
-      for (const l of this.windowLights) l.intensity = l.userData.base;
-      this.setBlackout(this.blackout);
-    }
   }
 
   update(dt, t) {
@@ -1580,10 +1535,8 @@ export class House {
       k.position.y = k.userData.baseY + Math.sin(t * 2 + k.userData.spin) * 0.012;
     }
 
-    // ışık davranışı (inceleme modunda tüm ışıklar sabit ve parlak kalır)
-    if (this.inspect) {
-      // yok say
-    } else if (this.flickerTime > 0) {
+    // ışık davranışı
+    if (this.flickerTime > 0) {
       this.flickerTime -= dt;
       for (const l of [...this.bulbs, ...this.windowLights]) {
         l.intensity = Math.random() < 0.45 ? 0 : l.userData.base * (0.3 + Math.random());
@@ -1604,7 +1557,7 @@ export class House {
     }
 
     // şimşek pencere ışıklarını ezer
-    if (!this.inspect && this.lightningTime > 0) {
+    if (this.lightningTime > 0) {
       this.lightningTime -= dt;
       const phase = 0.55 - this.lightningTime;
       const on = phase < 0.12 || (phase > 0.22 && phase < 0.38);

@@ -2,7 +2,7 @@
   "name": "kara-ev",
   "productName": "Kara Ev",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Kara Ev: üç katlı eski bir evde geçen birinci şahıs 3B psikolojik korku oyunu (Three.js + Vite; Windows masaüstü sürümü Electron ile). Bridge Horror House (MIT, BridgeMind) temel alınarak geliştirilmiştir.",
   "author": "Barış K. (Turan G. için)",
   "license": "MIT",
@@ -15,9 +15,11 @@
     "desktop": "npm run build && electron .",
     "desktop:dir": "npm run build && electron-builder --win --dir",
     "desktop:installer": "npm run build && electron-builder --win nsis",
-    "desktop:all": "npm run build && electron-builder --win nsis"
+    "desktop:all": "npm run build && electron-builder --win nsis",
+    "desktop:publish": "npm run build && electron-builder --win nsis --publish always"
   },
   "dependencies": {
+    "electron-updater": "^6.8.11",
     "three": "^0.187.0"
   },
   "devDependencies": {
@@ -76,6 +78,13 @@
       "runAfterFinish": true,
       "deleteAppDataOnUninstall": false,
       "include": "build/installer.nsh"
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "c4nkeskin",
+        "repo": "kara-ev"
+      }
+    ]
   }
 }

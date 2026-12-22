@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Bağımlılıkları kur
+        run: npm ci
+
+      - name: Web paketini derle
+        run: npm run build
+
+      - name: Masaüstü sarmalayıcıyı sözdizimi denetle
+        run: |
+          node --check electron/main.cjs
+          node --check electron/preload.cjs
+          node --check electron/splash-preload.cjs

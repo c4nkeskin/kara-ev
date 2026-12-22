@@ -17,6 +17,8 @@ shots/
 *.pfx
 *.key
 license-admin.txt
+license-keys.txt
+release-test/
 
 # İşletim sistemi / editör
 .DS_Store

@@ -1,0 +1,30 @@
+name: Öneri
+description: Kara Ev için bir özellik ya da iyileştirme öner.
+title: '[Öneri] '
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Hangi sorunu çözmek istiyorsun?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Çözüm önerin
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Denediğin / düşündüğün alternatifler
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Kontroller
+      options:
+        - label: Bu önerinin daha önce açılmadığını kontrol ettim.
+          required: true

@@ -1,0 +1,54 @@
+name: Hata bildirimi
+description: Kara Ev'de karşılaştığın bir hatayı bildir.
+title: '[Hata] '
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Hata bildirimi için teşekkürler. Lütfen lisans anahtarını, kişisel bilgilerini ya da `license-admin.txt` içeriğini **paylaşma**.
+  - type: input
+    id: version
+    attributes:
+      label: Oyun sürümü
+      description: Menüdeki Hakkında ekranında ya da kurulum dosyası adında yazar (ör. 1.0.1).
+      placeholder: 1.0.1
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Sistem bilgisi
+      description: Windows sürümü, ekran kartı ve yaklaşık RAM.
+      placeholder: Windows 11 24H2, RTX 3060, 16 GB RAM
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Hatayı nasıl tekrar oluşturabiliriz?
+      description: Adım adım anlat.
+      placeholder: |
+        1. Yeni Oyun'a bas
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Beklenen davranış
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Gerçekleşen davranış
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Günlük / ekran görüntüsü
+      description: Varsa `%APPDATA%\Kara Ev\logs\update.log` içeriğini veya ekran görüntüsünü ekle. Lisans anahtarını gizle.
+    validations:
+      required: false

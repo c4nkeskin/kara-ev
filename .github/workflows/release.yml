@@ -1,0 +1,42 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Bağımlılıkları kur
+        run: npm ci
+
+      - name: Kurulum paketini derle ve GitHub Releases'e yayınla
+        shell: pwsh
+        run: |
+          npm run desktop:publish
+          $version = "${{ github.ref_name }}".TrimStart('v')
+          $setup = "release/KaraEv-Setup-$version.exe"
+          if (-not (Test-Path $setup)) { throw "Kurulum paketi bulunamadı: $setup" }
+          $hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLower()
+          $name = Split-Path $setup -Leaf
+          "$hash  $name" | Set-Content -Path release/SHA256SUMS.txt -Encoding ascii
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: SHA256SUMS.txt dosyasını sürüme ekle
+        shell: pwsh
+        run: gh release upload "${{ github.ref_name }}" release/SHA256SUMS.txt --clobber
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
