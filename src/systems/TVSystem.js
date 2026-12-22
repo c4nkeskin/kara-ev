@@ -183,6 +183,7 @@ export class TVSystem {
     this.playerState = YT_UNSTARTED;
 
     this.uiVisible = false;
+    this.uiHidden = false;
     this.layerShown = false;
     this.visId = null;
     this.online = typeof navigator === 'undefined' ? true : navigator.onLine !== false;
@@ -379,6 +380,7 @@ export class TVSystem {
       'tv-toggle-side', 'tv-power', 'tv-url', 'tv-play-url', 'tv-add-queue', 'tv-url-msg', 'tv-side',
       'tv-tab-queue', 'tv-tab-catalog', 'tv-queue', 'tv-catalog-note', 'tv-search-input', 'tv-genres', 'tv-results',
       'tv-net-badge', 'tv-zoom', 'tv-zoom-range', 'tv-zoom-val', 'tv-zoom-in', 'tv-zoom-out',
+      'tv-hide-ui', 'tv-show-ui',
     ];
     for (const id of ids) {
       const node = root.querySelector(`#${id}`);
@@ -398,6 +400,8 @@ export class TVSystem {
     on('tv-mute', 'click', () => this.toggleMute());
     on('tv-power', 'click', () => this.powerOffAndExit());
     on('tv-toggle-side', 'click', () => this.toggleSide());
+    on('tv-hide-ui', 'click', () => this.setUiHidden(true));
+    on('tv-show-ui', 'click', () => this.setUiHidden(false));
     on('tv-play-url', 'click', () => void this.playFromInput());
     on('tv-add-queue', 'click', () => void this.addFromInput());
     on('tv-url', 'keydown', (e) => {
@@ -545,6 +549,20 @@ export class TVSystem {
     window.setTimeout(() => this._syncLayout(), 320);
   }
 
+  /** Tüm TV menülerini gizler/gösterir; gizliyken sadece ekran ve minik "Menüleri Göster" düğmesi kalır. */
+  setUiHidden(hidden) {
+    this.uiHidden = !!hidden;
+    this.uiRoot?.classList.toggle('ui-hidden', this.uiHidden);
+    document.body.classList.toggle('tv-ui-hidden', this.uiHidden);
+    this.el['tv-show-ui']?.classList.toggle('hidden', !this.uiHidden);
+    if (this.uiHidden) this.blurInputs();
+    else this._syncLayout();
+  }
+
+  toggleUiHidden() {
+    this.setUiHidden(!this.uiHidden);
+  }
+
   /** Kanepe/yatak modundayken arayüzü sadeleştirmek için çağrılır. */
   setSitting(sitting) {
     document.body.classList.toggle('tv-sit', !!sitting);
@@ -552,7 +570,7 @@ export class TVSystem {
     if (hint) {
       const onBed = this.focusedSpot()?.id === 'servant';
       hint.innerHTML = sitting
-        ? `<kbd>E</kbd>/<kbd>ESC</kbd> ${onBed ? 'Yataktan Kalk' : 'Kanepeden Kalk'} <i></i> <kbd>BOŞLUK</kbd> Oynat/Duraklat`
+        ? `<kbd>E</kbd>/<kbd>ESC</kbd> ${onBed ? 'Yataktan Kalk' : 'Kanepeden Kalk'} <i></i> <kbd>BOŞLUK</kbd> Oynat/Duraklat <i></i> <kbd>H</kbd> Menüleri Gizle`
         : `<kbd>E</kbd>/<kbd>ESC</kbd> Kapat <i></i> <kbd>WASD</kbd> Yürü`;
     }
     window.requestAnimationFrame(() => this._syncLayout());
@@ -760,6 +778,7 @@ export class TVSystem {
     this.focusId = spot.id;
     this.uiVisible = true;
     this.uiRoot.classList.remove('hidden');
+    this.setUiHidden(false);
     this.el['tv-toggle-side']?.classList.add('active');
     this._syncLayout();
     window.requestAnimationFrame(() => this._syncLayout());
@@ -791,6 +810,7 @@ export class TVSystem {
   exit() {
     if (!this.uiVisible) return;
     this.uiVisible = false;
+    this.setUiHidden(false);
     this.uiRoot.classList.add('hidden');
     this.hideMessage();
     this.blurInputs();
@@ -802,6 +822,7 @@ export class TVSystem {
   exitQuiet() {
     if (!this.uiVisible) return;
     this.uiVisible = false;
+    this.setUiHidden(false);
     this.uiRoot.classList.add('hidden');
     this.hideMessage();
     this.blurInputs();
@@ -1771,6 +1792,11 @@ export class TVSystem {
         e.stopImmediatePropagation();
         this.toggleMute();
         break;
+      case 'KeyH':
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        this.toggleUiHidden();
+        break;
       case 'KeyE':
       case 'Escape':
         e.preventDefault();
@@ -1845,6 +1871,8 @@ export class TVSystem {
       layerShown: this.layerShown,
       muted: this.muted,
       sitting: document.body.classList.contains('tv-sit'),
+      uiHidden: this.uiHidden,
+      zoom: this.zoom,
       focusSpot: this.focusId,
       visibleSpot: this.visibleSpot?.id ?? null,
       audioSpot: this.audioSpot?.id ?? null,

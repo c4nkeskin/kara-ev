@@ -1757,6 +1757,52 @@ body.tv-sit #tv-topbar {
   top: 10px;
 }
 
+/* Tüm TV menülerini gizleme (H): yalnızca ekran ve küçük geri açma düğmesi kalır */
+#tv-ui.ui-hidden > *:not(#tv-cover-ui):not(#tv-show-ui) {
+  display: none !important;
+}
+
+body.tv-ui-hidden #tv-sit-hint {
+  display: none !important;
+}
+
+#tv-show-ui {
+  position: absolute;
+  top: 14px;
+  right: max(3vw, 20px);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px;
+  background: rgba(6, 8, 10, 0.55);
+  border: 1px solid rgba(217, 207, 187, 0.16);
+  border-radius: 3px;
+  color: rgba(236, 231, 220, 0.75);
+  font-family: var(--sans);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  opacity: 0.75;
+  transition: opacity 0.2s, background 0.2s, border-color 0.2s;
+}
+
+#tv-show-ui:hover {
+  opacity: 1;
+  background: rgba(6, 8, 10, 0.85);
+  border-color: rgba(201, 162, 90, 0.55);
+  color: #fff;
+}
+
+#tv-show-ui.hidden {
+  display: none;
+}
+
+#tv-show-ui kbd {
+  min-width: 18px;
+  height: 18px;
+  font-size: 9px;
+}
+
 /* Kanepe/yatak modunda sol taraftaki dikey yakınlaştırma menüsü */
 #tv-zoom {
   display: none;

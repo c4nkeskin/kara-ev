@@ -795,19 +795,48 @@ export class Game {
     this._setSitting(true);
   }
 
-  /** Otururken kameranın FOV'u: kanepe/yatak modundaki yakınlaştırma menüsüyle ölçeklenir. */
-  _sitFov(sit) {
+  /**
+   * Otururken kamerayı tam olarak televizyon ekranının merkezine kilitler; yakınlaştırma
+   * seviyesi TV'nin açısal boyuna göre FOV'u belirler. Böylece zoom yapınca görüntü
+   * kameradaki başka bir noktaya değil, doğrudan televizyona doğru büyür ve ekran hep ortada kalır.
+   */
+  _applySitView(spot) {
+    if (!spot) return;
+    const sit = spot.sit;
+    const dx = spot.x - sit.x;
+    const dy = spot.y - sit.y;
+    const dz = spot.z - sit.z;
+    const flat = Math.hypot(dx, dz);
+    const dist = Math.hypot(dx, dy, dz);
+    const yaw = Math.atan2(-dx, -dz);
+    const pitch = Math.atan2(dy, flat);
     const zoom = this.tv.getZoom?.() || 1;
-    return Math.max(16, Math.min(BASE_FOV, sit.fov / zoom));
+    const ZOOM_MAX = 2.2;
+    // TV'nin dikey açısal yüksekliği. Zoom, doğrudan TV'nin görüş alanını ne kadar
+    // kaplayacağını belirler: 1×'te oturma noktasının varsayılan FOV'u, 2,2×'te TV
+    // yüksekliğin %95'i (en-boy oranı 16:9 olduğu için genişlik de %95'in altında kalır).
+    const tvAngle = 2 * Math.atan(spot.screenH / 2 / Math.max(0.5, dist));
+    const baseCoverage = tvAngle / ((sit.fov * Math.PI) / 180);
+    const maxCoverage = 0.95;
+    const coverage = zoom >= 1
+      ? baseCoverage + (maxCoverage - baseCoverage) * Math.min(1, (zoom - 1) / (ZOOM_MAX - 1))
+      : baseCoverage * zoom;
+    const fov = Math.max(14, Math.min(68, ((tvAngle / Math.max(0.08, coverage)) * 180) / Math.PI));
+    if (this.sitting) {
+      this.player.yaw = yaw;
+      this.player.pitch = pitch;
+      this.camera.rotation.order = 'YXZ';
+      this.camera.rotation.y = yaw;
+      this.camera.rotation.x = pitch;
+    }
+    this.camera.fov = fov;
+    this.camera.updateProjectionMatrix();
   }
 
   /** Sol taraftaki dikey yakınlaştırma menüsünden gelen yeni seviye. */
   _onTvZoom() {
     if (!this.sitting) return;
-    const spot = this.tvSpot || this.tv.focusedSpot();
-    if (!spot) return;
-    this.camera.fov = this._sitFov(spot.sit);
-    this.camera.updateProjectionMatrix();
+    this._applySitView(this.tvSpot || this.tv.focusedSpot());
   }
 
   _setSitting(on) {
@@ -823,8 +852,7 @@ export class Game {
       this.player.flashlightOn = false;
       this.player.burning = false;
       this.player.sitAt(sit.x, sit.y, sit.z, sit.yaw, sit.pitch);
-      this.camera.fov = this._sitFov(sit);
-      this.camera.updateProjectionMatrix();
+      this._applySitView(spot);
       document.body.classList.add('tv-sit');
       this.tv.setSitting(true);
       this.hud.showSitHint(true, spot.id === 'servant' ? 'Yataktan kalk' : 'Kanepeden kalk');

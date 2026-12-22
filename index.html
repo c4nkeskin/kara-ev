@@ -77,6 +77,7 @@
         <div class="tv-top-actions">
           <span id="tv-net-badge" class="tv-net">Çevrimiçi</span>
           <div id="tv-exit-hint"><kbd>E</kbd> / <kbd>ESC</kbd> Kapat <i></i> <kbd>WASD</kbd> Yürü</div>
+          <button type="button" class="tv-chip ghost" id="tv-hide-ui" title="Tüm menüleri gizle (H)">Menüleri Gizle</button>
         </div>
       </header>
 
@@ -171,6 +172,9 @@
           <ul class="tv-results-list" id="tv-results"></ul>
         </div>
       </aside>
+
+      <!-- Tüm menüler gizlendiğinde ekranın köşesinde kalan minik geri açma düğmesi -->
+      <button type="button" id="tv-show-ui" class="hidden" title="Menüleri göster (H)">Menüleri Göster <kbd>H</kbd></button>
     </div>
 
     <!-- Duraklatma -->

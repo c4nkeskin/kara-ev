@@ -4,6 +4,9 @@
 
 ### 22 Aralık 2026 düzeltmeleri
 
+- **Pencerelerin önü açıldı:** Üç kattaki 24 pencerenin tamamı içeriden fotoğraflandı. Önünü kapatan mobilyalar düzeltildi: çalışma odasındaki batı kitaplığı, 1. kattaki çocuk odası rafı ve kütüphane doğu kitaplıkları, 2. kattaki kömürlük dolabı kaydırıldı; salon batı ve mutfak kuzey pencereleri tezgâh/kanepenin üstüne alındı; salon güney, kiler kuzey, kütüphane doğu ve depo güney pencereleri boş duvar bölümlerine taşındı. Her pencerenin camı ve çerçevesi artık tamamen görünür.
+- **Yakınlaştırma tamamen televizyona odaklı:** Oturma/yatma modunda kamera, TV ekranının merkezine kilitlenir; FOV doğrudan TV'nin açısal boyundan hesaplanır. Zoom yaparken ekran hep ortada kalır, 0,8×–2,2× aralığında üç televizyonda da kadraja tamamen sığar.
+- **TV menülerini gizleme (`H`):** Otururken/yatarken ya da ayaktayken `H` tuşu veya üst çubuktaki "Menüleri Gizle" düğmesiyle tüm TV menüleri (üst çubuk, paneller, mesaj, yakınlaştırma) gizlenir; köşedeki "Menüleri Göster" düğmesi ya da `H` ile geri gelir, `E`/`ESC` ile çıkış çalışmaya devam eder.
 - **Kapılar duvarları kesmiyor:** Açılan kapı kanatları komşu duvarın içine giriyordu. Kapılara menteşe tarafı seçeneği eklendi; çalışma odası ve çocuk odası kapıları doğu menteşesine alınıp kuzeye doğru açılıyor, çarpışma kutuları da bu yöne göre güncellendi. Yedi kapının tamamı açıkken duvar/çerçeve/eşya çakışması olmadığı doğrulandı.
 - **Portre sayısı 8'e indirildi:** 15 portreden her katta görünür, duvara sıfır ve pencere/kapı/mobilya ile çakışmayan 8 tanesi bırakıldı (zemin katta 2, 1. katta 3, 2. katta 3).
 - **1. ve 2. kat kapı eşiklerindeki görüntü bozulmaları giderildi:** Kat döşemeleri dikdörtgen parçalara bölünmek yerine merdiven boşluğu delikli tek parça olarak üretiliyor; parça sınırları kapı eşiklerinden geçip dikiş/boşluk oluşturmuyor. Duvar üstleri üst kat döşemesinin içine 1 cm gömülerek eşik ile döşeme arasındaki z-fighting kaldırıldı.

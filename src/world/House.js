@@ -770,7 +770,7 @@ export class House {
     this._model(0, 'desk', -11.0, -8.0, 1.9, 0.78, 0.95, 0); // çalışma masası
     this._model(0, 'books', -11.5, -7.55, 0.34, 0.1, 0.24, 0.35, { y: 0.78, collide: false });
     this._model(0, 'chair', -11.0, -7.05, 0.45, 0.9, 0.45, PI, { collide: false }); // sandalye
-    this._model(0, 'bookcaseClosed', -13.55, -6.5, 2.2, 2.5, 0.6, PI / 2); // kitaplık (batı)
+    this._model(0, 'bookcaseClosed', -13.55, -6.8, 2.2, 2.5, 0.6, PI / 2); // kitaplık (batı; pencereyi kapatmasın diye kuzeye kaydırıldı)
     this._model(0, 'bookcaseClosed', -13.55, -9.0, 1.6, 2.5, 0.6, PI / 2); // kitaplık (batı 2)
     this._model(0, 'bookcaseClosedWide', -9.2, -9.55, 1.6, 2.3, 0.5, 0); // raf (kuzey)
 
@@ -851,7 +851,7 @@ export class House {
       this._model(1, name, 11.0 - 4.0 / 2 + (i + 0.5) * libShelfW, 9.6, libShelfW, 2.8, 0.5, PI); // kitaplıklar (güney)
     });
     for (let i = 0; i < 3; i++) {
-      this._model(1, i === 1 ? 'bookcaseClosedWide' : 'bookcaseOpen', 13.6, 7.0 - 3.2 / 2 + (i + 0.5) * (3.2 / 3), 3.2 / 3, 2.8, 0.45, -PI / 2); // kitaplıklar (doğu)
+      this._model(1, i === 1 ? 'bookcaseClosedWide' : 'bookcaseOpen', 13.6, 4.2 + (i + 0.5) * (3.2 / 3), 3.2 / 3, 2.8, 0.45, -PI / 2); // kitaplıklar (doğu; doğu penceresinin kuzeyinde)
     }
     this._model(1, 'tableCross', 8.0, 7.0, 1.8, 0.78, 1.0, 0); // okuma masası
     this._model(1, 'books', 7.7, 6.85, 0.3, 0.09, 0.22, 0.4, { y: 0.78, collide: false });
@@ -866,7 +866,7 @@ export class House {
     this._model(1, 'bear', -8.75, -9.3, 0.36, 0.42, 0.24, -0.4, { y: 0.6, collide: false }); // oyuncak ayı
     this._model(1, 'table', -9.2, -5.4, 1.4, 0.72, 0.7, 0); // çocuk masası
     this._model(1, 'stoolBar', -9.2, -4.6, 0.4, 0.7, 0.4, 0, { collide: false }); // tabure
-    this._model(1, 'bookcaseClosed', -13.6, -5.0, 1.6, 1.8, 0.45, PI / 2); // raf
+    this._model(1, 'bookcaseClosed', -13.6, -2.0, 1.6, 1.8, 0.45, PI / 2); // raf (pencereyi kapatmas?n diye g?neye kayd?r?ld?)
 
     // --- BANYO (x -8..-3, z -10..1.2) ---
     this._model(1, 'bathtub', -3.7, -8.6, 2.2, 0.6, 1.0, PI / 2, { fallback: 'porcelain' }); // küvet
@@ -963,7 +963,7 @@ export class House {
 
     // --- KÖMÜRLÜK (x 8..14, z -10..1.2) ---
     this._model(2, 'cabinetBed', 10.2, -8.8, 1.6, 0.9, 1.2, 0.04); // kömür kasası
-    this._model(2, 'bookcaseClosedDoors', 13.3, -5.0, 1.6, 1.4, 0.8, -PI / 2); // dolap
+    this._model(2, 'bookcaseClosedDoors', 13.3, -7.5, 1.6, 1.4, 0.8, -PI / 2); // dolap (do?u penceresinin g?neyinde)
     this._model(2, 'trashcan', 9.0, -4.0, 0.7, 0.6, 0.7, 0.4, { collide: false }); // kova
   }
 
@@ -1057,18 +1057,18 @@ export class House {
     const y = 1.7;
     const specs = [
       // [kat, x, z, ry, ışık var mı, ışık kayması]
-      [0, -13.86, 7.0, Math.PI / 2, true, [0.6, 0.3, 0]],
+      [0, -13.86, 7.0, Math.PI / 2, true, [0.6, 0.3, 0], 0.25], // kanepenin s?rt? alt k?sm? kapatmas?n diye biraz yukar?da
       [0, -13.86, -5.0, Math.PI / 2, false, null],
       [0, 13.86, 7.0, -Math.PI / 2, true, [-0.6, 0.3, 0]],
       [0, 13.86, -5.0, -Math.PI / 2, false, null],
       [0, -11.0, -9.86, 0, false, null],
-      [0, 0.5, -9.86, 0, true, [0, 0.3, 0.6]],
-      [0, 11.0, -9.86, 0, false, null],
-      [0, -9.0, 9.86, Math.PI, false, null],
+      [0, 0.5, -9.86, 0, true, [0, 0.3, 0.6], 0.14], // tezg?h?n ?st?nde kals?n
+      [0, 12.5, -9.86, 0, false, null],
+      [0, -11.8, 9.86, Math.PI, false, null],
       [0, 9.0, 9.86, Math.PI, false, null],
       [1, -13.86, 7.0, Math.PI / 2, false, null],
       [1, -13.86, -5.0, Math.PI / 2, false, null],
-      [1, 13.86, 7.0, -Math.PI / 2, false, null],
+      [1, 13.86, 8.7, -Math.PI / 2, false, null],
       [1, 13.86, -5.0, -Math.PI / 2, false, null],
       [1, -11.0, -9.86, 0, false, null],
       [1, 10.5, -9.86, 0, false, null],
@@ -1079,11 +1079,11 @@ export class House {
       [2, -11.0, -9.86, 0, false, null],
       [2, 0.5, -9.86, 0, false, null],
       [2, 11.0, -9.86, 0, false, null],
-      [2, -11.6, 9.86, Math.PI, false, null],
+      [2, -8.4, 9.86, Math.PI, false, null],
       [2, 10.0, 9.86, Math.PI, false, null],
     ];
-    for (const [f, x, z, ry, lit, off] of specs) {
-      this._windowAt(f, new THREE.Vector3(x, f * FLOOR_H + y, z), ry, lit ? new THREE.Vector3(...off) : null);
+    for (const [f, x, z, ry, lit, off, dy] of specs) {
+      this._windowAt(f, new THREE.Vector3(x, f * FLOOR_H + y + (dy || 0), z), ry, lit ? new THREE.Vector3(...off) : null);
     }
   }
 
