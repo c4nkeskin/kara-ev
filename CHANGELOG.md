@@ -12,7 +12,7 @@
 
 ### Düzeltmeler
 
-- **Sessiz başlangıç oda ışığı:** Oyun başlamadan, evde serbestçe dolaşılırken yalnızca televizyon bulunan üç oda (Salon, Üst Hol, Hizmetçi Odası) hafif, sıcak bir dolgu ışığıyla seçilebilir; ortam aşırı parlamaz. İlk anahtar ya da pil alınıp oyun gerçekten başladığında, kayıttan devamda ve menüye dönüşte bu ışıklar anında kapanır ve ev normal karanlığına döner.
+- **Sessiz başlangıç oda ışığı:** Oyun başlamadan, evde serbestçe dolaşılırken yalnızca televizyon bulunan üç oda (Salon, Üst Hol, Hizmetçi Odası) biraz daha aydınlık, sıcak bir ışıkla seçilebilir; ortam aşırı parlamaz ve komşu odalara ışık taşmaz. Işık görünür bir kaynaktan gelir: Salon ve Hizmetçi Odası'na evin diğer odalarındaki gibi tavandan sarkan ampullü lambalar eklendi, Üst Hol'deki mevcut tavan ampulü sessiz başlangıçta parlatılır. İlk anahtar ya da pil alınıp oyun gerçekten başladığında, kayıttan devamda ve menüye dönüşte bu ışıklar anında kapanır ve ev normal karanlığına döner.
 - Electron ana süreçte tek örnek kilidi ikinci açılışta mevcut oyun penceresini öne getirir; açılış/güncelleme ekranı oyun penceresi hazır olunca kapanır. Güncelleme denetimi 10 saniye zaman aşımıyla oyunu asla kilitlemez.
 - Hakkında ekranı güncel içerikle (27 oda, sessiz başlangıç, CC0 mobilya/ses varlıkları, otomatik güncelleme) yenilendi.
 

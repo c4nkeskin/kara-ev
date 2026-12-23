@@ -1227,7 +1227,7 @@ export class House {
     this._bulb(0, 0.4, -4.8, 0xffc788, 0.95); // mutfak
     this._bulb(0, 9.2, 6.8, 0xffc788, 1.0); // yemek odası
     // 1. kat
-    this._bulb(1, 0, 6.9, 0xffc788, 1.45); // üst hol
+    this._landingBulb = this._bulb(1, 0, 6.9, 0xffc788, 1.45); // üst hol
     this._bulb(1, 0, 2.6, 0xffc788, 1.05); // koridor
     this._bulb(1, 9.0, 6.9, 0xffc788, 0.95); // kütüphane
     this._bulb(1, -9.4, 6.9, 0xffc788, 0.95); // ebeveyn odası
@@ -1242,16 +1242,53 @@ export class House {
   }
 
   _buildDormantLights() {
-    // [kat, oda merkezi x, z] — Salon, Üst Hol, Hizmetçi Odası
+    // Salon, Üst Hol, Hizmetçi Odası. Işık, evin diğer odalarındaki gibi tavandan
+    // sarkan görünür bir ampulden gelir. Üst Hol'de zaten asılı ampul olduğu için
+    // orada yenisi eklenmez; aynı ampul sessiz başlangıçta parlatılır.
     const rooms = [
-      [0, -9.0, 7.0],
-      [1, 0.0, 7.0],
-      [2, 9.0, 7.0],
+      { f: 0, x: -9.0, z: 7.0, dist: 5.0, base: 19 },
+      { f: 1, x: 0.0, z: 6.9, reuse: this._landingBulb, dist: 4.0, base: 21 },
+      { f: 2, x: 9.0, z: 7.0, dist: 5.0, base: 19 },
     ];
-    for (const [f, x, z] of rooms) {
-      const light = new THREE.PointLight(0xffce96, 0, 5.2, 1.9);
-      light.position.set(x, f * FLOOR_H + 2.35, z);
-      light.userData.base = 12;
+    const yOff = 2.35;
+    const color = 0xffc788;
+    for (const { f, x, z, reuse, dist, base } of rooms) {
+      const fy = f * FLOOR_H;
+      const y = reuse ? reuse.position.y : fy + yOff;
+      const light = new THREE.PointLight(color, 0, dist, 1.9);
+      light.position.set(x, y, z);
+      light.userData.base = base;
+
+      if (reuse) {
+        light.userData.mesh = reuse.userData.mesh;
+        light.userData.meshOff = 1.4;
+        light.userData.meshOn = 2.0;
+      } else {
+        const cord = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.012, 0.012, WALL_H - yOff + 0.1),
+          new THREE.MeshStandardMaterial({ color: 0x111111 })
+        );
+        cord.position.set(x, fy + (WALL_H + yOff) / 2, z);
+        this.scene.add(cord);
+
+        const socket = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.03, 0.04, 0.09, 8),
+          new THREE.MeshStandardMaterial({ color: 0x18130d, roughness: 0.5, metalness: 0.4 })
+        );
+        socket.position.set(x, y + 0.095, z);
+        this.scene.add(socket);
+
+        const bulbMesh = new THREE.Mesh(
+          new THREE.SphereGeometry(0.056, 12, 12),
+          new THREE.MeshStandardMaterial({ color: 0x332211, emissive: color, emissiveIntensity: 0 })
+        );
+        bulbMesh.position.set(x, y, z);
+        this.scene.add(bulbMesh);
+        light.userData.mesh = bulbMesh;
+        light.userData.meshOff = 0;
+        light.userData.meshOn = 1.8;
+      }
+
       this.scene.add(light);
       this.dormantLights.push(light);
     }
@@ -1262,7 +1299,12 @@ export class House {
     on = !!on;
     if (this.dormantOn === on) return;
     this.dormantOn = on;
-    for (const l of this.dormantLights) l.intensity = on ? l.userData.base : 0;
+    for (const l of this.dormantLights) {
+      l.intensity = on ? l.userData.base : 0;
+      if (l.userData.mesh) {
+        l.userData.mesh.material.emissiveIntensity = on ? l.userData.meshOn : l.userData.meshOff;
+      }
+    }
   }
 
   _bulb(f, x, z, color, intensity) {
@@ -1287,6 +1329,7 @@ export class House {
     this.scene.add(bulbMesh);
     light.userData.mesh = bulbMesh;
     this.bulbs.push(light);
+    return light;
   }
 
   /* ---------------- items ---------------- */
