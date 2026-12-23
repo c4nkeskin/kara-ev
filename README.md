@@ -24,6 +24,19 @@ Birinci şahıs 3B korku oyunu: üç katlı, dokuzar odalı eski bir evde beş p
 
 ---
 
+## Videolar
+
+| Resmî fragman (59 sn) | Kurulum rehberi (35 sn) |
+| --- | --- |
+| [![Kara Ev — Resmî Fragman](docs/videos/fragman-poster.jpg)](https://github.com/c4nkeskin/kara-ev/releases/download/v1.0.1/kara-ev-fragman.mp4) | [![Kara Ev — Kurulum Rehberi](docs/videos/kurulum-poster.jpg)](https://github.com/c4nkeskin/kara-ev/releases/download/v1.0.1/kara-ev-kurulum.mp4) |
+
+- **Resmî fragman (59 sn):** Oyunun kendi motorundan alınan gerçek oynanış görüntüleriyle kurgulanmıştır; 1920×1080, 30 fps, H.264/AAC. [İndir / oynat](https://github.com/c4nkeskin/kara-ev/releases/download/v1.0.1/kara-ev-fragman.mp4)
+- **Kurulum rehberi (35 sn):** Gerçek `KaraEv-Setup-1.0.1.exe` kurulumunun (lisans anahtarı → etkinleştirme → kurulum → ilk açılış) ekran kaydıdır; videoda lisans anahtarı maskelenmiştir. [İndir / oynat](https://github.com/c4nkeskin/kara-ev/releases/download/v1.0.1/kara-ev-kurulum.mp4)
+
+Videolar depo boyutunu şişirmemek için sürüm eki olarak yayınlanır; posterler `docs/videos/` altında tutulur.
+
+---
+
 ## Özellikler
 
 - **3 kat, 27 oda (her katta 9):**
