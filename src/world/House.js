@@ -289,6 +289,8 @@ export class House {
     this.occluders = [];
     this.props = {};
     this.tvs = [];
+    this.dormantLights = [];
+    this.dormantOn = false;
     this.flickerTime = 0;
     this.lightningTime = 0;
     this.blackout = false;
@@ -1233,6 +1235,34 @@ export class House {
     this._bulb(2, 0, 7.0, 0xffc788, 1.35); // tavan arası holü
     this._bulb(2, -2.6, 2.6, 0xffc788, 1.0); // koridor
     this._bulb(2, 0.5, -5.0, 0xffb070, 0.85); // tavan arası
+
+    // Sessiz başlangıçta (oyun başlamadan) yalnızca televizyon bulunan odaları
+    // hafifçe seçilebilir kılan dolgu ışıkları. İlk eşya alınınca kapanır.
+    this._buildDormantLights();
+  }
+
+  _buildDormantLights() {
+    // [kat, oda merkezi x, z] — Salon, Üst Hol, Hizmetçi Odası
+    const rooms = [
+      [0, -9.0, 7.0],
+      [1, 0.0, 7.0],
+      [2, 9.0, 7.0],
+    ];
+    for (const [f, x, z] of rooms) {
+      const light = new THREE.PointLight(0xffce96, 0, 5.2, 1.9);
+      light.position.set(x, f * FLOOR_H + 2.35, z);
+      light.userData.base = 12;
+      this.scene.add(light);
+      this.dormantLights.push(light);
+    }
+  }
+
+  /** Sessiz başlangıç oda dolgu ışıklarını açar/kapatır (oyun başlayınca kapanır). */
+  setDormantLighting(on) {
+    on = !!on;
+    if (this.dormantOn === on) return;
+    this.dormantOn = on;
+    for (const l of this.dormantLights) l.intensity = on ? l.userData.base : 0;
   }
 
   _bulb(f, x, z, color, intensity) {

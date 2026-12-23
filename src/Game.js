@@ -415,6 +415,7 @@ export class Game {
   /** Sessiz başlangıçta HUD ve duraklatma ekranı metinlerini duruma uydurur. */
   _syncDormantUi() {
     document.body.classList.toggle('dormant', this.dormant);
+    this.house.setDormantLighting(this.state === 'playing' && this.dormant);
     const save = $('pause-save');
     if (save) save.textContent = this.dormant ? 'Menüye Dön' : 'Kaydet ve Ana Menü';
     const sub = document.querySelector('#pause-screen .pause-sub');
@@ -571,6 +572,7 @@ export class Game {
     this.dormant = false;
     this.player.batteryDrain = true;
     document.body.classList.remove('dormant');
+    this.house.setDormantLighting(false);
     this.player.enabled = false;
     this.player.lookEnabled = false;
     this.player.clearKeys();
