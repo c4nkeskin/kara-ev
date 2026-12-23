@@ -1,5 +1,13 @@
 # Değişiklik Günlüğü
 
+## 1.0.2 — Kara Ev (23 Aralık 2026)
+
+Sessiz başlangıçta TV odaları artık görünür lambalarla aydınlanır.
+
+### Düzeltmeler
+
+- **Sessiz başlangıç oda ışığı:** Oyun başlamadan, evde serbestçe dolaşılırken yalnızca televizyon bulunan üç oda (Salon, Üst Hol, Hizmetçi Odası) sıcak bir ışıkla seçilebilir; ortam aşırı parlamaz ve komşu odalara ışık taşmaz. Işık görünür bir kaynaktan gelir: Salon ve Hizmetçi Odası'na evin diğer odalarındaki gibi tavandan sarkan kablolu, duylu ve ampullü lambalar eklendi; Üst Hol'deki mevcut tavan ampulü sessiz başlangıçta parlatılır. Ampuller sessiz başlangıçta daha belirgin bir aydınlık verir. İlk anahtar ya da pil alınıp oyun gerçekten başladığında, kayıttan devamda ve menüye dönüşte bu ışıklar anında kapanır ve ev normal karanlığına döner.
+
 ## 1.0.1 — Kara Ev (22 Aralık 2026)
 
 İlk herkese açık GitHub sürümü. 1.0.0 sonrasındaki tüm geliştirmeleri, lisans kapısını ve otomatik güncellemeyi içerir.
@@ -12,7 +20,6 @@
 
 ### Düzeltmeler
 
-- **Sessiz başlangıç oda ışığı:** Oyun başlamadan, evde serbestçe dolaşılırken yalnızca televizyon bulunan üç oda (Salon, Üst Hol, Hizmetçi Odası) biraz daha aydınlık, sıcak bir ışıkla seçilebilir; ortam aşırı parlamaz ve komşu odalara ışık taşmaz. Işık görünür bir kaynaktan gelir: Salon ve Hizmetçi Odası'na evin diğer odalarındaki gibi tavandan sarkan ampullü lambalar eklendi, Üst Hol'deki mevcut tavan ampulü sessiz başlangıçta parlatılır. İlk anahtar ya da pil alınıp oyun gerçekten başladığında, kayıttan devamda ve menüye dönüşte bu ışıklar anında kapanır ve ev normal karanlığına döner.
 - Electron ana süreçte tek örnek kilidi ikinci açılışta mevcut oyun penceresini öne getirir; açılış/güncelleme ekranı oyun penceresi hazır olunca kapanır. Güncelleme denetimi 10 saniye zaman aşımıyla oyunu asla kilitlemez.
 - Hakkında ekranı güncel içerikle (27 oda, sessiz başlangıç, CC0 mobilya/ses varlıkları, otomatik güncelleme) yenilendi.
 
