@@ -1,5 +1,35 @@
 # Değişiklik Günlüğü
 
+## 1.1.0 — Kara Ev (24 Aralık 2026)
+
+İnceleme modu düzeltmesinden sonraki ilk büyük içerik güncellemesi: eve kişilik sahibi bir hayalet, rastgele ev olayları, İngilizce dil desteği, erişilebilirlik ayarları, atmosfer iyileştirmeleri ve iki yerleşim düzeltmesi.
+
+### Yeni
+
+- **Hayalet kişilikleri:** Her yeni oyunda hayalete dört kişilikten biri atanır ve uyanıştan kısa süre sonra adı bildirilir: **Gözcü** (sabırlı, yavaş ama uzun süre izler), **Şaklacı** (aynı kattayken kısa aralıklarla çevrene ışınlanır, çabuk dağılır), **Öfkeli** (hızlı, güçlü, ışığa daha dayanıklı; kısa sürede ve sık sık takip başlatır), **Aç** (uzun takipler, hızlı yorulur ama inatçıdır). Kişilik; takip sıklığı, takip süresi, hız, ışıkla dağılma süresi, yeniden belirme gecikmesi ve görünümü (boy, saydamlık, göz rengi, titreme) etkiler. Kayıt dosyasına yazılır ve "Devam Et" ile aynı kişilik geri yüklenir.
+- **Rastgele ev olayları:** Ev uyandıktan sonra hayaletin kişiliğine göre ağırlıklandırılmış, soğuma süreli küçük olaylar tetiklenir: uzakta bir kapı gıcırtısı/çarpma, ışıkların kısa süreli titremesi, evin içinden gelen sesler ve eşyaların hafifçe sallanması. Bu olaylar yalnızca oyun oynanırken, kovalama yokken, not veya televizyon açık değilken ve oyuncu oturmuyorken çalışır; ön kapıya asla dokunulmaz.
+- **İngilizce dil desteği:** Ayarlar > Oyun bölümündeki dil seçimiyle (Türkçe / English) menüler, HUD, duraklatma, ölüm/final ekranları, ayarlar, televizyon arayüzü, 11 not, ipuçları ve hayalet kişilik adları anında İngilizceye çevrilir; seçim kalıcıdır. Varsayılan dil Türkçe kalır; "Bu oyun Turan G. için Barış K. tarafından yapılmıştır." atfı ve Bridge Horror House MIT atfı her iki dilde korunur.
+- **Erişilebilirlik ayarları:** Ayarlar > Erişilebilirlik bölümünde **Hareketi Azalt** (sarsıntıları ve titremeleri kapatır), **Düşük Flaş** (parlama ve ani korku parlaklıklarını yumuşatır) ve **Büyük Yazı** (menü, HUD ve televizyon yan metinlerini büyütür). Ayarlar kalıcıdır; klavye odağı artık tüm menü ve düğmelerde belirgin bir çerçeveyle görünür.
+
+### Düzeltmeler ve iyileştirmeler
+
+- **Salon kanepesi ve sehpa aralığı:** Kanepe biraz geriye çekildi, sehpa daraltıldı; kanepenin arkasına/yanına geçiş ve kanepeden kalkış artık rahatça yürünebiliyor. Kanepede oturma noktası ve televizyon görüşü yeni konuma göre güncellendi.
+- **Küvetler duvardan taşmıyor:** Zemin kattaki ve 1. kattaki küvetlerin bir kısmı duvarın içine giriyordu; ikisi de duvar yüzeyinin içinde kalacak şekilde düzeltildi.
+- **Atmosfer:** Toz zerreleri artık daha belirgin süzülüyor ve ışıkta nefes alır gibi soluklanıyor; pencerelere vuran dış ışık hafifçe dalgalanıyor; ev uyandıktan sonra ara sıra uzaktan gelen çok kısık gıcırtı/çarpma/fısıltı sesleri eklendi.
+- **Düşük riskli, oynanışı değiştirmeyen değişiklikler:** Önceki sürümdeki tüm TV davranışları, yerleşim düzeltmeleri, sessiz başlangıç, lisans kapısı, otomatik güncelleme, kayıtlar ve 5 anahtar / 8 pil / 11 not yapısı aynen korunur. İnceleme modu (`F9`) kaldırılmış olarak kalır.
+
+### Otomatik güncelleme
+
+1.0.4 kullananlar oyunu açtığında 1.1.0 otomatik olarak indirilip kurulur; güncellemede lisans sayfası atlanır ve kayıtlı anahtar ile kayıtlar korunur.
+
+### Kurulum
+
+1. Aşağıdan `KaraEv-Setup-1.1.0.exe` dosyasını indir.
+2. Kurulumun ilk sayfasında lisans anahtarını gir; internet üzerinden doğrulanır ve bu bilgisayara kilitlenir.
+3. Kurulum tamamlanınca oyun açılır.
+
+**Sessiz kurulum:** `KaraEv-Setup-1.1.0.exe /S /KEY=KARA-XXXX-XXXX-XXXX`
+
 ## 1.0.4 — Kara Ev (24 Aralık 2026)
 
 İlk 1.0.3 güncellemesinde açık kalan inceleme modu düzeltmesi.

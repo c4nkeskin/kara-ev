@@ -49,10 +49,13 @@ Videolar depo boyutunu şişirmemek için sürüm eki olarak yayınlanır; poste
 - **Sessiz başlangıç:** "Yeni Oyun"da oyun henüz başlamaz. İlk anahtarı ya da pili alana kadar ev sessizdir: bütün odaları ve merdivenleri serbestçe gezebilir, notları okuyabilir, televizyonu açıp kanepede izleyebilirsin. Bu sırada sayaç durur, pil azalmaz, hayalet ve gerilim olayları kapalıdır, kayıt yazılmaz ("Kaydet ve Ana Menü" bu aşamada "Menüye Dön" olur). İlk anahtar ya da pili aldığın an "Ev uyandı. Artık başladı." bildirimi gelir; sayaç, pil, kayıt ve asıl korku o andan itibaren devreye girer.
 - **Beş anahtar, beş kilit:** anahtarlar zemin kattaki mutfak ve çalışma odasında, 1. kattaki ana yatak odası ve kütüphanede, 2. kattaki sandık odasında saklıdır. İkinci anahtardan sonra evin sakinleri seni izlemeye başlar. Beşinci anahtar elektriği keser ve son kovalamacayı başlatır; ön kapı ancak beş anahtarla açılır.
 - **Hayalet:** karanlıkta belirir, seni takip eder, merdivenlerden geçer, duvarların içinden süzülür. Fenerinle (ışıkla) üzerine tutarsan dağılır — ama bu pilden yer. Yakalanırsan ölürsün; kaydından devam edebilirsin.
+- **Dört hayalet kişiliği:** Her yeni oyunda hayalete bir kişilik atanır ve uyanıştan kısa süre sonra adı bildirilir: **Gözcü** (sabırlı, yavaş ama uzun izler), **Şaklacı** (aynı kattayken kısa aralıklarla çevrene ışınlanır, çabuk dağılır), **Öfkeli** (hızlı, güçlü, ışığa dayanıklı; sık takip başlatır) ve **Aç** (uzun takipler, hızlı yorulur ama inatçıdır). Kişilik takip sıklığını, süresini, hızı, ışıkla dağılma süresini, yeniden belirme gecikmesini ve görünümü değiştirir; kayda yazılır ve "Devam Et" ile geri yüklenir.
+- **Rastgele ev olayları:** Ev uyandıktan sonra kişiliğe göre ağırlıklandırılmış, soğuma süreli küçük olaylar tetiklenir: kısa ışık titremeleri, uzaktan kapı gıcırtısı/çarpma, içeriden gelen sesler ve eşyaların hafifçe sallanması. Bu olaylar kovalama, not, televizyon ya da oturma sırasında ve sessiz başlangıçta çalışmaz; ön kapıya dokunulmaz.
 - **Her katta bir YouTube televizyonu (toplam 3):** gerçek YouTube IFrame oynatıcısı; zemin katta salon kanepesinin karşısında (Poly Haven Television_01 CRT modeli), 1. katta üst holde kanepenin karşısında (Poly Haven Television_02 CRT modeli), 2. katta hizmetçi odasında yatağın karşısında (düz panel) duran televizyonların ekranında çalışır. Üç televizyon aynı yayını paylaşır; her birinin kendi açma/kapama düğmesi, ışığı ve çarpışması vardır. Aç/kapa, oynat/duraklat, ileri-geri sarma, ses, sessiz, oynatma listesi, 49 videoluk yerleşik katalog (tür filtresi ve arama), YouTube bağlantısı veya 11 haneli video kimliği yapıştırma (oEmbed ile başlık çözümü). Arayüz menzilden (2,6–3,3 m) uzaklaşınca kendiliğinden kapanır; oynatma devam eder, ses mesafeye göre azalır. İnternet yoksa ekranda ve panelde açık bir uyarı çıkar. YouTube ekranı televizyonun gövdesindeki ekran düzlemiyle birebir aynı yerde ve boyuttadır (düz panelde 16:9, CRT modellerde cam açıklığıyla aynı oran); görüntüyü çerçeveye sığdırmak için kamera FOV'u ya da görüntü kaydırması gibi bir hile kullanılmaz. Video, hangi açıdan ve hangi pencere boyutunda bakılırsa bakılsın ekran alanını kenardan kenara kaplar; çerçevenin içinde boşluk ya da kayma olmaz. CRT modellerde 16:9 görüntü cam açıklığının oranına gerilerek ekranı kenardan kenara kaplar; görüntünün tamamı görünür, hiçbir kenarı kırpılmaz, siyah bant ya da boşluk kalmaz ve cam açıklığının tamamı görüntüyle dolar.
 - **Rahat izleme modu:** kanepede ya da yatakta oturarak izleme yalnızca o eşyanın kendisine bakıp `E` ile etkileşerek açılır (salon kanepesi, üst hol kanepesi, hizmetçi odası yatağı); arayüzde oturma düğmesi ya da klavye kısayolu yoktur. Düşük HUD, ekranı kaplayan arayüz, hayalet yaklaşınca otomatik kalkış. Otururken de video bağlantısı yapıştırma alanı ve OYNAT / SIRAYA EKLE düğmeleri alt panelde açık kalır. Sol taraftaki dikey yakınlaştırma menüsüyle (`+`, dikey kaydırıcı, `−`, değere tıklayınca sıfırla) ekran 0,8×–2,2× arasında yakınlaştırılabilir; seviye hatırlanır. Yakınlaştırma tamamen televizyona odaklıdır: kamera her seviyede ekranın merkezine kilitlenir ve görüş açısı TV'nin açısal boyuna göre hesaplanır, böylece ekran büyürken ortada kalır ve en yüksek seviyede bile kadraja tamamen sığar. `H` tuşu ya da üst çubuktaki "Menüleri Gizle" düğmesiyle tüm TV menüleri kapatılabilir; ekranın köşesindeki "Menüleri Göster" düğmesi veya `H` ile geri gelir, `E`/`ESC` yine çıkış yapar. Arayüz panelleri ölçülen yüksekliklere göre yerleştiği için farklı pencere boyutlarında birbirinin üstüne binmez.
-- **Türkçe arayüz:** menü, HUD, duraklatma, ayarlar, hakkında, 11 okunabilir not, ipuçları, ölüm ve final ekranları.
-- **Ayarlar:** ana ses, televizyon sesi, fare hassasiyeti, grafik kalitesi (otomatik / düşük / orta / yüksek), uyarlanabilir çözünürlük, film greni, Y eksenini ters çevirme. Değişiklikler anında uygulanır ve bilgisayarda saklanır.
+- **Türkçe ve İngilizce arayüz:** menü, HUD, duraklatma, ayarlar, hakkında, televizyon arayüzü, 11 okunabilir not, ipuçları, hayalet kişilik adları, ölüm ve final ekranları. Varsayılan dil Türkçedir; Ayarlar > Oyun bölümünden İngilizceye geçilebilir ve seçim kalıcıdır.
+- **Ayarlar:** ana ses, televizyon sesi, fare hassasiyeti, grafik kalitesi (otomatik / düşük / orta / yüksek), uyarlanabilir çözünürlük, film greni, Y eksenini ters çevirme, dil (Türkçe / English). Değişiklikler anında uygulanır ve bilgisayarda saklanır.
+- **Erişilebilirlik:** **Hareketi Azalt** (sarsıntı ve titremeleri kapatır), **Düşük Flaş** (parlama ve ani korku parlaklıklarını yumuşatır), **Büyük Yazı** (menü, HUD ve televizyon yan metinlerini büyütür) ve belirgin klavye odak çerçeveleri. Bu ayarlar da kalıcıdır.
 - **Kayıt ve devam:** otomatik kayıt + duraklatma ekranından kaydetme, kayıttan devam, en iyi süre. Veriler `localStorage` içinde tutulur (`karaev.save.v1`, `karaev.best.v1`, `karaev.settings.v1`).
 - **Masaüstü uygulaması:** Electron 45 ile Windows için kurulum (NSIS). Kurulumun ilk sayfasında lisans anahtarı istenir; yalnızca geçerli anahtar girildiğinde devam edilebilir ve her anahtar ilk kurulduğu bilgisayara kilitlenir (ayrıntı: "Kurulum" bölümü). Oyun sabit `http://127.0.0.1:17917` adresinden sunulur; böylece ayarlar ve kayıtlar uygulama kapatılıp açıldığında korunur.
 - **Otomatik güncelleme:** oyun her açılışta, oyun penceresi gösterilmeden önce yeni sürümü denetler. Güncelleme varsa açılış ekranında indirilir, sessizce kurulur ve oyun yeniden başlatılır; yoksa ya da sunucuya ulaşılamıyorsa oyun normal açılır. Oyun açıldıktan sonra arka planda güncelleme denetlenmez; aktif oynanış sırasında hiçbir kesinti yaşanmaz (ayrıntı: "Otomatik güncelleme" bölümü).
@@ -73,7 +76,7 @@ Videolar depo boyutunu şişirmemek için sürüm eki olarak yayınlanır; poste
 **Sessiz kurulum:** yalnızca `/KEY=KARA-XXXX-XXXX-XXXX` parametresiyle çalışır:
 
 ```powershell
-KaraEv-Setup-1.0.1.exe /S /KEY=KARA-XXXX-XXXX-XXXX
+KaraEv-Setup-1.1.0.exe /S /KEY=KARA-XXXX-XXXX-XXXX
 ```
 
 Parametresiz, hatalı ya da başka bilgisayara bağlı anahtarda kurulum `2` çıkış koduyla sonlanır ve hiçbir dosya kurulmaz. Bu bilgisayarda daha önce etkinleştirilmiş kayıtlı bir anahtar varsa `/S` tek başına yeniden kurulum ve otomatik güncelleme için yeterlidir.
@@ -142,18 +145,19 @@ Masaüstü sarmalayıcı `electron/main.cjs` (ana süreç, sabit portlu yerel su
 ### Proje yapısı
 
 ```text
-index.html              Türkçe DOM iskeleti (menüler, HUD, TV arayüzü)
+index.html              DOM iskeleti (menüler, HUD, TV arayüzü; çift dilli bağlar)
 src/main.js             giriş noktası
 src/Game.js             oyun denetleyicisi, ayarlar, girişler, kayıt, final
 src/world/House.js      üç katlı ev, odalar, mobilya yerleşimi, kapılar, eşyalar, çarpışma
 src/world/FurnitureModels.js  GLB mobilya yükleyici, ölçek/merkezleme, antika palet
 src/player/Player.js    birinci şahıs hareket, yürünebilir merdivenler, fener
-src/systems/Ghost.js    hayalet yapay zekâsı (takip, kovalama, kat geçişi)
-src/systems/ScareDirector.js  gerilim, ani korkular, takip zamanlaması
+src/systems/Ghost.js    hayalet yapay zekâsı (takip, kovalama, kat geçişi, kişilik davranışı)
+src/systems/ScareDirector.js  gerilim, ani korkular, kişiliğe göre takip ve rastgele ev olayları
 src/systems/TVSystem.js televizyon: YouTube IFrame, katalog, ses, çevrimdışı
 src/systems/AudioEngine.js gerçek kayıtlı sesler, Web Audio konumsal ses
 src/ui/HUD.js           HUD, not okuyucu, bildirimler, ekranlar
-src/data/content.js     Türkçe metinler, notlar, sabitler
+src/data/content.js     Türkçe/İngilizce metinler, notlar, sabitler
+src/data/ghostProfiles.js  dört hayalet kişiliği ve ağırlıkları
 src/data/tvCatalog.js   doğrulanmış 49 videoluk katalog
 src/core/Settings.js    kalıcı ayarlar ve kalite profilleri
 src/core/SaveSystem.js  kayıt ve en iyi süre
@@ -190,6 +194,9 @@ Bu sürüm yayınlanmadan önce aşağıdaki otomatik sınamalar çalıştırıl
 - **Mobilya modeli sınaması:** 43 GLB modelinin tamamı yüklenir; 27 oda ve 40 eşya erişilebilir kalır, sıfır konsol hatası.
 - **Lisans kapısı sınaması (gerçek kurulum paketi):** GUI'de boş/geçersiz/başka bilgisayara bağlı anahtar sayfada kalır; geçerli anahtar ilerler. Sessiz kurulumda anahtarsız ve hatalı anahtar `2` çıkış koduyla hiçbir şey kurmaz; geçerli anahtar kurar; aynı anahtar aynı bilgisayarda tekrar kurulumda çalışır; kayıtlı anahtarla `/S` yeniden kurulum çalışır.
 - **Otomatik güncelleme sınaması (gerçek kurulumlu uygulama + yerel sürüm sunucusu):** güncel sürümde açılış ekranı gösterilip oyun açılır; çevrimdışıyken denetim hatası oyunu engellemez; yeni sürüm yayınlandığında açılış ekranında indirilir, sessizce kurulur, `KaraEv-Setup-<yeni sürüm>.exe` lisans sayfası atlanarak kurulur ve yeni sürüm açılır; oyun açıldıktan sonra yayınlanan sürüm oynanışı kesmez, mevcut sürüm çalışmaya devam eder.
+- **Hayalet kişiliği ve olay sınaması:** dört kişiliğin hız/dayanıklılık/görünüm değerleri, Şaklacı ışınlanması, kişiliğe göre ağırlıklı olay dağılımı, olayların sessiz başlangıç/kovalama/not/televizyon sırasında kapalı kalması, ön kapıya dokunulmaması, kişiliğin kayıtla geri yüklenmesi ve final kovalamacasında kişilik değerlerinin kullanılması.
+- **Dil ve erişilebilirlik sınaması:** varsayılan Türkçe arayüz; İngilizceye geçişte statik metinler, ayarlar, TV arayüzü, notlar, HUD ve hayalet adlarının anında değişmesi; oyun içinde tekrar Türkçeye dönüş; Hareketi Azalt / Düşük Flaş / Büyük Yazı / film greni anahtarlarının gövde sınıflarına ve HUD davranışına anında yansıması.
+- **Yerleşim düzeltme sınaması:** salon kanepesi–sehpa aralığının 1,10 m olması ve kanepeden kalkışın yürünebilir olması; zemin kat ve 1. kat küvetlerinin duvar yüzeyinin içinde kalması; tüm eşya, kapı ve merdiven geçiş sınamalarının korunması.
 - **Masaüstü sınaması (gerçek Electron paketi):** `http://127.0.0.1:17917` kaynağı, `window.desktop` API'si, izolasyon ayarları, not okuma, ayar değiştirme, YouTube oynatma, kanepede izleme, ESC ile çıkış, F11 tam ekran, kaydetme ve yeniden başlatma sonrası ayar/kayıt kalıcılığı; oturumlarda sıfır konsol hatası.
 
 ---

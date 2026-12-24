@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { CSS3DObject, CSS3DRenderer } from 'three/addons/renderers/CSS3DRenderer.js';
 import { DEFAULT_PLAYLIST, TV_CATALOG, TV_CATALOG_GENRES } from '../data/tvCatalog.js';
 import { TV_SPOTS } from '../world/House.js';
-import { TEXT } from '../data/content.js';
+import { TEXT, tf } from '../data/content.js';
 
 /* ------------------------------------------------------------------ */
 /*  YouTube IFrame API sabitleri                                       */
@@ -166,7 +166,7 @@ export class TVSystem {
     const cover = document.createElement('div');
     cover.id = 'yt-cover';
     cover.innerHTML =
-      '<div class="yt-cover-bg"><div class="yt-fallback-inner"><span class="yt-fallback-badge">KARA EV · TELEVİZYON</span><span id="yt-fallback-text">SİNYAL BEKLENİYOR</span></div></div>';
+      `<div class="yt-cover-bg"><div class="yt-fallback-inner"><span class="yt-fallback-badge">${tf('ui.tv.badge')}</span><span id="yt-fallback-text">${tf('tv.fallback.signal')}</span></div></div>`;
     this.coverEl = cover;
     this.fallbackText = cover.querySelector('#yt-fallback-text');
     this.coverObj = new CSS3DObject(cover);
@@ -540,7 +540,7 @@ export class TVSystem {
     const badge = this.el['tv-net-badge'];
     if (!badge) return;
     const off = !this.online || this.apiFailed;
-    badge.textContent = off ? 'Çevrimdışı' : 'Çevrimiçi';
+    badge.textContent = off ? tf('ui.tv.net.offline') : tf('ui.tv.net.online');
     badge.classList.toggle('offline', off);
   }
 
@@ -583,8 +583,8 @@ export class TVSystem {
     if (hint) {
       const onBed = this.focusedSpot()?.id === 'servant';
       hint.innerHTML = sitting
-        ? `<kbd>E</kbd>/<kbd>ESC</kbd> ${onBed ? 'Yataktan Kalk' : 'Kanepeden Kalk'} <i></i> <kbd>BOŞLUK</kbd> Oynat/Duraklat <i></i> <kbd>H</kbd> Menüleri Gizle`
-        : `<kbd>E</kbd>/<kbd>ESC</kbd> Kapat <i></i> <kbd>WASD</kbd> Yürü`;
+        ? tf(onBed ? 'ui.tv.exitHintBed' : 'ui.tv.exitHintSofa')
+        : tf('ui.tv.exitHint');
     }
     window.requestAnimationFrame(() => this._syncLayout());
   }
@@ -874,7 +874,7 @@ export class TVSystem {
       this.layerShown = false;
       this.visibleSpot = null;
       this.visId = null;
-      this.setFallback(true, 'SİNYAL BEKLENİYOR');
+      this.setFallback(true, tf('tv.fallback.signal'), 'tv.fallback.signal');
       // Arayüz kapalıyken göstergeyi hemen sıfırla (tick kapalıyken çalışmaz)
       this.paintProgress(0, 0);
       if (this.el['tv-cur']) this.el['tv-cur'].textContent = '0:00';
@@ -903,7 +903,7 @@ export class TVSystem {
       return;
     }
     if (!this.ready()) {
-      this.setFallback(true, 'YOUTUBE BAĞLANIYOR…');
+      this.setFallback(true, tf('tv.fallback.connecting'), 'tv.fallback.connecting');
       this.ensurePlayer().catch((err) => {
         console.warn('[TV] YouTube oynatıcısı hazırlanamadı:', err);
         this.apiFailed = true;
@@ -918,12 +918,12 @@ export class TVSystem {
   }
 
   _showOffline() {
-    this.setFallback(true, 'İNTERNET YOK · SİNYAL BEKLENİYOR');
+    this.setFallback(true, tf('tv.fallback.noNet'), 'tv.fallback.noNet');
     this.showMessage(
-      '<strong>YouTube’a bağlanılamadı</strong>Televizyon açık ama internet bağlantısı ya da YouTube erişimi yok. Bağlantını kontrol edip tekrar dene.',
+      `<strong>${tf('tv.offline.title')}</strong>${tf('tv.offline.body')}`,
       [
         {
-          label: 'Tekrar Dene',
+          label: tf('tv.retry'),
           kind: 'primary',
           onClick: () => {
             this.apiFailed = false;
@@ -1106,7 +1106,7 @@ export class TVSystem {
       this.setFallback(false);
       if (this.uiVisible) this.showPlayPrompt();
     } else if (state === YT_ENDED) {
-      this.setFallback(true, 'VİDEO BİTTİ');
+      this.setFallback(true, tf('tv.fallback.ended'), 'tv.fallback.ended');
       window.clearTimeout(this.endTimer);
       this.endTimer = window.setTimeout(() => {
         if (this.powerOn && this.playerState === YT_ENDED) this.next(true);
@@ -1124,19 +1124,19 @@ export class TVSystem {
     console.warn('[TV] YouTube oynatıcı hatası:', code);
     if (!this.powerOn) return;
     this.playerState = YT_UNSTARTED;
-    let title = 'Video oynatılamadı';
-    let detail = 'Bilinmeyen bir oynatma hatası oluştu.';
-    if (code === 2) detail = 'Bağlantı geçersiz görünüyor. Video kimliğini kontrol et.';
-    else if (code === 5) detail = 'Video HTML5 oynatıcıda oynatılamıyor.';
-    else if (code === 100) detail = 'Video kaldırılmış ya da gizli.';
+    let title = tf('tv.err.title');
+    let detail = tf('tv.err.unknown');
+    if (code === 2) detail = tf('tv.err.invalid');
+    else if (code === 5) detail = tf('tv.err.html5');
+    else if (code === 100) detail = tf('tv.err.removed');
     else if (code === 101 || code === 150) {
-      title = 'Bu video gömülmeye kapalı';
-      detail = 'Video sahibi, videonun YouTube dışındaki sitelerde (embed) oynatılmasına izin vermiyor. Başka bir video dene.';
+      title = tf('tv.err.embedTitle');
+      detail = tf('tv.err.embedBody');
     }
-    this.setFallback(true, 'SİNYAL YOK');
+    this.setFallback(true, tf('tv.fallback.noSignal'), 'tv.fallback.noSignal');
     this.showMessage(`<strong>${title}</strong>${detail}`, [
-      { label: 'Sonraki Video', kind: 'primary', onClick: () => this.next(true) },
-      { label: 'Bağlantı Dene', kind: 'ghost', onClick: () => this.blurInputs() },
+      { label: tf('tv.nextVideo'), kind: 'primary', onClick: () => this.next(true) },
+      { label: tf('tv.retryConn'), kind: 'ghost', onClick: () => this.blurInputs() },
     ], 0);
   }
 
@@ -1266,7 +1266,7 @@ export class TVSystem {
         }
       }
       this.playerState = YT_UNSTARTED;
-      this.flashUrlMsg('Liste boş kalamaz; varsayılan videolar geri yüklendi.');
+      this.flashUrlMsg(tf('tv.msg.emptyList'));
       this.renderQueue();
       this.updateNowPlaying();
       return;
@@ -1395,32 +1395,32 @@ export class TVSystem {
     if (!input) return;
     const raw = input.value;
     if (!raw.trim()) {
-      this.flashUrlMsg('Bir YouTube bağlantısı ya da video kimliği yapıştır.', true);
+      this.flashUrlMsg(tf('tv.msg.pasteUrl'), true);
       input.focus();
       return;
     }
     const id = TVSystem.parseVideoId(raw);
     if (!id) {
-      this.flashUrlMsg('Bağlantı anlaşılamadı. youtube.com/watch?v=… , youtu.be/… veya 11 haneli kimlik gir.', true);
+      this.flashUrlMsg(tf('tv.msg.badUrl'), true);
       return;
     }
     const existing = this.queue.findIndex((q) => q.id === id);
     if (existing >= 0) {
       input.value = '';
-      this.flashUrlMsg(`Listeden oynatılıyor: ${this.queue[existing].title}`);
+      this.flashUrlMsg(tf('tv.msg.playingFromList', this.queue[existing].title));
       this.playIndex(existing, true);
       return;
     }
-    this.flashUrlMsg('Video bilgisi alınıyor…');
+    this.flashUrlMsg(tf('tv.msg.fetching'));
     const meta = await this.fetchOEmbed(id);
     const item = {
       id,
-      title: meta?.title ?? `YouTube videosu (${id})`,
-      sub: meta?.author ?? 'Bağlantıdan eklendi',
+      title: meta?.title ?? tf('tv.ytVideo', id),
+      sub: meta?.author ?? tf('tv.sub.added'),
     };
     const idx = this.addItem(item);
     input.value = '';
-    this.flashUrlMsg(`Oynatılıyor: ${item.title}`);
+    this.flashUrlMsg(tf('tv.msg.playing', item.title));
     this.playIndex(idx, true);
   }
 
@@ -1429,29 +1429,29 @@ export class TVSystem {
     if (!input) return;
     const raw = input.value;
     if (!raw.trim()) {
-      this.flashUrlMsg('Sıraya eklemek için bir YouTube bağlantısı ya da kimliği gir.', true);
+      this.flashUrlMsg(tf('tv.msg.addQueueEmpty'), true);
       input.focus();
       return;
     }
     const id = TVSystem.parseVideoId(raw);
     if (!id) {
-      this.flashUrlMsg('Bağlantı anlaşılamadı. youtube.com/watch?v=… , youtu.be/… veya 11 haneli kimlik gir.', true);
+      this.flashUrlMsg(tf('tv.msg.badUrl'), true);
       return;
     }
     if (this.queue.some((q) => q.id === id)) {
-      this.flashUrlMsg('Bu video zaten oynatma listesinde.');
+      this.flashUrlMsg(tf('tv.msg.alreadyInQueue'));
       return;
     }
-    this.flashUrlMsg('Video bilgisi alınıyor…');
+    this.flashUrlMsg(tf('tv.msg.fetching'));
     const meta = await this.fetchOEmbed(id);
     const item = {
       id,
-      title: meta?.title ?? `YouTube videosu (${id})`,
-      sub: meta?.author ?? 'Bağlantıdan eklendi',
+      title: meta?.title ?? tf('tv.ytVideo', id),
+      sub: meta?.author ?? tf('tv.sub.added'),
     };
     this.addItem(item);
     input.value = '';
-    this.flashUrlMsg(`Sıraya eklendi: ${item.title} (${this.queue.length} video)`);
+    this.flashUrlMsg(tf('tv.msg.addedToQueue', item.title, this.queue.length));
   }
 
   /* =================================================================== katalog */
@@ -1464,7 +1464,7 @@ export class TVSystem {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'tv-genre' + (g === this.catalogGenre ? ' active' : '');
-      btn.textContent = g === '' ? 'Tümü' : g;
+      btn.textContent = g === '' ? tf('ui.tv.genreAll') : g;
       btn.addEventListener('click', () => {
         this.catalogGenre = g;
         this.buildGenres();
@@ -1493,7 +1493,7 @@ export class TVSystem {
     if (this.results.length === 0) {
       const li = document.createElement('li');
       li.className = 'tv-empty';
-      li.textContent = 'Katalogda eşleşen video yok. Başka bir kelime dene ya da aşağıdaki kutuya bir YouTube bağlantısı yapıştır.';
+      li.textContent = tf('tv.catalog.empty');
       list.appendChild(li);
       return;
     }
@@ -1513,8 +1513,8 @@ export class TVSystem {
       const playBtn = document.createElement('button');
       playBtn.type = 'button';
       playBtn.className = 'tv-q-remove';
-      playBtn.title = 'Oynat';
-      playBtn.setAttribute('aria-label', 'Videoyu oynat');
+      playBtn.title = tf('tv.catalog.play');
+      playBtn.setAttribute('aria-label', tf('tv.catalog.playAria'));
       playBtn.innerHTML = ICON.play;
       playBtn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -1523,17 +1523,17 @@ export class TVSystem {
       const addBtn = document.createElement('button');
       addBtn.type = 'button';
       addBtn.className = 'tv-q-remove';
-      addBtn.title = 'Sıraya ekle';
-      addBtn.setAttribute('aria-label', 'Sıraya ekle');
+      addBtn.title = tf('tv.catalog.add');
+      addBtn.setAttribute('aria-label', tf('tv.catalog.add'));
       addBtn.innerHTML = ICON.plus;
       addBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         if (this.queue.some((q) => q.id === r.id)) {
-          this.flashUrlMsg('Bu video zaten oynatma listesinde.');
+          this.flashUrlMsg(tf('tv.msg.alreadyInQueue'));
           return;
         }
         this.addItem({ id: r.id, title: r.title, sub: r.sub });
-        this.flashUrlMsg(`Sıraya eklendi: ${r.title}`);
+        this.flashUrlMsg(tf('tv.msg.addedSimple', r.title));
       });
       li.append(body, addBtn, playBtn);
       li.addEventListener('click', () => this.playCatalogItem(r));
@@ -1579,8 +1579,8 @@ export class TVSystem {
       const remove = document.createElement('button');
       remove.type = 'button';
       remove.className = 'tv-q-remove';
-      remove.title = 'Listeden çıkar';
-      remove.setAttribute('aria-label', 'Listeden çıkar');
+      remove.title = tf('tv.queue.remove');
+      remove.setAttribute('aria-label', tf('tv.queue.remove'));
       remove.textContent = '×';
       remove.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -1593,20 +1593,43 @@ export class TVSystem {
     });
   }
 
+  /** Dil değişince TV arayüzü metinlerini yeniden üretir. */
+  refreshLanguage() {
+    if (this.fallbackKey && this.coverEl?.classList.contains('is-fallback')) {
+      this.setFallback(true, tf(this.fallbackKey), this.fallbackKey);
+    } else {
+      this.fallbackText.textContent = tf('tv.fallback.signal');
+    }
+    this.syncNetBadge();
+    this.buildGenres();
+    this.renderCatalog();
+    this.renderQueue();
+    this.updateNowPlaying();
+    this.updatePlayButton();
+    this.updateMuteButton();
+    const hint = this.el['tv-exit-hint'];
+    if (hint) {
+      const onBed = this.focusedSpot()?.id === 'servant';
+      hint.innerHTML = document.body.classList.contains('tv-sit')
+        ? tf(onBed ? 'ui.tv.exitHintBed' : 'ui.tv.exitHintSofa')
+        : tf('ui.tv.exitHint');
+    }
+  }
+
   updateNowPlaying() {
     const title = this.el['tv-now-title'];
     const sub = this.el['tv-now-sub'];
     if (!title || !sub) return;
     const item = this.currentItem ?? this.queue[this.currentIndex] ?? null;
-    title.textContent = item ? item.title : 'Kara Ev Televizyonu';
-    let status = 'BEKLEMEDE';
-    if (this.playerState === YT_PLAYING) status = 'OYNATILIYOR';
-    else if (this.playerState === YT_BUFFERING) status = 'YÜKLENİYOR';
-    else if (this.playerState === YT_PAUSED) status = 'DURAKLATILDI';
-    else if (this.playerState === YT_CUED) status = 'HAZIR · OYNAT’A BAS';
-    else if (this.playerState === YT_ENDED) status = 'BİTTİ';
-    else if (this.powerOn) status = this.online && !this.apiFailed ? 'BAĞLANIYOR' : 'ÇEVRİMDIŞI';
-    else status = 'KAPALI';
+    title.textContent = item ? item.title : tf('ui.tv.nowDefault');
+    let status = tf('tv.status.waiting');
+    if (this.playerState === YT_PLAYING) status = tf('tv.status.playing');
+    else if (this.playerState === YT_BUFFERING) status = tf('tv.status.buffering');
+    else if (this.playerState === YT_PAUSED) status = tf('tv.status.paused');
+    else if (this.playerState === YT_CUED) status = tf('tv.status.cued');
+    else if (this.playerState === YT_ENDED) status = tf('tv.status.ended');
+    else if (this.powerOn) status = this.online && !this.apiFailed ? tf('tv.status.connecting') : tf('tv.status.offline');
+    else status = tf('tv.status.off');
     const count = this.queue.length > 0 ? `${Math.min(this.currentIndex + 1, this.queue.length)} / ${this.queue.length}` : '';
     sub.textContent = count ? `${status} · ${count}` : status;
   }
@@ -1616,7 +1639,7 @@ export class TVSystem {
     if (!btn) return;
     const playing = this.playerState === YT_PLAYING || this.playerState === YT_BUFFERING;
     btn.innerHTML = playing ? ICON.pause : ICON.play;
-    btn.title = playing ? 'Duraklat (Boşluk)' : 'Oynat (Boşluk)';
+    btn.title = playing ? tf('tv.play.pauseTitle') : tf('tv.play.playTitle');
     const queue = this.el['tv-queue'];
     if (queue) {
       queue.querySelectorAll('.tv-queue-item').forEach((li, i) => {
@@ -1632,7 +1655,7 @@ export class TVSystem {
     if (!btn) return;
     btn.innerHTML = this.muted ? ICON.mute : ICON.volume;
     btn.classList.toggle('active', this.muted);
-    btn.title = this.muted ? 'Sesi aç (M)' : 'Sessiz (M)';
+    btn.title = this.muted ? tf('tv.mute.unmute') : tf('tv.mute.mute');
   }
 
   /* =================================================================== mesajlar */
@@ -1675,10 +1698,10 @@ export class TVSystem {
     const st = this.playerState;
     if (st === YT_PLAYING || st === YT_BUFFERING) return;
     this.showMessage(
-      `<strong>${escapeHtml(item.title)}</strong>${escapeHtml(item.sub)}<br>Televizyonda oynatmak için aşağıdaki düğmeye bas.`,
+      `<strong>${escapeHtml(item.title)}</strong>${escapeHtml(item.sub)}<br>${tf('tv.prompt.play')}`,
       [
         {
-          label: '▶ Oynat',
+          label: tf('tv.prompt.playButton'),
           kind: 'primary',
           onClick: () => {
             this.hideMessage();
@@ -1695,7 +1718,8 @@ export class TVSystem {
     this.el['tv-message']?.classList.add('hidden');
   }
 
-  setFallback(show, text) {
+  setFallback(show, text, key = null) {
+    if (key) this.fallbackKey = key;
     this.fallbackText.textContent = text || this.fallbackText.textContent;
     this.screenEl.classList.toggle('is-fallback', show);
     this.coverEl.classList.toggle('is-fallback', show);

@@ -12,6 +12,10 @@ export const DEFAULTS = {
   quality: 'auto', // auto | low | medium | high
   adaptive: true, // uyarlanabilir çözünürlük
   grain: true,
+  language: 'tr', // tr | en
+  reducedMotion: false, // sarsıntı/titreme animasyonlarını kapat
+  lowFlash: false, // ani ışık patlamalarını yumuşat
+  largeText: false, // daha büyük arayüz metni
 };
 
 export const QUALITY_PROFILES = {
@@ -34,6 +38,10 @@ function sanitize(raw) {
   if (['auto', 'low', 'medium', 'high'].includes(raw.quality)) out.quality = raw.quality;
   if (typeof raw.adaptive === 'boolean') out.adaptive = raw.adaptive;
   if (typeof raw.grain === 'boolean') out.grain = raw.grain;
+  if (raw.language === 'tr' || raw.language === 'en') out.language = raw.language;
+  if (typeof raw.reducedMotion === 'boolean') out.reducedMotion = raw.reducedMotion;
+  if (typeof raw.lowFlash === 'boolean') out.lowFlash = raw.lowFlash;
+  if (typeof raw.largeText === 'boolean') out.largeText = raw.largeText;
   return out;
 }
 

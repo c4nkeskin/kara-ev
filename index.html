@@ -18,7 +18,7 @@
   </head>
   <body>
     <!-- WebGL katmanı -->
-    <canvas id="game" aria-label="Oyun görüntüsü"></canvas>
+    <canvas id="game" aria-label="Oyun görüntüsü" data-i18n-aria="ui.canvas.aria" role="img"></canvas>
 
     <!-- CSS3D katmanı: her kattaki televizyonun ekranı (YouTube IFrame); görünen televizyona taşınır -->
     <div id="css3d-layer" aria-hidden="true"></div>
@@ -30,27 +30,27 @@
 
     <!-- Oyun içi gösterge -->
     <div id="hud" class="overlay hidden">
-      <div id="floor-tag"><span id="floor-name">Zemin Kat</span></div>
-      <div id="objective">Bir çıkış yolu bul</div>
+      <div id="floor-tag" aria-live="polite"><span id="floor-name">Zemin Kat</span></div>
+      <div id="objective" aria-live="polite">Bir çıkış yolu bul</div>
       <div id="objective-hint"></div>
       <div id="keys"></div>
       <div id="crosshair"></div>
       <div id="burn" class="hidden"><div id="burn-fill"></div></div>
       <div id="prompt" class="hidden"></div>
-      <div id="toast"></div>
+      <div id="toast" role="status" aria-live="polite"></div>
       <div id="battery">
-        <span>EL FENERİ</span>
+        <span data-i18n="ui.hud.battery">EL FENERİ</span>
         <div class="shell"><div id="battery-fill"></div></div>
       </div>
-      <div id="tv-sit-hint" class="hidden"><kbd>E</kbd> / <kbd>ESC</kbd><span>Kanepeden kalk</span></div>
+      <div id="tv-sit-hint" class="hidden"><kbd>E</kbd> / <kbd>ESC</kbd><span data-i18n="sitHintSofa">Kanepeden kalk</span></div>
     </div>
 
     <!-- Not kâğıdı -->
-    <div id="note-overlay" class="overlay hidden">
+    <div id="note-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="note-title">
       <div id="note-paper">
         <div id="note-title"></div>
         <div id="note-text"></div>
-        <div class="close-hint"><kbd>E</kbd> Kapat</div>
+        <div class="close-hint"><kbd>E</kbd> <span data-i18n="ui.hud.closeNote">Kapat</span></div>
       </div>
     </div>
 
@@ -58,12 +58,12 @@
     <div id="scare-face" class="overlay hidden"><img alt="" /></div>
 
     <!-- Televizyon arayüzü (TVSystem tarafından yönetilir) -->
-    <div id="tv-ui" class="hidden" aria-label="Televizyon arayüzü">
+    <div id="tv-ui" class="hidden" aria-label="Televizyon arayüzü" role="region">
       <!-- Bekleme / çevrimdışı perdesi: ekranın üzerine izdüşürülür -->
       <div id="tv-cover-ui" aria-hidden="true">
         <div class="yt-fallback-inner">
-          <span class="yt-fallback-badge">KARA EV · TELEVİZYON</span>
-          <span id="tv-cover-ui-text">SİNYAL BEKLENİYOR</span>
+          <span class="yt-fallback-badge" data-i18n="ui.tv.badge">KARA EV · TELEVİZYON</span>
+          <span id="tv-cover-ui-text" data-i18n="tv.fallback.signal">SİNYAL BEKLENİYOR</span>
         </div>
       </div>
       <header id="tv-topbar">
@@ -71,13 +71,13 @@
           <span class="tv-badge">KARA EV TV</span>
           <div class="tv-now-text">
             <div id="tv-now-title">Kara Ev Televizyonu</div>
-            <div id="tv-now-sub">KAPALI</div>
+            <div id="tv-now-sub" data-i18n="tv.status.off">KAPALI</div>
           </div>
         </div>
         <div class="tv-top-actions">
-          <span id="tv-net-badge" class="tv-net">Çevrimiçi</span>
-          <div id="tv-exit-hint"><kbd>E</kbd> / <kbd>ESC</kbd> Kapat <i></i> <kbd>WASD</kbd> Yürü</div>
-          <button type="button" class="tv-chip ghost" id="tv-hide-ui" title="Tüm menüleri gizle (H)">Menüleri Gizle</button>
+          <span id="tv-net-badge" class="tv-net" data-i18n="ui.tv.net.online">Çevrimiçi</span>
+          <div id="tv-exit-hint" data-i18n-html="ui.tv.exitHint"><kbd>E</kbd> / <kbd>ESC</kbd> Kapat <i></i> <kbd>WASD</kbd> Yürü</div>
+          <button type="button" class="tv-chip ghost" id="tv-hide-ui" title="Tüm menüleri gizle (H)" data-i18n="ui.tv.hideUi" data-i18n-title="ui.tv.hideUiTitle">Menüleri Gizle</button>
         </div>
       </header>
 
@@ -94,19 +94,19 @@
           <span class="tv-time" id="tv-dur">0:00</span>
         </div>
         <div class="tv-controls">
-          <button type="button" class="tv-btn" id="tv-prev" title="Önceki video" aria-label="Önceki video"></button>
-          <button type="button" class="tv-btn" id="tv-back" title="10 saniye geri" aria-label="10 saniye geri"></button>
-          <button type="button" class="tv-btn primary" id="tv-play" title="Oynat / Duraklat (Boşluk)" aria-label="Oynat veya duraklat"></button>
-          <button type="button" class="tv-btn" id="tv-fwd" title="10 saniye ileri" aria-label="10 saniye ileri"></button>
-          <button type="button" class="tv-btn" id="tv-next" title="Sonraki video" aria-label="Sonraki video"></button>
-          <button type="button" class="tv-btn" id="tv-mute" title="Sessiz (M)" aria-label="Sesi aç veya kapat"></button>
+          <button type="button" class="tv-btn" id="tv-prev" title="Önceki video" aria-label="Önceki video" data-i18n-title="ui.tv.prev" data-i18n-aria="ui.tv.prev"></button>
+          <button type="button" class="tv-btn" id="tv-back" title="10 saniye geri" aria-label="10 saniye geri" data-i18n-title="ui.tv.back" data-i18n-aria="ui.tv.back"></button>
+          <button type="button" class="tv-btn primary" id="tv-play" title="Oynat / Duraklat (Boşluk)" aria-label="Oynat veya duraklat" data-i18n-title="ui.tv.playPauseTitle" data-i18n-aria="ui.tv.playPauseAria"></button>
+          <button type="button" class="tv-btn" id="tv-fwd" title="10 saniye ileri" aria-label="10 saniye ileri" data-i18n-title="ui.tv.fwd" data-i18n-aria="ui.tv.fwd"></button>
+          <button type="button" class="tv-btn" id="tv-next" title="Sonraki video" aria-label="Sonraki video" data-i18n-title="ui.tv.next" data-i18n-aria="ui.tv.next"></button>
+          <button type="button" class="tv-btn" id="tv-mute" title="Sessiz (M)" aria-label="Sesi aç veya kapat" data-i18n-title="ui.tv.muteTitle" data-i18n-aria="ui.tv.muteAria"></button>
           <div class="tv-volume">
-            <input id="tv-volume" type="range" min="0" max="100" step="1" value="70" aria-label="Televizyon sesi" />
+            <input id="tv-volume" type="range" min="0" max="100" step="1" value="70" aria-label="Televizyon sesi" data-i18n-aria="ui.tv.volumeAria" />
             <span class="tv-volume-val" id="tv-volume-val">70</span>
           </div>
           <div class="tv-spacer"></div>
-          <button type="button" class="tv-btn" id="tv-toggle-side" title="Liste / Katalog" aria-label="Liste veya katalog panelini aç/kapat"></button>
-          <button type="button" class="tv-btn danger" id="tv-power" title="Televizyonu kapat" aria-label="Televizyonu kapat"></button>
+          <button type="button" class="tv-btn" id="tv-toggle-side" title="Liste / Katalog" aria-label="Liste veya katalog panelini aç/kapat" data-i18n-title="ui.tv.sideTitle" data-i18n-aria="ui.tv.sideAria"></button>
+          <button type="button" class="tv-btn danger" id="tv-power" title="Televizyonu kapat" aria-label="Televizyonu kapat" data-i18n-title="ui.tv.powerTitle" data-i18n-aria="ui.tv.powerAria"></button>
         </div>
         <div class="tv-source">
           <input
@@ -118,17 +118,19 @@
             spellcheck="false"
             placeholder="YouTube bağlantısı veya 11 haneli video kimliği yapıştır…"
             aria-label="YouTube bağlantısı veya video kimliği"
+            data-i18n-placeholder="ui.tv.urlPlaceholder"
+            data-i18n-aria="ui.tv.urlAria"
           />
-          <button type="button" class="tv-chip" id="tv-play-url" title="Bağlantıdaki videoyu oynat">Oynat</button>
-          <button type="button" class="tv-chip ghost" id="tv-add-queue" title="Videoyu oynatma listesine ekle">Sıraya Ekle</button>
+          <button type="button" class="tv-chip" id="tv-play-url" title="Bağlantıdaki videoyu oynat" data-i18n="ui.tv.playUrl" data-i18n-title="ui.tv.playUrlTitle">Oynat</button>
+          <button type="button" class="tv-chip ghost" id="tv-add-queue" title="Videoyu oynatma listesine ekle" data-i18n="ui.tv.addQueue" data-i18n-title="ui.tv.addQueueTitle">Sıraya Ekle</button>
         </div>
         <div id="tv-url-msg" class="tv-url-msg" aria-live="polite"></div>
       </div>
 
       <!-- Kanepe/yatak modunda sol taraftaki dikey yakınlaştırma menüsü -->
-      <aside id="tv-zoom" aria-label="Yakınlaştırma">
-        <div class="tv-zoom-title">YAKINLAŞTIRMA</div>
-        <button type="button" class="tv-zoom-btn" id="tv-zoom-in" title="Yakınlaştır" aria-label="Yakınlaştır">+</button>
+      <aside id="tv-zoom" aria-label="Yakınlaştırma" data-i18n-aria="ui.tv.zoomAria">
+        <div class="tv-zoom-title" data-i18n="ui.tv.zoomTitle">YAKINLAŞTIRMA</div>
+        <button type="button" class="tv-zoom-btn" id="tv-zoom-in" title="Yakınlaştır" aria-label="Yakınlaştır" data-i18n-title="ui.tv.zoomIn" data-i18n-aria="ui.tv.zoomIn">+</button>
         <div class="tv-zoom-track">
           <input
             id="tv-zoom-range"
@@ -138,22 +140,23 @@
             step="0.05"
             value="1"
             aria-label="Yakınlaştırma seviyesi"
+            data-i18n-aria="ui.tv.zoomLevelAria"
           />
         </div>
-        <button type="button" class="tv-zoom-val" id="tv-zoom-val" title="Sıfırla (1,0×)">1,0×</button>
-        <button type="button" class="tv-zoom-btn" id="tv-zoom-out" title="Uzaklaştır" aria-label="Uzaklaştır">−</button>
+        <button type="button" class="tv-zoom-val" id="tv-zoom-val" title="Sıfırla (1,0×)" data-i18n-title="ui.tv.zoomResetTitle">1,0×</button>
+        <button type="button" class="tv-zoom-btn" id="tv-zoom-out" title="Uzaklaştır" aria-label="Uzaklaştır" data-i18n-title="ui.tv.zoomOut" data-i18n-aria="ui.tv.zoomOut">−</button>
       </aside>
 
       <aside id="tv-side">
         <div class="tv-side-tabs">
-          <button type="button" data-tab="queue" class="active">Oynatma Listesi</button>
-          <button type="button" data-tab="catalog">Katalog</button>
+          <button type="button" data-tab="queue" class="active" data-i18n="ui.tv.tabQueue">Oynatma Listesi</button>
+          <button type="button" data-tab="catalog" data-i18n="ui.tv.tabCatalog">Katalog</button>
         </div>
         <div class="tv-tab tv-tab-pane" id="tv-tab-queue">
           <ul class="tv-queue-list" id="tv-queue"></ul>
         </div>
         <div class="tv-tab tv-tab-pane hidden" id="tv-tab-catalog">
-          <div class="tv-note" id="tv-catalog-note">
+          <div class="tv-note" id="tv-catalog-note" data-i18n="ui.tv.catalogNote">
             Hazır video kataloğu — API anahtarı gerekmez. Listeden seç, oynat ya da sıraya ekle. Aradığını bulamazsan aşağıdaki kutuya herhangi bir YouTube
             bağlantısı veya kimliği yapıştırabilirsin.
           </div>
@@ -166,6 +169,8 @@
               spellcheck="false"
               placeholder="Katalogda ara: film, müzik, doğa, lofi…"
               aria-label="Katalogda ara"
+              data-i18n-placeholder="ui.tv.searchPlaceholder"
+              data-i18n-aria="ui.tv.searchAria"
             />
           </div>
           <div class="tv-genres" id="tv-genres"></div>
@@ -174,125 +179,150 @@
       </aside>
 
       <!-- Tüm menüler gizlendiğinde ekranın köşesinde kalan minik geri açma düğmesi -->
-      <button type="button" id="tv-show-ui" class="hidden" title="Menüleri göster (H)">Menüleri Göster <kbd>H</kbd></button>
+      <button type="button" id="tv-show-ui" class="hidden" title="Menüleri göster (H)" data-i18n-html="ui.tv.showUi" data-i18n-title="ui.tv.showUiTitle">Menüleri Göster <kbd>H</kbd></button>
     </div>
 
     <!-- Duraklatma -->
     <div id="pause-screen" class="overlay hidden">
       <div class="pause-card">
-        <div class="pause-title">DURAKLATILDI</div>
-        <div class="pause-sub">Karanlık seni bekliyor.</div>
+        <div class="pause-title" data-i18n="ui.pause.title">DURAKLATILDI</div>
+        <div class="pause-sub" data-i18n="ui.pause.sub">Karanlık seni bekliyor.</div>
         <div class="pause-actions">
-          <button type="button" id="pause-resume" class="menu-btn primary">Devam Et</button>
-          <button type="button" id="pause-save" class="menu-btn">Kaydet ve Ana Menü</button>
-          <button type="button" id="pause-settings" class="menu-btn">Ayarlar</button>
-          <button type="button" id="pause-quit" class="menu-btn">Kaydetmeden Çık</button>
+          <button type="button" id="pause-resume" class="menu-btn primary" data-i18n="ui.pause.resume">Devam Et</button>
+          <button type="button" id="pause-save" class="menu-btn" data-i18n="ui.pause.save">Kaydet ve Ana Menü</button>
+          <button type="button" id="pause-settings" class="menu-btn" data-i18n="ui.pause.settings">Ayarlar</button>
+          <button type="button" id="pause-quit" class="menu-btn" data-i18n="ui.pause.quit">Kaydetmeden Çık</button>
         </div>
-        <div class="pause-hint">Devam etmek için tıkla ya da <kbd>ESC</kbd></div>
+        <div class="pause-hint" data-i18n-html="ui.pause.hint">Devam etmek için tıkla ya da <kbd>ESC</kbd></div>
       </div>
     </div>
 
     <!-- Ölüm -->
     <div id="death-screen" class="overlay end-screen hidden">
-      <h1>Seni Buldu</h1>
-      <p>
+      <h1 data-i18n="ui.death.title">Seni Buldu</h1>
+      <p data-i18n-html="ui.death.body">
         Ev, yakaladığını içeride tutar.<br />
         Unutma: ışık onu yakar. Huzmeyi üzerinde tut — ve pillerine dikkat et.
       </p>
       <div class="end-actions">
-        <button type="button" id="retry-btn" class="menu-btn primary">Tekrar Dene</button>
-        <button type="button" id="death-continue-btn" class="menu-btn hidden">Kayıttan Devam Et</button>
-        <button type="button" id="death-menu-btn" class="menu-btn">Ana Menü</button>
+        <button type="button" id="retry-btn" class="menu-btn primary" data-i18n="ui.death.retry">Tekrar Dene</button>
+        <button type="button" id="death-continue-btn" class="menu-btn hidden" data-i18n="ui.death.continue">Kayıttan Devam Et</button>
+        <button type="button" id="death-menu-btn" class="menu-btn" data-i18n="ui.death.menu">Ana Menü</button>
       </div>
     </div>
 
     <!-- Kaçış -->
     <div id="win-screen" class="overlay end-screen hidden">
-      <h1>Kaçtın</h1>
+      <h1 data-i18n="ui.win.title">Kaçtın</h1>
       <p id="win-stats"></p>
       <div class="end-actions">
-        <button type="button" id="again-btn" class="menu-btn primary">Tekrar Gir</button>
-        <button type="button" id="win-menu-btn" class="menu-btn">Ana Menü</button>
+        <button type="button" id="again-btn" class="menu-btn primary" data-i18n="ui.win.again">Tekrar Gir</button>
+        <button type="button" id="win-menu-btn" class="menu-btn" data-i18n="ui.win.menu">Ana Menü</button>
       </div>
-      <div class="ending-credit">
+      <div class="ending-credit" data-i18n-html="ui.win.credit">
         Bu oyun Turan G. için Barış K. tarafından yapılmıştır.<br />
         Bridge Horror House (MIT, BridgeMind) temel alınmış, genişletilmiştir.
       </div>
     </div>
 
     <!-- Ayarlar -->
-    <div id="settings-screen" class="overlay modal hidden">
+    <div id="settings-screen" class="overlay modal hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
       <div class="modal-card">
-        <div class="modal-kicker">AYARLAR</div>
-        <h2>Karanlığı Kendine Göre Ayarla</h2>
+        <div class="modal-kicker" data-i18n="ui.settings.kicker">AYARLAR</div>
+        <h2 id="settings-title" data-i18n="ui.settings.title">Karanlığı Kendine Göre Ayarla</h2>
+        <div class="set-section" data-i18n="ui.settings.section.game">Oyun</div>
         <div class="set-row">
-          <label for="set-master">Ana Ses</label>
+          <label for="set-master" data-i18n="ui.settings.master">Ana Ses</label>
           <input id="set-master" type="range" min="0" max="100" step="1" />
           <output id="set-master-val" for="set-master">80</output>
         </div>
         <div class="set-row">
-          <label for="set-tv">Televizyon Sesi</label>
+          <label for="set-tv" data-i18n="ui.settings.tv">Televizyon Sesi</label>
           <input id="set-tv" type="range" min="0" max="100" step="1" />
           <output id="set-tv-val" for="set-tv">70</output>
         </div>
         <div class="set-row">
-          <label for="set-sens">Fare Hassasiyeti</label>
+          <label for="set-sens" data-i18n="ui.settings.sens">Fare Hassasiyeti</label>
           <input id="set-sens" type="range" min="0.3" max="2.5" step="0.05" />
           <output id="set-sens-val" for="set-sens">1.00</output>
         </div>
         <div class="set-row">
-          <label for="set-quality">Grafik Kalitesi</label>
+          <label for="set-quality" data-i18n="ui.settings.quality">Grafik Kalitesi</label>
           <select id="set-quality">
-            <option value="auto">Otomatik (Önerilen)</option>
-            <option value="low">Düşük</option>
-            <option value="medium">Orta</option>
-            <option value="high">Yüksek</option>
+            <option value="auto" data-i18n="ui.settings.quality.auto">Otomatik (Önerilen)</option>
+            <option value="low" data-i18n="ui.settings.quality.low">Düşük</option>
+            <option value="medium" data-i18n="ui.settings.quality.medium">Orta</option>
+            <option value="high" data-i18n="ui.settings.quality.high">Yüksek</option>
           </select>
           <output></output>
         </div>
         <div class="set-row toggle-row">
-          <label for="set-adaptive">Uyarlanabilir Çözünürlük</label>
+          <label for="set-adaptive" data-i18n="ui.settings.adaptive">Uyarlanabilir Çözünürlük</label>
           <input id="set-adaptive" type="checkbox" />
           <output></output>
         </div>
         <div class="set-row toggle-row">
-          <label for="set-grain">Film Greni</label>
+          <label for="set-grain" data-i18n="ui.settings.grain">Film Greni</label>
           <input id="set-grain" type="checkbox" />
           <output></output>
         </div>
         <div class="set-row toggle-row">
-          <label for="set-invert">Fare Ters Çevir (Y ekseni)</label>
+          <label for="set-invert" data-i18n="ui.settings.invert">Fare Ters Çevir (Y ekseni)</label>
           <input id="set-invert" type="checkbox" />
           <output></output>
         </div>
-        <div class="set-foot">
-          <button type="button" id="set-fullscreen" class="menu-btn">Tam Ekran</button>
-          <button type="button" id="set-close" class="menu-btn primary">Kapat</button>
+        <div class="set-row">
+          <label for="set-language" data-i18n="ui.settings.language">Dil</label>
+          <select id="set-language">
+            <option value="tr">Türkçe</option>
+            <option value="en">English</option>
+          </select>
+          <output></output>
         </div>
-        <div class="set-note">Ayarlar anında uygulanır ve bu bilgisayarda saklanır.</div>
+        <div class="set-section" data-i18n="ui.settings.section.access">Erişilebilirlik</div>
+        <div class="set-row toggle-row">
+          <label for="set-reduced-motion" data-i18n="ui.settings.reducedMotion">Hareketi Azalt (sarsıntı ve titremeleri kapat)</label>
+          <input id="set-reduced-motion" type="checkbox" />
+          <output></output>
+        </div>
+        <div class="set-row toggle-row">
+          <label for="set-low-flash" data-i18n="ui.settings.lowFlash">Parlamayı Azalt (ani ışık patlamalarını yumuşat)</label>
+          <input id="set-low-flash" type="checkbox" />
+          <output></output>
+        </div>
+        <div class="set-row toggle-row">
+          <label for="set-large-text" data-i18n="ui.settings.largeText">Büyük Metin</label>
+          <input id="set-large-text" type="checkbox" />
+          <output></output>
+        </div>
+        <div class="set-foot">
+          <button type="button" id="set-fullscreen" class="menu-btn" data-i18n="ui.settings.fullscreen">Tam Ekran</button>
+          <button type="button" id="set-close" class="menu-btn primary" data-i18n="ui.settings.close">Kapat</button>
+        </div>
+        <div class="set-note" data-i18n="ui.settings.note">Ayarlar anında uygulanır ve bu bilgisayarda saklanır.</div>
       </div>
     </div>
 
     <!-- Hakkında -->
     <div id="about-screen" class="overlay modal hidden">
       <div class="modal-card about-card">
-        <div class="modal-kicker">HAKKINDA</div>
+        <div class="modal-kicker" data-i18n="ui.about.kicker">HAKKINDA</div>
         <h2>Kara Ev</h2>
-        <p class="about-lead">Üç kat. Beş kilit. Tek çıkış.</p>
-        <p>
+        <p class="about-lead" data-i18n="ui.about.lead">Üç kat. Beş kilit. Tek çıkış.</p>
+        <p data-i18n-html="ui.about.body">
           Kara Ev, açık kaynaklı <strong>Bridge Horror House</strong> (MIT, BridgeMind) oyununun ruhu korunarak genişletilmiş bir sürümüdür: üç katlı, 27 odalı
           daha geniş bir ev, yürünebilir merdivenler, yeni notlar, sessiz başlangıç, kayıt sistemi ve her katta kanepeden ya da yataktan rahatça izlenebilen,
           YouTube destekli bir televizyon.
         </p>
         <ul>
-          <li><strong>Temel alınan oyun:</strong> Bridge Horror House — Copyright (c) 2026 BridgeMind — MIT Lisansı (LICENSE-BRIDGE-HORROR-HOUSE.txt).</li>
-          <li><strong>Geliştirme:</strong> Barış K. — Turan G. için.</li>
-          <li><strong>Teknoloji:</strong> Three.js, Vite, Electron. Dokular ve ışıklar çalışma anında üretilir; mobilyalar Kenney Furniture Kit (CC0) GLB modelleri, sesler Freesound (CC0) kayıtlarıdır.</li>
-          <li><strong>Televizyon:</strong> YouTube IFrame Player API. Videolar YouTube üzerinden oynatılır; internet bağlantısı gerekir.</li>
-          <li><strong>Güncelleme:</strong> Oyun açılırken yeni sürüm denetlenir; güncelleme varsa oyun başlamadan önce indirilip kurulur, oynanış sırasında kesinti olmaz.</li>
+          <li data-i18n-html="ui.about.li.base"><strong>Temel alınan oyun:</strong> Bridge Horror House — Copyright (c) 2026 BridgeMind — MIT Lisansı (LICENSE-BRIDGE-HORROR-HOUSE.txt).</li>
+          <li data-i18n-html="ui.about.li.dev"><strong>Geliştirme:</strong> Barış K. — Turan G. için.</li>
+          <li data-i18n-html="ui.about.li.tech"><strong>Teknoloji:</strong> Three.js, Vite, Electron. Dokular ve ışıklar çalışma anında üretilir; mobilyalar Kenney Furniture Kit (CC0) GLB modelleri, sesler Freesound (CC0) kayıtlarıdır.</li>
+          <li data-i18n-html="ui.about.li.tv"><strong>Televizyon:</strong> YouTube IFrame Player API. Videolar YouTube üzerinden oynatılır; internet bağlantısı gerekir.</li>
+          <li data-i18n-html="ui.about.li.update"><strong>Güncelleme:</strong> Oyun açılırken yeni sürüm denetlenir; güncelleme varsa oyun başlamadan önce indirilip kurulur, oynanış sırasında kesinti olmaz.</li>
         </ul>
         <div class="set-foot">
-          <button type="button" id="about-close" class="menu-btn primary">Kapat</button>
+          <button type="button" id="about-close" class="menu-btn primary" data-i18n="ui.about.close">Kapat</button>
         </div>
       </div>
     </div>
@@ -300,29 +330,29 @@
     <!-- Ana ekran -->
     <div id="title-screen" class="overlay">
       <div class="title-inner">
-        <div class="title-kicker">BİR KORKU OYUNU</div>
+        <div class="title-kicker" data-i18n="ui.title.kicker">BİR KORKU OYUNU</div>
         <h1>Kara Ev</h1>
-        <div class="sub">Üç kat. Beş kilit. Tek çıkış.</div>
+        <div class="sub" data-i18n="ui.title.sub">Üç kat. Beş kilit. Tek çıkış.</div>
         <div class="title-menu">
-          <button type="button" id="btn-continue" class="menu-btn hidden">Devam Et</button>
-          <button type="button" id="btn-start" class="menu-btn primary">Yeni Oyun</button>
-          <button type="button" id="btn-settings" class="menu-btn">Ayarlar</button>
-          <button type="button" id="btn-about" class="menu-btn">Hakkında</button>
+          <button type="button" id="btn-continue" class="menu-btn hidden" data-i18n="ui.btn.continue">Devam Et</button>
+          <button type="button" id="btn-start" class="menu-btn primary" data-i18n="ui.btn.start">Yeni Oyun</button>
+          <button type="button" id="btn-settings" class="menu-btn" data-i18n="ui.btn.settings">Ayarlar</button>
+          <button type="button" id="btn-about" class="menu-btn" data-i18n="ui.btn.about">Hakkında</button>
         </div>
         <div class="controls">
-          <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Yürü</div>
-          <div><kbd>FARE</kbd> Bak</div>
-          <div><kbd>SHIFT</kbd> Koş</div>
-          <div><kbd>E</kbd> Etkileşim</div>
-          <div><kbd>F</kbd> El Feneri</div>
-          <div><kbd>ESC</kbd> Duraklat</div>
+          <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <span data-i18n="ui.controls.move">Yürü</span></div>
+          <div><kbd>FARE</kbd> <span data-i18n="ui.controls.look">Bak</span></div>
+          <div><kbd>SHIFT</kbd> <span data-i18n="ui.controls.run">Koş</span></div>
+          <div><kbd>E</kbd> <span data-i18n="ui.controls.interact">Etkileşim</span></div>
+          <div><kbd>F</kbd> <span data-i18n="ui.controls.flashlight">El Feneri</span></div>
+          <div><kbd>ESC</kbd> <span data-i18n="ui.controls.pause">Duraklat</span></div>
         </div>
-        <div class="title-story">
+        <div class="title-story" data-i18n-html="ui.title.story">
           Beş pirinç anahtarı bul, üç katı araştır ve ön kapıyı aç. Sana doğru geldiğinde huzmeni üzerinde tut — ışık onu yakar, ama pillerini de yer.<br />
           Salondaki televizyon hâlâ çalışıyor. Kanepenin üstündesin; istersen kısa bir mola ver.
         </div>
-        <div class="warn">KULAKLIK ÖNERİLİR · ANİ YÜKSEK SES VE TİTREYEN GÖRÜNTÜLER İÇERİR</div>
-        <div class="title-credit">
+        <div class="warn" data-i18n="ui.title.warn">KULAKLIK ÖNERİLİR · ANİ YÜKSEK SES VE TİTREYEN GÖRÜNTÜLER İÇERİR</div>
+        <div class="title-credit" data-i18n-html="ui.title.credit">
           Bu oyun Turan G. için Barış K. tarafından yapılmıştır.<br />
           <span>Bridge Horror House (MIT, BridgeMind) temel alınmış, genişletilmiştir.</span>
         </div>

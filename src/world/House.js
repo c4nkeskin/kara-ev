@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import * as TX from './Textures.js';
-import { NOTES } from '../data/content.js';
+import { getNotes } from '../data/content.js';
 import { createFurniture, furnitureSize } from './FurnitureModels.js';
 
 /* =========================================================================
@@ -112,7 +112,7 @@ export const TV_SPOTS = [
     screenH: 0.8372, // (0.299 × 2.8)
     range: 2.6,
     standW: 2.05,
-    sit: { x: -11.7, y: 1.12, z: 7.0, yaw: -Math.PI / 2, pitch: 0.02, fov: 50 },
+    sit: { x: -12.35, y: 1.12, z: 7.0, yaw: -Math.PI / 2, pitch: 0.02, fov: 40.5 },
     // Sehpanın kuzey yanından TV'ye bakacak şekilde ayağa kalk (sehpa ile TV sehpası arası dar).
     standPos: { x: -10.3, z: 5.45, yaw: -2.475 },
   },
@@ -546,6 +546,7 @@ export class House {
     this.occluders = [];
     this.props = {};
     this.tvs = [];
+    this.looseProps = [];
     this.dormantLights = [];
     this.dormantOn = false;
     this.flickerTime = 0;
@@ -935,6 +936,14 @@ export class House {
       mesh.receiveShadow = true;
       this.scene.add(mesh);
     }
+    if (opts.collide === false && mesh && h <= 0.5) {
+      this.looseProps.push({
+        mesh, floor: f, x, z,
+        baseY: mesh.position.y,
+        baseRot: mesh.rotation.clone(),
+        t: -1, dur: 1, amp: 0.2, spin: 0,
+      });
+    }
     if (opts.collide !== false) {
       if (opts.collider) {
         this.staticColliders.push({ f, ...opts.collider });
@@ -1254,13 +1263,14 @@ export class House {
     const PI = Math.PI;
 
     // ======================= SALON (x -14..-4, z 4..10) =======================
-    this._rug(0, -10.2, 7.0, 3.7, 2.8, 38, 26, 22);
+    this._rug(0, -10.5, 7.0, 3.9, 2.8, 38, 26, 22);
     // Kanepe: sırtı batı duvarına yakın, yüzü doğuya (televizyona) dönük.
     // "Kanepede İzle" modu kamerayı oturağa oturtur; gövde çarpışması yaklaşmayı sınırlar.
-    this._model(0, 'sofa_02', -11.9, 7.0, 2.6, 1.04, 0.95, PI / 2, {
-      collider: { minX: -12.5, maxX: -11.4, minZ: 5.7, maxZ: 8.3 },
+    // Sehpa ile kanepe arasında (x ≈ -10.9..-12.1) yürünebilir bir geçiş kalacak kadar geride.
+    this._model(0, 'sofa_02', -12.55, 7.0, 2.6, 1.04, 0.95, PI / 2, {
+      collider: { minX: -13.1, maxX: -12.0, minZ: 5.7, maxZ: 8.3 },
     });
-    this._markSeat(0, -11.9, 7.0, 1.0, 1.12, 2.6, PI / 2, { type: 'seat', tvId: 'living', seat: 'sofa' });
+    this._markSeat(0, -12.55, 7.0, 1.0, 1.12, 2.6, PI / 2, { type: 'seat', tvId: 'living', seat: 'sofa' });
     // Gotik oymalı sehpa (kanepenin önünde, TV sehpası ile kanepe arasında)
     this._model(0, 'gothic_coffee_table', -10.35, 7.0, 1.05, 0.5, 1.55, 0, {
       collider: { minX: -10.9, maxX: -9.8, minZ: 6.2, maxZ: 7.8 },
@@ -1415,7 +1425,9 @@ export class House {
     this._model(0, 'wooden_stool_01', 2.6, -8.65, 0.42, 0.44, 0.42, 0.3, { collide: false });
 
     // ======================= BANYO (x 4..8, z -10..1.2) =======================
-    this._model(0, 'bathtub', 7.25, -8.45, 1.05, 0.62, 2.15, PI / 2, { fallback: 'porcelain' });
+    // Küvet doğu duvarının (x = 8) önünde durur; döndürülmüş gövde 2.15 m eninde olduğundan
+    // merkez x = 6.74 seçilir, böylece doğu ucu duvarın içine gömülmez (duvar yüzü 7.875).
+    this._model(0, 'bathtub', 6.74, -8.45, 1.05, 0.62, 2.15, PI / 2, { fallback: 'porcelain' });
     this._model(0, 'bathroomSink', 4.72, -9.4, 1.0, 0.86, 0.55, 0, { fallback: 'porcelain' });
     this._model(0, 'ornate_mirror_01', 4.72, -9.84, 0.62, 0.9, 0.05, 0, { y: 1.72 - 0.45, collide: false });
     this._model(0, 'painted_wooden_cabinet', 4.57, -6.2, 1.1, 1.45, 0.55, PI / 2);
@@ -1586,7 +1598,7 @@ export class House {
 
     // ======================= BANYO (x -8..-3, z -10..1.2) =======================
     this._rug(1, -5.6, -7.4, 1.7, 1.2, 34, 40, 46);
-    this._model(1, 'bathtub', -3.72, -8.6, 2.2, 0.62, 1.0, PI / 2, { fallback: 'porcelain' });
+    this._model(1, 'bathtub', -3.84, -8.6, 2.2, 0.62, 1.0, PI / 2, { fallback: 'porcelain' });
     this._model(1, 'rubber_duck_toy', -3.6, -7.9, 0.16, 0.2, 0.2, 0.9, { y: 0.13, collide: false });
     this._model(1, 'bathroomSink', -7.3, -9.42, 1.0, 0.86, 0.56, 0, { fallback: 'porcelain' });
     this._model(1, 'bathroomMirror', -7.3, -9.84, 0.72, 0.92, 0.06, 0, { y: 1.12, collide: false });
@@ -2525,7 +2537,7 @@ export class House {
     this._battery(2, 'b-f2-08', 1.2, 0.76, -8.42); // tavan arası sandığı
 
     // ---- NOTLAR ----
-    const N = Object.fromEntries(NOTES.map((n) => [n.id, n]));
+    const N = Object.fromEntries(getNotes().map((n) => [n.id, n]));
     this._note(0, 3.42, 0.97, 8.85, N['n-f0-foyer']);
     this._note(0, -10.9, 0.82, -8.38, N['n-f0-study']);
     this._note(0, -7.2, 0.92, 0.78, N['n-f0-bedroom']);
@@ -2640,6 +2652,7 @@ export class House {
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
+    this.dustMat = mat;
     this.dust = new THREE.Points(geo, mat);
     this.scene.add(this.dust);
   }
@@ -2706,6 +2719,22 @@ export class House {
     this.lightningTime = 0.55;
   }
 
+  /** Rastgele k???k bir e?yay? sarsar (ev olay?). Oyuncuya ?ok yak?n olanlar? atlar. */
+  nudgeProp(floor, playerPos = null) {
+    const cands = this.looseProps.filter((p) => p.floor === floor);
+    if (!cands.length) return null;
+    const pool = playerPos
+      ? cands.filter((p) => Math.hypot(p.x - playerPos.x, p.z - playerPos.z) > 1.4)
+      : cands;
+    const list = pool.length ? pool : cands;
+    const p = list[Math.floor(Math.random() * list.length)];
+    p.t = 0;
+    p.dur = 1.15;
+    p.amp = 0.22 + Math.random() * 0.16;
+    p.spin = (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.6);
+    return { x: p.x, z: p.z };
+  }
+
   setBlackout(on) {
     this.blackout = on;
     const all = [...this.bulbs, ...this.windowLights];
@@ -2741,6 +2770,11 @@ export class House {
         b.userData.walk += dt;
         const n = Math.sin(b.userData.walk * 7.3) * Math.sin(b.userData.walk * 3.1 + 1.7);
         b.intensity = b.userData.base * (0.82 + 0.18 * n) * (Math.random() < 0.003 ? 0.15 : 1);
+      }
+      // Dışarıdaki fırtınanın pencerelere vuran soğuk ışığı hafifçe soluklanır.
+      for (let i = 0; i < this.windowLights.length; i++) {
+        const w = this.windowLights[i];
+        w.intensity = w.userData.base * (0.9 + 0.1 * Math.sin(t * 1.15 + i * 1.7));
       }
     }
 
@@ -2783,13 +2817,34 @@ export class House {
     }
 
     // toz süzülmesi
+    // sars?lan k???k e?yalar (ev olaylar?)
+    for (const pr of this.looseProps) {
+      if (pr.t < 0) continue;
+      pr.t += dt;
+      const k = Math.min(1, pr.t / pr.dur);
+      const decay = Math.pow(1 - k, 2);
+      const wob = Math.sin(pr.t * 26) * pr.amp * decay;
+      pr.mesh.rotation.z = pr.baseRot.z + wob;
+      pr.mesh.rotation.x = pr.baseRot.x + Math.cos(pr.t * 21) * pr.amp * 0.6 * decay;
+      pr.mesh.rotation.y = pr.baseRot.y + pr.spin * k * (1 - k) * 2;
+      pr.mesh.position.y = pr.baseY + Math.abs(Math.sin(pr.t * 15)) * 0.035 * decay;
+      if (pr.t >= pr.dur) {
+        pr.t = -1;
+        pr.mesh.rotation.copy(pr.baseRot);
+        pr.mesh.position.y = pr.baseY;
+      }
+    }
+
     const p = this.dust.geometry.attributes.position;
     for (let i = 0; i < p.count; i++) {
-      let y = p.getY(i) - dt * 0.045;
+      let y = p.getY(i) - dt * (0.04 + (i % 7) * 0.002);
       if (y < 0.05) y = FLOOR_H * 3 - 0.2;
       p.setY(i, y);
-      p.setX(i, p.getX(i) + Math.sin(t * 0.6 + i) * dt * 0.012);
+      p.setX(i, p.getX(i) + Math.sin(t * 0.6 + i) * dt * 0.018);
+      p.setZ(i, p.getZ(i) + Math.cos(t * 0.45 + i * 1.7) * dt * 0.012);
     }
     p.needsUpdate = true;
+    // Tozun ışıkta görünürlüğü çok yavaş bir nefes gibi dalgalanır.
+    if (this.dustMat) this.dustMat.opacity = 0.36 + 0.07 * Math.sin(t * 0.7);
   }
 }

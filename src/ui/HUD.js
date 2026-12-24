@@ -1,4 +1,5 @@
 import { grainDataURL } from '../world/Textures.js';
+import { tf } from '../data/content.js';
 
 const KEY_GLYPH = '⚿';
 
@@ -28,7 +29,10 @@ export class HUD {
     };
     if (this.el.grain) this.el.grain.style.backgroundImage = `url(${grainDataURL()})`;
     this._grainPhase = 0;
+    this.reducedMotion = false;
+    this.lowFlash = false;
     this._grainTimer = setInterval(() => {
+      if (document.body.classList.contains('no-grain')) return;
       // shuffle the noise tile every other frame — analog film feel
       this._grainPhase = (this._grainPhase + 1) % 4;
       const x = (this._grainPhase * 53) % 160;
@@ -67,7 +71,7 @@ export class HUD {
       el.appendChild(span);
       if (i < total - 1) el.appendChild(document.createTextNode(' '));
     }
-    el.setAttribute('aria-label', `${count} / ${total} anahtar`);
+    el.setAttribute('aria-label', tf('keysAria', count, total));
   }
 
   setBattery(pct) {
@@ -130,17 +134,25 @@ export class HUD {
   flash(color = '#fff', peak = 0.55, ms = 130) {
     const f = this.el.flash;
     if (!f) return;
+    // Işığa duyarlı oyuncular için ani patlamaları yumuşat.
+    const p = this.lowFlash ? Math.min(peak * 0.22, 0.14) : peak;
     f.style.background = color;
-    f.style.opacity = peak;
+    f.style.opacity = p;
     setTimeout(() => {
       f.style.opacity = 0;
     }, ms);
   }
 
   shake() {
+    if (this.reducedMotion) return;
     document.body.classList.remove('shake');
     void document.body.offsetWidth; // restart the CSS animation
     document.body.classList.add('shake');
+  }
+
+  /** Dil değişince önbelleğe alınmış HUD metinlerini tazeler. */
+  refreshLanguage() {
+    this._last = {};
   }
 
   setDanger(on) {
@@ -150,7 +162,7 @@ export class HUD {
   }
 
   showNote(title, text) {
-    if (this.el.noteTitle) this.el.noteTitle.textContent = title || 'Not';
+    if (this.el.noteTitle) this.el.noteTitle.textContent = title || tf('noteFallback');
     if (this.el.noteText) this.el.noteText.textContent = text || '';
     this.el.noteOverlay?.classList.remove('hidden');
   }

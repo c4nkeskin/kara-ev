@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { ROOMS, BOUNDS } from '../world/House.js';
-import { TEXT } from '../data/content.js';
+import { tf } from '../data/content.js';
+import { DEFAULT_GHOST_PROFILE } from '../data/ghostProfiles.js';
 
 function inZone(pos, z) {
   return pos.x >= z.minX && pos.x <= z.maxX && pos.z >= z.minZ && pos.z <= z.maxZ;
@@ -8,16 +9,23 @@ function inZone(pos, z) {
 
 /**
  * Orchestrates dread: one-shot scripted scares per room (across all three floors),
- * plus a randomized ambient event scheduler that keeps the air heavy between the big hits.
+ * plus a randomized ambient event scheduler that keeps the air heavy between the big hits,
+ * and profile-weighted "house events" (sounds, lights, doors, small props) that make each
+ * ghost personality feel different.
  */
 export class ScareDirector {
   constructor(game) {
     this.game = game;
+    this.profile = game.ghostProfile || DEFAULT_GHOST_PROFILE;
     this.fired = new Set();
     this.ambientTimer = 9 + Math.random() * 8; // first ambient event comes early
+    this.distantTimer = 20 + Math.random() * 18; // subtle far-off house settling
+    this.houseEventTimer = 12 + Math.random() * 8;
     this.lightningTimer = 14 + Math.random() * 14;
     this.stalkTimer = 10 + Math.random() * 8; // grace period after the 2nd key
     this.chairAnim = null;
+    this.eventCount = 0;
+    this.lastEvent = null;
 
     const [f0, f1, f2] = ROOMS;
     this.triggers = [
@@ -147,6 +155,107 @@ export class ScareDirector {
     else player.flashlightFlicker(0.6);
   }
 
+  /** Oyuncuya uzaktan gelen çok hafif ev sesleri (atmosfer). */
+  _distantAmbient() {
+    const { audio } = this.game;
+    const pan = Math.random() * 2 - 1;
+    const roll = Math.random();
+    if (roll < 0.42) audio.creak(0.26 + Math.random() * 0.18);
+    else if (roll < 0.74) audio.thump(0.12 + Math.random() * 0.1);
+    else audio.whisper(pan * 0.8);
+  }
+
+  /* ---------------- personality-weighted house events ---------------- */
+
+  _pickHouseEvent() {
+    const w = this.profile.eventWeights || { sound: 0.4, light: 0.3, door: 0.2, prop: 0.1 };
+    const entries = Object.entries(w).filter(([, v]) => v > 0);
+    const total = entries.reduce((s, [, v]) => s + v, 0);
+    let r = Math.random() * total;
+    for (const [kind, v] of entries) {
+      r -= v;
+      if (r <= 0) return kind;
+    }
+    return entries[0]?.[0] || 'sound';
+  }
+
+  _eventSound(player) {
+    const { audio } = this.game;
+    const pan = Math.random() * 2 - 1;
+    const roll = Math.random();
+    if (roll < 0.32) audio.whisper(pan);
+    else if (roll < 0.6) audio.creak(0.45 + Math.random() * 0.35);
+    else if (roll < 0.82) audio.thump(0.22 + Math.random() * 0.25);
+    else if (roll < 0.93) audio.doorCreak();
+    else audio.staticBurst(0.16 + Math.random() * 0.12);
+    return 'sound';
+  }
+
+  _eventLight() {
+    const { house, player } = this.game;
+    house.flickerAll(0.6 + Math.random() * 0.7);
+    if (Math.random() < 0.3) player.flashlightFlicker(0.35 + Math.random() * 0.25);
+    return 'light';
+  }
+
+  _eventDoor(player) {
+    const { house, audio } = this.game;
+    const doors = [];
+    for (const d of Object.values(house.props)) {
+      if (d && typeof d.toggle === 'function' && d !== house.props.frontDoor && !doors.includes(d)) doors.push(d);
+    }
+    if (!doors.length) return null;
+    const usable = doors.filter((d) => {
+      if (d.floor !== player.floor) return true;
+      const dist = Math.hypot(d.hingeX - player.position.x, d.wallZ - player.position.z);
+      return dist > 2.2;
+    });
+    if (!usable.length) return null;
+    // aynı kattaki kapılar iki kat daha olası
+    const same = usable.filter((d) => d.floor === player.floor);
+    const pool = same.length && Math.random() < 0.65 ? same : usable;
+    const door = pool[Math.floor(Math.random() * pool.length)];
+    const open = !door.isOpen;
+    door.setOpen(open, 2.2 + Math.random() * 0.8);
+    audio.doorCreak();
+    return 'door';
+  }
+
+  _eventProp(player) {
+    const { house, audio } = this.game;
+    const r = house.nudgeProp(player.floor, player.position);
+    if (!r) return null;
+    audio.thump(0.28 + Math.random() * 0.18);
+    if (Math.random() < 0.4) audio.click();
+    return 'prop';
+  }
+
+  _houseEvent(dt, player) {
+    const game = this.game;
+    if (game.chaseActive || game.keysFound < 1) return;
+    this.houseEventTimer -= dt;
+    if (this.houseEventTimer > 0) return;
+    const rate = Math.max(0.5, this.profile.eventRate || 1);
+    this.houseEventTimer = (11 + Math.random() * 10) / rate;
+    if (player.floor !== undefined && game.ghost && game.ghost.mode === 'chase') return;
+
+    const kind = this._pickHouseEvent();
+    const busy = game.hud?.noteOpen || game.tv?.isFocused?.();
+    let done = null;
+    if (kind === 'light') {
+      done = this._eventLight(player);
+    } else if (kind === 'prop') {
+      if (!busy && !game.sitting) done = this._eventProp(player);
+    } else if (kind === 'door') {
+      if (!busy && !game.sitting) done = this._eventDoor(player);
+    } else {
+      done = this._eventSound(player);
+    }
+    if (!done) done = this._eventSound(player);
+    this.eventCount++;
+    this.lastEvent = done;
+  }
+
   /* ---------------- the storm ---------------- */
 
   _lightning() {
@@ -160,11 +269,12 @@ export class ScareDirector {
   /* ---------------- stalking phase (after 2nd key) ---------------- */
 
   _maybeStartStalk(dt, player) {
-    const { ghost, audio, hud, player: _p } = this.game;
+    const { ghost, audio, hud } = this.game;
+    const prof = this.profile;
     if (this.game.keysFound < 2 || this.game.chaseActive || ghost.mode !== 'hidden') return;
     this.stalkTimer -= dt;
     if (this.stalkTimer > 0) return;
-    this.stalkTimer = 24 + Math.random() * 20;
+    this.stalkTimer = prof.stalkMin + Math.random() * (prof.stalkMax - prof.stalkMin);
     // he manifests ~8m away on the player's floor and drifts toward you
     let x = 0;
     let z = 0;
@@ -179,10 +289,10 @@ export class ScareDirector {
       x = player.position.x < 0 ? BOUNDS.maxX - 1.5 : BOUNDS.minX + 1.5;
       z = player.position.z < 0 ? BOUNDS.maxZ - 1.5 : BOUNDS.minZ + 1.5;
     }
-    ghost.startStalk(new THREE.Vector3(x, 0, z), 20, player.floor);
+    ghost.startStalk(new THREE.Vector3(x, 0, z), prof.stalkLife, player.floor);
     audio.growl();
     audio.staticBurst(0.25);
-    hud.toast(TEXT.stalkWarning, 3200);
+    hud.toast(tf('stalkWarning'), 3200);
   }
 
   /* ---------------- update ---------------- */
@@ -203,6 +313,14 @@ export class ScareDirector {
     }
 
     this._maybeStartStalk(dt, player);
+    this._houseEvent(dt, player);
+
+    // Oyun sessiz başlangıçtan çıktıysa uzaktan gelen hafif ev sesleri.
+    this.distantTimer -= dt;
+    if (this.distantTimer <= 0) {
+      this.distantTimer = 24 + Math.random() * 22;
+      if (this.game.state === 'playing' && !this.game.dormant && !this.game.chaseActive) this._distantAmbient();
+    }
 
     if (!this.game.chaseActive) {
       this.ambientTimer -= dt;

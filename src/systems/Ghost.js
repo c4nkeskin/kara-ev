@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { ghostFaceTexture } from '../world/Textures.js';
 import { BOUNDS, FLOOR_H, STAIRS } from '../world/House.js';
+import { DEFAULT_GHOST_PROFILE } from '../data/ghostProfiles.js';
 
 const CHASE_SPEED = 3.3;
 const STALK_SPEED = 1.25;
@@ -31,8 +32,12 @@ export class Ghost {
     this.burning = false;
     this.banishCount = 0;
     this.traversing = false;
+    this.profile = DEFAULT_GHOST_PROFILE;
+    this.teleportTimer = 0;
+    this.onTeleport = null;
 
     this._build();
+    this.setProfile(DEFAULT_GHOST_PROFILE);
     this.group.visible = false;
     scene.add(this.group);
   }
@@ -48,6 +53,7 @@ export class Ghost {
         transparent: true,
         opacity,
       });
+      m.userData.baseOpacity = opacity;
       this.shroudMats.push(m);
       return m;
     };
@@ -142,6 +148,29 @@ export class Ghost {
     this.group.add(this.smoke);
   }
 
+  /** Kişilik profilini uygular: hız, ışık dayanıklılığı, görünüm ve davranış. */
+  setProfile(profile) {
+    this.profile = profile || DEFAULT_GHOST_PROFILE;
+    const p = this.profile;
+    const shade = p.opacity / 0.94;
+    for (const m of this.shroudMats) {
+      const base = m.userData.baseOpacity ?? 0.94;
+      m.userData.maxOpacity = Math.min(1, base * shade);
+      m.opacity = m.userData.maxOpacity;
+    }
+    if (this.faceMat) {
+      this.faceMat.opacity = Math.min(1, 0.96 * shade);
+      this._faceMaxOpacity = this.faceMat.opacity;
+    }
+    if (this.eyeLight) {
+      this.eyeLight.color.setHex(p.eyeColor);
+      this.eyeLight.intensity = p.eyeIntensity;
+    }
+    if (this.group) this.group.scale.setScalar(p.scale);
+    this.teleportTimer = p.teleport ? p.teleport.min + Math.random() * (p.teleport.max - p.teleport.min) : 0;
+    return p;
+  }
+
   /* ---------------- states ---------------- */
 
   _place(x, z, floor) {
@@ -191,7 +220,8 @@ export class Ghost {
   applyBurn(dt) {
     if (!this.engaged) return null;
     this.burning = true;
-    const burnTime = this.mode === 'chase' ? BURN_TIME_CHASE : BURN_TIME_STALK;
+    const p = this.profile || DEFAULT_GHOST_PROFILE;
+    const burnTime = this.mode === 'chase' ? p.burnChase : p.burnStalk;
     this.burnMeter += dt / burnTime;
     if (this.burnMeter >= 1) {
       this._banish();
@@ -210,7 +240,7 @@ export class Ghost {
     this.burning = false;
     if (this.mode === 'chase') {
       this.mode = 'banished';
-      this.banishTimer = BANISH_DOWNTIME;
+      this.banishTimer = (this.profile || DEFAULT_GHOST_PROFILE).banishDowntime;
       this.group.visible = false;
     } else {
       this.vanish();
@@ -300,6 +330,8 @@ export class Ghost {
     }
     if (this.mode === 'hidden') return false;
 
+    const prof = this.profile || DEFAULT_GHOST_PROFILE;
+
     // face the player
     const dx = pPos.x - this.group.position.x;
     const dz = pPos.z - this.group.position.z;
@@ -308,10 +340,11 @@ export class Ghost {
 
     // uneasy hover + breathing scale
     this.bobClock += dt;
-    const bob = Math.sin(this.bobClock * 1.7) * 0.06;
+    const bob = Math.sin(this.bobClock * 1.7) * prof.bobAmp;
     this.group.position.y = this.floor * FLOOR_H + bob;
     const breathe = 1 + Math.sin(this.bobClock * 2.3) * 0.02;
-    this.group.scale.set(breathe, 1 / breathe, breathe);
+    const sc = prof.scale;
+    this.group.scale.set(breathe * sc, (1 / breathe) * sc, breathe * sc);
 
     // tatters flutter
     for (const s of this.strips) {
@@ -328,19 +361,23 @@ export class Ghost {
     this.faceClock -= dt;
     if (this.faceClock <= 0) {
       this.faceMat.map = this.faces[Math.floor(Math.random() * this.faces.length)];
-      this.faceClock = this.mode === 'chase' ? 0.08 + Math.random() * 0.25 : 0.4 + Math.random() * 1.2;
+      this.faceClock =
+        (this.mode === 'chase' ? 0.08 + Math.random() * 0.25 : 0.4 + Math.random() * 1.2) / (prof.faceRate || 1);
     }
     // burning: he recoils, eyes white out, body thrashes
     if (this.burning) {
-      this.eyeLight.intensity = 4 + Math.random() * 4;
+      this.eyeLight.intensity = prof.eyeIntensity + 2.2 + Math.random() * 4;
       this.eyeLight.color.setHex(0xfff4dd);
       this.group.position.x += (Math.random() - 0.5) * 0.05;
       this.group.position.z += (Math.random() - 0.5) * 0.05;
       for (const m of this.shroudMats) m.opacity = Math.max(0.25, m.opacity - dt * 0.3);
     } else {
-      this.eyeLight.intensity = 1.8;
-      this.eyeLight.color.setHex(0x96b4cc);
-      for (const m of this.shroudMats) m.opacity = Math.min(0.94, m.opacity + dt * 0.5);
+      this.eyeLight.intensity = prof.eyeIntensity;
+      this.eyeLight.color.setHex(prof.eyeColor);
+      for (const m of this.shroudMats) {
+        const maxOp = m.userData.maxOpacity ?? 0.94;
+        m.opacity = Math.min(maxOp, m.opacity + dt * 0.5);
+      }
       this.burnMeter = Math.max(0, this.burnMeter - dt * 0.45);
     }
 
@@ -356,15 +393,38 @@ export class Ghost {
 
     if (this.mode === 'apparition') {
       this.apparitionTimer -= dt;
-      this.group.visible = Math.random() > 0.25;
+      if (prof.flicker) this.group.visible = Math.random() > 0.45;
+      else if (prof.stableApparition) this.group.visible = true;
+      else this.group.visible = Math.random() > 0.25;
       if (this.apparitionTimer <= 0) this.vanish();
       return false;
     }
 
+    // Şaklacı: aynı kattayken kısa aralıklarla senin çevrene ışınlanır.
+    if (prof.teleport && this.floor === pFloor && !this.burning && this.mode !== 'banished') {
+      this.teleportTimer -= dt;
+      if (this.teleportTimer <= 0) {
+        this.teleportTimer = prof.teleport.min + Math.random() * (prof.teleport.max - prof.teleport.min);
+        for (let i = 0; i < 12; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const r = prof.teleport.dist * (1.65 + Math.random() * 0.9);
+          const nx = pPos.x + Math.cos(a) * r;
+          const nz = pPos.z + Math.sin(a) * r;
+          if (nx > BOUNDS.minX + 1 && nx < BOUNDS.maxX - 1 && nz > BOUNDS.minZ + 1 && nz < BOUNDS.maxZ - 1) {
+            this.group.position.x = nx;
+            this.group.position.z = nz;
+            this.group.visible = true;
+            if (typeof this.onTeleport === 'function') this.onTeleport(nx, nz, this.floor);
+            break;
+          }
+        }
+      }
+    }
+
     // ----- movement: glides through walls, lurching, never smooth -----
     const slow = this.burning ? 0.3 : 1;
-    const base = this.mode === 'chase' ? CHASE_SPEED : STALK_SPEED;
-    const lurch = 1 + Math.sin(this.bobClock * 8.5) * 0.55; // surging gait
+    const base = this.mode === 'chase' ? prof.chaseSpeed : prof.stalkSpeed;
+    const lurch = 1 + Math.sin(this.bobClock * 8.5) * prof.lurch; // surging gait
     const step = base * slow * lurch * dt;
 
     if (this.floor !== pFloor) {
@@ -398,7 +458,7 @@ export class Ghost {
         if (this.mode === 'chase') {
           const px = -dz / dist;
           const pz = dx / dist;
-          const sway = Math.sin(this.bobClock * 2.7) * 0.5 * dt;
+          const sway = Math.sin(this.bobClock * 2.7) * prof.sway * dt;
           this.group.position.x += px * sway;
           this.group.position.z += pz * sway;
         }
@@ -412,7 +472,7 @@ export class Ghost {
         return false;
       }
       // stalker is patient — solid, slow, staring
-      if (!this.traversing) this.group.visible = true;
+      if (!this.traversing) this.group.visible = prof.flicker ? Math.random() > 0.1 : true;
     } else {
       // chase: corrupted-frame strobing
       this.flickerClock -= dt;
@@ -422,6 +482,6 @@ export class Ghost {
       }
     }
 
-    return this.floor === pFloor && dist < CATCH_DIST;
+    return this.floor === pFloor && dist < prof.catchDist;
   }
 }

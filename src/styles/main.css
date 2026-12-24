@@ -1932,3 +1932,114 @@ body.tv-sit .tv-url-msg {
     margin-top: 18px;
   }
 }
+
+/* ---------------------------------------------------------------------
+   Erişilebilirlik
+   --------------------------------------------------------------------- */
+.set-section {
+  margin-top: 20px;
+  padding-bottom: 6px;
+  font-family: var(--sans);
+  font-size: 0.68rem;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--brass);
+  border-bottom: 1px solid var(--line);
+}
+
+body.reduce-motion *,
+body.reduce-motion *::before,
+body.reduce-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+
+body.reduce-motion #scare-face img {
+  animation: none !important;
+  transform: scale(1.25);
+  translate: 0 0;
+}
+
+body.reduce-motion body.shake canvas#game,
+body.reduce-motion.shake canvas#game {
+  animation: none !important;
+}
+
+body.reduce-motion #vignette.danger {
+  animation: none !important;
+}
+
+body.low-flash #flash {
+  transition: opacity 0.3s ease-out;
+}
+
+body.low-flash #scare-face img {
+  filter: brightness(0.78);
+}
+
+body.large-text .menu-btn {
+  font-size: 1.12em;
+}
+
+body.large-text .pause-sub,
+body.large-text .pause-hint,
+body.large-text .title-story,
+body.large-text .controls,
+body.large-text .title-credit,
+body.large-text .warn,
+body.large-text .set-row label,
+body.large-text .set-row select,
+body.large-text .set-row output,
+body.large-text .set-note,
+body.large-text .modal-card p,
+body.large-text .modal-card li,
+body.large-text .end-screen p,
+body.large-text .ending-credit,
+body.large-text #objective,
+body.large-text #objective-hint,
+body.large-text #prompt,
+body.large-text #toast,
+body.large-text #note-paper,
+body.large-text #tv-now-title,
+body.large-text #tv-now-sub,
+body.large-text .tv-note,
+body.large-text .tv-queue-list,
+body.large-text .tv-results-list,
+body.large-text .tv-url-msg {
+  font-size: 1.14em;
+  line-height: 1.5;
+}
+
+body.large-text #objective,
+body.large-text #prompt,
+body.large-text #toast {
+  max-width: min(860px, 88vw);
+}
+
+body.large-text .pause-card,
+body.large-text .modal-card {
+  width: min(720px, 94vw);
+}
+
+/* Klavye ile gezinme için görünür odak halkaları */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--brass-light);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

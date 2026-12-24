@@ -3,7 +3,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { House, FLOOR_NAMES, TV_SPOTS, STAIRS } from './world/House.js';
+import { House, TV_SPOTS, STAIRS } from './world/House.js';
 import { ghostFaceDataURL } from './world/Textures.js';
 import { Player, EYE_HEIGHT } from './player/Player.js';
 import { AudioEngine } from './systems/AudioEngine.js';
@@ -13,7 +13,8 @@ import { TVSystem } from './systems/TVSystem.js';
 import { HUD } from './ui/HUD.js';
 import { Settings } from './core/Settings.js';
 import { SaveSystem } from './core/SaveSystem.js';
-import { TOTAL_KEYS, BATTERY_REFILL, TEXT } from './data/content.js';
+import { TOTAL_KEYS, BATTERY_REFILL, TEXT, tf, setLanguage, getFloorLabels, getNote, applyStaticI18n } from './data/content.js';
+import { DEFAULT_GHOST_PROFILE, getGhostProfile, pickGhostProfile } from './data/ghostProfiles.js';
 
 const BURN_RANGE = 10;
 const SPAWN = { floor: 0, x: 0, z: 6.4, yaw: 0, pitch: 0.015 };
@@ -48,9 +49,14 @@ export class Game {
     this.takenKeys = new Set();
     this.takenBatteries = new Set();
     this.notesRead = new Set();
+    this._openNoteId = null;
+    this.ghostProfile = DEFAULT_GHOST_PROFILE;
+    this._lastGhostProfileId = null;
     this._timers = [];
 
     this.settings = new Settings();
+    setLanguage(this.settings.data.language);
+    applyStaticI18n();
     this.save = new SaveSystem();
 
     this._setupRenderer();
@@ -62,10 +68,15 @@ export class Game {
     this.player = new Player(this.camera, this.canvas, this.audio);
     this.player.addTo(this.scene);
     this.ghost = new Ghost(this.scene);
+    this.ghost.setProfile(this.ghostProfile);
+    this.ghost.onTeleport = () => {
+      this.audio.staticBurst(0.18);
+      this.player.flashlightFlicker(0.3);
+    };
     this.director = new ScareDirector(this);
 
     this.player.onFloorChange = (floor) => {
-      this.hud.showFloor(FLOOR_NAMES[floor] || '');
+      this.hud.showFloor(getFloorLabels()[floor] || '');
       this.audio.creak(0.3);
     };
 
@@ -207,7 +218,7 @@ export class Game {
       }
       const ok = this._saveGame(true);
       this._toMenu();
-      if (!ok) this.hud.toast('Kayıt yazılamadı.', 2600);
+      if (!ok) this.hud.toast(tf('saveFailed'), 2600);
     });
     $('pause-settings')?.addEventListener('click', () => this._openSettings());
     $('pause-quit')?.addEventListener('click', () => this._toMenu());
@@ -243,6 +254,11 @@ export class Game {
     bindToggle('set-adaptive', 'adaptive');
     bindToggle('set-grain', 'grain');
     bindToggle('set-invert', 'invertY');
+    bindToggle('set-reduced-motion', 'reducedMotion');
+    bindToggle('set-low-flash', 'lowFlash');
+    bindToggle('set-large-text', 'largeText');
+
+    $('set-language')?.addEventListener('change', (e) => s.set('language', e.target.value));
 
     $('set-quality')?.addEventListener('change', (e) => s.set('quality', e.target.value));
 
@@ -285,6 +301,14 @@ export class Game {
     if (g) g.checked = !!d.grain;
     const inv = $('set-invert');
     if (inv) inv.checked = !!d.invertY;
+    const rm = $('set-reduced-motion');
+    if (rm) rm.checked = !!d.reducedMotion;
+    const lf = $('set-low-flash');
+    if (lf) lf.checked = !!d.lowFlash;
+    const lt = $('set-large-text');
+    if (lt) lt.checked = !!d.largeText;
+    const lang = $('set-language');
+    if (lang && document.activeElement !== lang) lang.value = d.language === 'en' ? 'en' : 'tr';
   }
 
   _applyAllSettings() {
@@ -308,11 +332,43 @@ export class Game {
     if (key === null || key === 'grain') {
       document.body.classList.toggle('no-grain', !s.data.grain);
     }
+    if (key === null || key === 'reducedMotion' || key === 'lowFlash' || key === 'largeText') {
+      document.body.classList.toggle('reduce-motion', !!s.data.reducedMotion);
+      document.body.classList.toggle('low-flash', !!s.data.lowFlash);
+      document.body.classList.toggle('large-text', !!s.data.largeText);
+      if (this.hud) {
+        this.hud.reducedMotion = !!s.data.reducedMotion;
+        this.hud.lowFlash = !!s.data.lowFlash;
+      }
+    }
+    if (key === 'language') {
+      setLanguage(s.data.language);
+      applyStaticI18n();
+      this._refreshLanguageUi();
+    }
     if (key === 'quality' || key === 'adaptive' || initial) {
       this._applyQuality();
     }
     if (key === 'tv') {
       /* TVSystem kendi dinleyicisiyle ses düzeyini uygular */
+    }
+  }
+
+  _refreshLanguageUi() {
+    applyStaticI18n();
+    this.hud?.refreshLanguage?.();
+    this._refreshObjective();
+    this._syncDormantUi();
+    if (this._openNoteId) {
+      const n = getNote(this._openNoteId);
+      if (n) this.hud.showNote(n.title, n.text);
+    }
+    this.tv?.refreshLanguage?.();
+    if (this.sitting) {
+      this.hud.showSitHint(true, tf(this._sitSpotId === 'servant' ? 'sitHintBed' : 'sitHintSofa'));
+    }
+    if (this.state === 'playing' && !this.dormant) {
+      this.hud.showFloor(getFloorLabels()[this.player.floor] || '', 2400);
     }
   }
 
@@ -394,7 +450,7 @@ export class Game {
     this.hud.setPrompt(null);
     this.hud.hideNote();
     this.hud.hideJumpscare();
-    this.hud.showFloor(FLOOR_NAMES[this.player.floor] || '', 3800);
+    this.hud.showFloor(getFloorLabels()[this.player.floor] || '', 3800);
     this._refreshObjective();
     this._syncDormantUi();
     this.player.enabled = true;
@@ -404,7 +460,7 @@ export class Game {
     if (!fromSave) {
       this.hud.toast(TEXT.dormantToast, 5200);
     } else {
-      this.hud.toast('Kaldığın yerden devam ediyorsun.', 3200);
+      this.hud.toast(tf('resumed'), 3200);
     }
   }
 
@@ -417,9 +473,9 @@ export class Game {
     document.body.classList.toggle('dormant', this.dormant);
     this.house.setDormantLighting(this.state === 'playing' && this.dormant);
     const save = $('pause-save');
-    if (save) save.textContent = this.dormant ? 'Menüye Dön' : 'Kaydet ve Ana Menü';
+    if (save) save.textContent = this.dormant ? tf('pauseSaveDormant') : tf('pauseSave');
     const sub = document.querySelector('#pause-screen .pause-sub');
-    if (sub) sub.textContent = this.dormant ? 'Ev hâlâ sessiz.' : 'Karanlık seni bekliyor.';
+    if (sub) sub.textContent = this.dormant ? tf('pauseSubDormant') : tf('pauseSub');
     const hint = $('objective-hint');
     if (hint) hint.textContent = this.dormant ? TEXT.dormantHint : '';
   }
@@ -435,13 +491,22 @@ export class Game {
     this.hud.flash('#1a0d04', 0.35, 260);
     this.audio.thump(0.45);
     this.audio.setDroneIntensity(0.2);
+    this._after(2400, this._runId, () => {
+      if (this.state === 'playing' && !this.chaseActive && !this.dormant) {
+        this.hud.toast(tf('profileReveal', tf(this.ghostProfile.nameKey)), 3400);
+      }
+    });
     return true;
   }
 
   /** Yeni oyun: dünyayı başlangıç durumuna döndürür. */
-  _resetRun() {
+  _resetRun(profileId = null) {
     this._clearTimers();
     this.ghost.vanish();
+    const chosen = (profileId && getGhostProfile(profileId)) || pickGhostProfile(this._lastGhostProfileId);
+    this.ghostProfile = chosen;
+    this._lastGhostProfileId = chosen.id;
+    this.ghost.setProfile(chosen);
     this.director = new ScareDirector(this);
     this.house.setBlackout(false);
     // toplanmış anahtar ve pilleri geri koy
@@ -490,7 +555,7 @@ export class Game {
       return;
     }
     if (this.tv.isFocused()) this.tv.exit();
-    this._resetRun();
+    this._resetRun(data.ghostProfile);
     // kayıtta toplanmış eşyaları kaldır
     const keys = new Set(Array.isArray(data.takenKeys) ? data.takenKeys : []);
     const seen = new Set();
@@ -552,6 +617,7 @@ export class Game {
       battery: Number(this.player.battery.toFixed(1)),
       elapsed: Number(this.elapsed.toFixed(1)),
       banishes: this.banishes,
+      ghostProfile: this.ghostProfile?.id || DEFAULT_GHOST_PROFILE.id,
     };
   }
 
@@ -560,7 +626,7 @@ export class Game {
     if (this.sitting) this._setSitting(false);
     const ok = this.save.write(this._serialize());
     this._refreshMenu();
-    if (!silent) this.hud.toast(ok ? 'Oyun kaydedildi.' : 'Kayıt yazılamadı.', 2400);
+    if (!silent) this.hud.toast(ok ? tf('saveOk') : tf('saveFailed'), 2400);
     return ok;
   }
 
@@ -666,6 +732,7 @@ export class Game {
   /* ================================================================ note */
 
   _closeNote() {
+    this._openNoteId = null;
     this.hud.hideNote();
     this.player.enabled = this.state === 'playing' && !this.sitting && !this.tv.isFocused();
   }
@@ -775,7 +842,7 @@ export class Game {
     const sit = spot.sit;
     const stand = spot.standPos;
     if (on) {
-      this._sitLeaveText = spot.id === 'servant' ? 'Yataktan kalktın.' : 'Kanepeden kalktın.';
+      this._sitLeaveText = spot.id === 'servant' ? tf('sitLeaveBed') : tf('sitLeaveSofa');
       this.sitting = true;
       this._flashBeforeSit = this.player.flashlightOn;
       this.player.flashlightOn = false;
@@ -784,12 +851,14 @@ export class Game {
       this._applySitView(spot);
       document.body.classList.add('tv-sit');
       this.tv.setSitting(true);
-      this.hud.showSitHint(true, spot.id === 'servant' ? 'Yataktan kalk' : 'Kanepeden kalk');
+      this._sitSpotId = spot.id;
+      this.hud.showSitHint(true, tf(spot.id === 'servant' ? 'sitHintBed' : 'sitHintSofa'));
       this.hud.setPrompt(null);
       this.player.enabled = false;
       this.player.lookEnabled = false;
     } else {
       this.sitting = false;
+      this._sitSpotId = null;
       if (this.player.battery > 0 && this._flashBeforeSit !== false) this.player.flashlightOn = true;
       this.player.standAt(stand.x, stand.z);
       this.player.yaw = stand.yaw;
@@ -860,12 +929,11 @@ export class Game {
     this.save.clear();
     this._refreshMenu();
 
-    const banishLine =
-      this.banishes > 0 ? `<br/>Onu el fenerinle ${this.banishes} kez geri püskürttün.` : '';
-    const bestLine = best !== null ? `<br/>${isBest ? 'Yeni en iyi süre!' : 'En iyi süre:'} ${fmtClock(best)}` : '';
+    const banishLine = this.banishes > 0 ? tf('winBanish', this.banishes) : '';
+    const bestLine = best !== null ? `<br/>${isBest ? tf('winBestNew') : tf('winBest')} ${fmtClock(best)}` : '';
     const stats = $('win-stats');
     if (stats) {
-      stats.innerHTML = `Beş anahtarı da buldun ve karanlıktan çıktın.${banishLine}<br/>Evde geçen süre: ${fmtClock(seconds)}${bestLine}`;
+      stats.innerHTML = tf('winBody', banishLine, fmtClock(seconds), bestLine);
     }
     this.hud.hide();
     this.hud.setDanger(false);
@@ -900,13 +968,16 @@ export class Game {
         this.hud.toast(awoke ? `${TEXT.dormantAwake} ${TEXT.batteryTaken}` : TEXT.batteryTaken, awoke ? 4200 : undefined);
         this._saveGame(true);
         break;
-      case 'note':
+      case 'note': {
         this.audio.click();
         this.notesRead.add(info.id);
-        this.hud.showNote(info.title, info.text);
+        const n = getNote(info.id) || info;
+        this._openNoteId = info.id;
+        this.hud.showNote(n.title, n.text);
         this.player.enabled = false;
         this.player.clearKeys();
         break;
+      }
       case 'door':
         this.audio.doorCreak();
         info.door.toggle();
@@ -917,7 +988,7 @@ export class Game {
           info.door.setOpen(true, 1.4);
           this.escaping = true;
           this.hud.setObjective(TEXT.objectiveFrontDoor);
-          this.hud.toast('Kapı açıldı. Koş!', 2600);
+          this.hud.toast(tf('frontDoorOpen'), 2600);
         } else {
           this.audio.lockedRattle();
           this.hud.toast(TEXT.keyLocked(this.keysFound), 3200);
@@ -1113,21 +1184,21 @@ export class Game {
             const type = info?.type;
             this.hud.setPrompt(
               type === 'key'
-                ? 'Anahtarı al'
+                ? tf('promptKey')
                 : type === 'battery'
-                  ? 'Pilleri al'
+                  ? tf('promptBattery')
                   : type === 'note'
-                    ? 'Oku'
+                    ? tf('promptNote')
                     : type === 'frontdoor'
                       ? this.keysFound >= TOTAL_KEYS
-                        ? 'Ön kapıyı aç'
-                        : 'Ön kapı'
+                        ? tf('promptFrontDoor')
+                        : tf('promptFrontDoorLocked')
                       : type === 'tv'
                         ? TEXT.tvHint
                         : type === 'seat'
                           ? info.seat === 'bed'
-                            ? 'Yatakta TV izle'
-                            : 'Kanepede TV izle'
+                            ? tf('promptSeatBed')
+                            : tf('promptSeatSofa')
                         : type === 'door'
                           ? TEXT.door
                           : null,
@@ -1188,7 +1259,7 @@ export class Game {
     this.player.reset(Math.max(0, Math.min(2, floor)), x, z, yaw, pitch);
     this.camera.fov = BASE_FOV;
     this.camera.updateProjectionMatrix();
-    this.hud.showFloor(FLOOR_NAMES[this.player.floor] || '', 2400);
+    this.hud.showFloor(getFloorLabels()[this.player.floor] || '', 2400);
   }
 
   debugLook(on = true) {
@@ -1209,11 +1280,14 @@ export class Game {
       escaping: this.escaping,
       banishes: this.banishes,
       elapsed: Number(this.elapsed.toFixed(1)),
+      ghostProfile: this.ghostProfile?.id || null,
+      ghostProfileName: tf(this.ghostProfile?.nameKey || ''),
       sitting: this.sitting,
       stair: this.player.stair ? { id: this.player.stair.s.id, dir: this.player.stair.dir, y: Number(this.player.stairY.toFixed(2)) } : null,
       battery: Number(this.player.battery.toFixed(1)),
       flashlightOn: this.player.flashlightOn,
-      ghost: { mode: this.ghost.mode, floor: this.ghost.floor, x: Number(this.ghost.group.position.x.toFixed(2)), z: Number(this.ghost.group.position.z.toFixed(2)) },
+      ghost: { mode: this.ghost.mode, floor: this.ghost.floor, x: Number(this.ghost.group.position.x.toFixed(2)), z: Number(this.ghost.group.position.z.toFixed(2)), profile: this.ghost.profile?.id || null, speed: this.ghost.mode === 'chase' ? this.ghost.profile?.chaseSpeed : this.ghost.profile?.stalkSpeed },
+      director: { lastEvent: this.director?.lastEvent ?? null, eventCount: this.director?.eventCount ?? 0, stalkTimer: this.director ? Number(this.director.stalkTimer.toFixed(1)) : null },
       fps: Number(this._fps.value.toFixed(1)),
       pixelRatio: Number(this.renderer.getPixelRatio().toFixed(2)),
       interactables: this.house.interactables.length,
