@@ -171,6 +171,28 @@ export function darkWood() {
   return toTexture(c);
 }
 
+/** Aged mahogany for panel doors and joinery trims (lighter than darkWood so it reads in dim light). */
+export function mahogany() {
+  const c = makeCanvas(256, 256);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#7a4a2a';
+  ctx.fillRect(0, 0, 256, 256);
+  for (let g = 0; g < 70; g++) {
+    const gy = rand(0, 256);
+    const dark = Math.random() < 0.6;
+    ctx.strokeStyle = dark
+      ? `rgba(${rand(24, 52)},${rand(12, 28)},${rand(6, 14)},${rand(0.25, 0.6)})`
+      : `rgba(${rand(140, 172)},${rand(90, 116)},${rand(50, 68)},${rand(0.08, 0.22)})`;
+    ctx.lineWidth = rand(0.5, 2.2);
+    ctx.beginPath();
+    ctx.moveTo(0, gy);
+    for (let x = 0; x <= 256; x += 24) ctx.lineTo(x, gy + rand(-3, 3));
+    ctx.stroke();
+  }
+  speckle(ctx, 0, 0, 256, 256, 420, 0.14);
+  return toTexture(c);
+}
+
 /** Worn fabric for sofa / bed. */
 export function fabric(baseR = 46, baseG = 38, baseB = 40) {
   const c = makeCanvas(256, 256);

@@ -23,18 +23,18 @@ const TV_MIN_ATTEN = 0.035;
 const TV_NEAR_DIST = 1.2;
 const TV_NEAR_NORM = 1 + Math.pow(TV_NEAR_DIST / TV_NEAR_REF, TV_FALLOFF_EXP);
 
-// CSS3D ekran yüzeyi tam 16:9 (1280x720) ve TV'nin ekran düzleminin (spot) tam üstünde durur.
-// WebGL çerçevesi ekranın dışında kalır; ekran ile çerçeve arasında boşluk ya da kayma olmaz.
+// CSS3D ekran yüzeyi: taban genişlik 1280 px, yükseklik televizyonun cam açıklığının
+// oranına göre değişir; ekran düzlemi TV'nin ekran düzleminin (spot) tam üstünde durur.
+// YouTube görüntüsü ekranı kenardan kenara tamamen kaplar: 16:9 yüzey açıklığın
+// en-boy oranına gerilir; görüntünün tamamı görünür, siyah bant ve kırpma olmaz.
 const SCREEN_PX_W = 1280;
 const SCREEN_PX_H = 720;
 const CSS_BACK_OFFSET = 0; // ekran = TV'nin ekran düzlemi
 const CSS_COVER_OFFSET = -0.012; // bekleme perdesi ekranın 1,2 cm önünde (ekranın üstünü örter)
 const COVER_UI_OFFSET = 0.002; // arayüz perdesi ekranın 2 mm önünde: dört köşe ekranla birebir örtüşür
-// Arayüz perdesi 1280x720 taban boyutundadır; ekranın dört köşesinin izdüşümüne
-// perspektif doğru bir homografi (matrix3d) ile oturtulur. Böylece yandan bakışta
-// dikdörtgen bir kutuya sıkışıp "dikey şerit" gibi görünmez.
+// Arayüz perdesi 1280 px taban genişliğindedir; yüksekliği ekranın oranına göre seçilir.
+// Ekranın dört köşesinin izdüşümüne perspektif doğru bir homografi (matrix3d) ile oturtulur.
 const COVER_BASE_W = 1280;
-const COVER_BASE_H = 720;
 
 // Kanepe/yatak modundaki yakınlaştırma (FOV çarpanı): 1 = varsayılan, büyük = daha yakın.
 const ZOOM_MIN = 0.8;
@@ -151,8 +151,9 @@ export class TVSystem {
     // --- TV ekranı (CSS3D düzlemi): tek DOM öğesi, görünen televizyona taşınır
     const el = document.createElement('div');
     el.id = 'yt-screen';
-    el.innerHTML = '<div id="yt-player"></div><div id="yt-fallback"></div>';
+    el.innerHTML = '<div id="yt-stage"><div id="yt-player"></div></div><div id="yt-fallback"></div>';
     this.screenEl = el;
+    this.stageEl = el.querySelector('#yt-stage');
     this.screenObj = new CSS3DObject(el);
     this.screenWorldPos = new THREE.Vector3();
     scene.add(this.screenObj);
@@ -257,6 +258,18 @@ export class TVSystem {
   _placeScreenOn(spot) {
     const a = this._axes(spot);
     const scale = spot.screenW / SCREEN_PX_W;
+    const frameH = (SCREEN_PX_W * spot.screenH) / spot.screenW;
+    // Çerçeve, TV'nin cam açıklığıyla aynı oranda. YouTube yüzeyi açıklığın
+    // tamamını kaplayacak şekilde yatay/dikey ölçeklenir: video kırpılmaz, siyah
+    // bant kalmaz; 16:9 olmayan CRT açıklığında görüntü açıklığa gerilir.
+    this.screenEl.style.width = `${SCREEN_PX_W}px`;
+    this.screenEl.style.height = `${frameH}px`;
+    if (this.stageEl) {
+      const scaleY = frameH / SCREEN_PX_H;
+      this.stageEl.style.transform = `translate(-50%, -50%) scale(1, ${scaleY})`;
+    }
+    this.coverEl.style.width = `${SCREEN_PX_W}px`;
+    this.coverEl.style.height = `${frameH}px`;
     const css = this._cssPos(spot, CSS_BACK_OFFSET);
     this.screenObj.scale.setScalar(scale);
     this.screenObj.position.set(css.x, css.y, css.z);
@@ -1707,6 +1720,10 @@ export class TVSystem {
     const spot = this.visibleSpot || this.focusedSpot() || this.audioSpot;
     if (!spot) return;
     const a = this._axes(spot);
+    const baseW = COVER_BASE_W;
+    const baseH = Math.round((baseW * spot.screenH * 100) / spot.screenW) / 100;
+    ui.style.width = `${baseW}px`;
+    ui.style.height = `${baseH}px`;
     const w = spot.screenW / 2;
     const h = spot.screenH / 2;
     const q = this._cssPos(spot, COVER_UI_OFFSET);
@@ -1730,7 +1747,7 @@ export class TVSystem {
       ui.style.visibility = 'hidden';
       return;
     }
-    const m = solveRectHomography(COVER_BASE_W, COVER_BASE_H, dst);
+    const m = solveRectHomography(baseW, baseH, dst);
     if (!m) {
       ui.style.visibility = 'hidden';
       return;

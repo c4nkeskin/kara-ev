@@ -1,5 +1,18 @@
 # Değişiklik Günlüğü
 
+## 1.0.3 — Kara Ev (24 Aralık 2026)
+
+27 oda Poly Haven mobilyalarıyla yeniden düzenlendi; CRT televizyonlar ve yerleşim düzeltmeleri eklendi.
+
+### Yeni
+
+- **27 odanın tamamı yeniden tasarlandı:** Poly Haven (CC0) modelleriyle tüm odalar (mutfak, kütüphane, hizmetçi odası, çamaşır odası, kömürlük, tavan arası, sandık odası, banyolar, kiler, arşiv, çocuk odası, misafir odası, ebeveyn yatak odası vb.) baştan düzenlendi; kapılar panel/kalıp detaylı gerçek kanatlar ve ahşap kasa/pervazlarla yenilendi.
+- **Televizyonlar odaya uygun modellerle yenilendi:** Salon TV'si Poly Haven `Television_01` ahşap kasalı CRT, üst hol TV'si `Television_02` beyaz/gri CRT modeli oldu; hizmetçi odasındaki düz panel TV değişmeden kaldı. Her CRT TV kendi ahşap sehpası, cam açıklığının tamamını kaplayan koyu ekran tabanı, ekranı kenardan kenara dolduran YouTube yüzeyi (16:9 görüntü açıklığın oranına gerilir; görüntünün tamamı görünür, siyah bant ve kırpma olmaz), ışık/parıltı ve sehpa çarpışma kutusuyla yerleştirildi; ekranlar modelin cam açıklığına kenardan kenara hizalandı, üst hol TV'si duvara taşmadan konumlandırıldı ve kanepede/ayakta izleme açıları güncellendi.
+
+### Düzeltmeler
+
+- **Eşya yerleşim hataları:** Mutfakta tezgâhın içine gömülen süpürge batı duvarına taşındı; koridordaki aynı duvarda yan yana duran iki özdeş duvar saati telefonundan ikincisi çerçeveli tabloyla değiştirildi; birinci kat koridorundaki çekmece dolabı doğu merdiven boşluğundan çıkarılıp güney duvarına yerleştirildi; banyo ve dikiş odası kapılarının önünde duran saksılar odaların güneybatı köşesine alındı.
+
 ## 1.0.2 — Kara Ev (23 Aralık 2026)
 
 Sessiz başlangıçta TV odaları artık görünür lambalarla aydınlanır.

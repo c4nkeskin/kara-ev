@@ -4,6 +4,11 @@
 
 Kara Ev'de doku veya yazı tipi dosyası **bulunmaz**: dokular, ışıklar, halılar, kapılar, eşyalar ve arayüz simgeleri çalışma anında Three.js ile prosedürel olarak üretilir; arayüzde sistem yazı tipleri kullanılır. **Sesler** gerçek kayıtlardan (Freesound, CC0 1.0), **mobilya modelleri** ise kamu malı (CC0) bir üçüncü taraf model paketinden gelir:
 
+## Poly Haven mobilya ve eşya modelleri (CC0 1.0)
+
+- **Poly Haven** — CC0 1.0 Universal (kamu malı) — https://polyhaven.com/models  
+  `public/models/polyhaven/` altında 102 adet dokulu, gerçekçi mobilya/eşya modeli (kanepe, koltuk, yataklar, yemek masası, sandalyeler, vitrin/dolap/komodin/şifonyer, kitaplıklar, aynalar, saatler, şamdanlar, avizeler, tablolar, vazolar, mutfak/banyo eşyaları, sandıklar, fıçılar, televizyonlar vb.) her biri kendi klasöründe `.gltf` + `.bin` + difüz dokusuyla durur. Yalnızca glTF'te kullanılan difüz dokusu indirilmiş, normal/ARM haritaları dosya boyutu için ayıklanmıştır (Television_01 modeli difüz dokusuna ek olarak normal ve ARM haritalarıyla birlikte gelir); malzeme ayarları (metalik/pürüzlülük) glTF içinde korunmuştur. Model listesi ve yapımcı adları `public/models/polyhaven/LICENSE-PolyHaven-CC0.txt`, yükleme/kod tarafı `src/world/FurnitureModels.js` (`PH_FURNITURE_NAMES`, `preloadFurniture`) ve yerleşim `src/world/House.js` içindedir. Modeller kulübe/antika ev atmosferine uysun diye yüklemede hafif sıcak-tozlu tonla çarpılır ve `House._model()` ile ölçeklenir.
+
 ## Ses kayıtları
 
 - **Freesound.org kayıtları — CC0 1.0 Universal (kamu malı)** — https://freesound.org  

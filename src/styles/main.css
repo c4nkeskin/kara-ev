@@ -110,14 +110,28 @@ kbd {
   position: relative;
 }
 
-#yt-player,
-#yt-player iframe {
+/* YouTube yüzeyi taban 16:9 (1280x720) boyutta kalır; ekranı kenardan kenara
+   kaplaması için JS tarafından ekran açıklığının oranına gerilir. Görüntünün
+   tamamı görünür; CRT 4:3 açıklığında siyah bant, boşluk ya da kırpma kalmaz. */
+#yt-stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1280px;
+  height: 720px;
+  transform: translate(-50%, -50%) scale(1);
+  transform-origin: center center;
+  pointer-events: none;
+}
+
+#yt-player {
   position: absolute;
   inset: 0;
   width: 100% !important;
   height: 100% !important;
   border: 0;
   pointer-events: none;
+  display: block;
 }
 
 #yt-fallback {

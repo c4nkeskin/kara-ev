@@ -1,0 +1,137 @@
+Poly Haven modelleri (public/models/polyhaven/) — CC0 1.0 Universal (kamu malı)
+Kaynak: https://polyhaven.com/models  |  Lisans: https://creativecommons.org/publicdomain/zero/1.0/
+
+Her modelin yapımcısı (polyhaven.com/a/<id> sayfasında belirtilmiştir):
+
+ArmChair_01 — Kirill Sannikov
+Barrel_01 — Jorge Camacho
+Chandelier_01 — Kirill Sannikov
+Chandelier_02 — Kirill Sannikov
+ClassicConsole_01 — Kirill Sannikov
+ClassicNightstand_01 — Kirill Sannikov
+CoffeeTable_01 — Fernando Quinn
+GothicBed_01 — Kirill Sannikov
+GothicCabinet_01 — Kirill Sannikov
+GothicCommode_01 — Kirill Sannikov
+GreenChair_01 — Kirill Sannikov
+Lantern_01 — Rajil Jose Macatangay
+Ottoman_01 — Caspian Fortune
+Rockingchair_01 — Jorge Camacho
+SchoolChair_01 — Ethan Place
+SchoolDesk_01 — Ethan Place
+Shelf_01 — Gabriel Radić
+Sofa_01 — Kirill Sannikov
+WoodenChair_01 — Jake Mobley
+WoodenTable_01 — Ethan Place
+WoodenTable_02 — Fran Calvente
+WoodenTable_03 — Gabriel Radić
+alarm_clock_01 — Yann Kervran, James Ray Cock
+antique_ceramic_vase_01 — James Ray Cock
+barrel_03 — Serhii Khromov
+barrel_stove — MP
+book_encyclopedia_set_01 — John Malcolm
+brass_candleholders — Tina
+brass_goblets — Tina
+brass_pan_01 — Rico Cilliers
+brass_pot_01 — Rico Cilliers
+brass_pot_02 — Rico Cilliers
+brass_vase_01 — Rico Cilliers
+brass_vase_02 — Rico Cilliers
+can_rusted — Rahul Chaudhary
+cardboard_box_01 — Rahul Chaudhary
+ceramic_pot — Aron Łyczek
+ceramic_vase_01 — James Ray Cock
+chess_set — Riley Queen
+chinese_cabinet — Kirill Sannikov
+chinese_console_table — Kirill Sannikov
+chinese_screen_panels — Kirill Sannikov
+chinese_stool — Kirill Sannikov
+coffee_table_round_01 — Ulan Cabanilla
+dining_chair_02 — James Ray Cock
+dining_table — Aron Łyczek
+drawer_cabinet — Ulan Cabanilla
+electric_stove — Kuutti Siitonen
+fancy_picture_frame_01 — Rob Tuytel, Rico Cilliers
+fancy_picture_frame_02 — Rob Tuytel, Rico Cilliers
+gothic_coffee_table — Ulan Cabanilla
+gothic_statue — Benny Weimer
+handsaw_wood — Konrad Szałankiewicz
+hanging_industrial_lamp — Kuutti Siitonen
+hanging_picture_frame_01 — James Ray Cock
+hanging_picture_frame_02 — James Ray Cock
+industrial_caged_sconce — Ulan Cabanilla
+industrial_wall_sconce — Ulan Cabanilla
+jug_01 — Kuutti Siitonen
+ladder_sectioned_01 — MP
+lantern_chandelier_01 — Kirill Sannikov
+magnifying_glass_01 — Nazar Borodavka
+mantel_clock_01 — Yann Kervran, Rico Cilliers
+marble_bust_01 — Rico Cilliers
+medical_box — Ulan Cabanilla
+metal_office_desk — Ulan Cabanilla
+metal_tool_chest — Yann Kervran, John Hutcheson
+oil_tin — Niklas
+old_bed_frame — Luca B
+old_military_crate — Jack Mavar
+ornate_mirror_01 — James Ray Cock
+painted_wooden_bench — Kirill Sannikov
+painted_wooden_cabinet — Kirill Sannikov
+painted_wooden_cabinet_02 — Kirill Sannikov
+painted_wooden_chair_01 — Kuutti Siitonen
+painted_wooden_chair_02 — Kirill Sannikov
+painted_wooden_shelves — Kirill Sannikov
+painted_wooden_sofa — Kirill Sannikov
+painted_wooden_stool — Kirill Sannikov
+painted_wooden_table — Kirill Sannikov
+planter_pot_clay — Amal Kumar
+pot_enamel_01 — Kuutti Siitonen
+potted_plant_01 — Rico Cilliers
+potted_plant_02 — Rico Cilliers
+round_wooden_table_01 — Ulan Cabanilla
+rubber_duck_toy — Plat251
+side_table_01 — James Ray Cock
+side_table_tall_01 — James Ray Cock
+small_wooden_table_01 — Ulan Cabanilla
+sofa_02 — Kirill Sannikov
+sofa_03 — Fran Calvente
+spinning_wheel_01 — Sofia Pahaoja
+standing_picture_frame_01 — James Ray Cock
+standing_picture_frame_02 — James Ray Cock
+steel_frame_shelves_01 — James Ray Cock
+tea_set_01 — James Ray Cock, Rico Cilliers, Jurita Burger
+television_01 — Gabriel Radić
+television_02 — Benny Weimer
+throw_pillows_01 — Serhii Khromov
+treasure_chest — Rico Cilliers
+vintage_cabinet_01 — Rico Cilliers
+vintage_day_bed — Aron Łyczek
+vintage_flashlight — Omar M. El-Safy
+vintage_grandfather_clock_01 — Yann Kervran, James Ray Cock
+vintage_hand_drill — Yann Kervran, Benjamin McDonnell
+vintage_microscope — Luis José Fernández Rodríguez
+vintage_oil_lamp — Monsta3D
+vintage_radio_transceiver — Mateusz Sadek
+vintage_suitcase — Maximilian Schuster
+vintage_telephone_wall_clock — Adrian C
+vintage_wooden_drawer_01 — James Ray Cock
+wall_clock — PierreB3D
+wicker_basket_01 — Kuutti Siitonen
+wicker_basket_02 — Kuutti Siitonen
+wine_barrel_01 — James Ray Cock
+wine_bottles_01 — Rico Cilliers, Jurita Burger
+wooden_axe — Ulan Cabanilla
+wooden_barrels_01 — James Ray Cock
+wooden_bookshelf_worn — Ulan Cabanilla
+wooden_bowl_02 — Kuutti Siitonen
+wooden_broom — Balen
+wooden_bucket_01 — James Ray Cock
+wooden_bucket_02 — James Ray Cock
+wooden_candlestick — Josh Dean
+wooden_crate_01 — James Ray Cock
+wooden_crate_02 — James Ray Cock, Jurita Burger
+wooden_display_shelves_01 — James Ray Cock
+wooden_ladder — Miroslav Turura
+wooden_military_crate — Prabhjinder Singh
+wooden_stool_01 — Kuutti Siitonen
+wooden_stool_02 — Kuutti Siitonen
+worn_metal_rack — Luca B
