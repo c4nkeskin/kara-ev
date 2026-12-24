@@ -1,5 +1,13 @@
 # Değişiklik Günlüğü
 
+## 1.0.4 — Kara Ev (24 Aralık 2026)
+
+İlk 1.0.3 güncellemesinde açık kalan inceleme modu düzeltmesi.
+
+### Düzeltmeler
+
+- **İnceleme modu tamamen kaldırıldı:** 1.0.3'ün ilk yayınında kalan ve açık bırakıldığında sonraki açılışlarda da açık gelen `F9` inceleme modu koddan ve arayüzden tamamen çıkarıldı. Bu sürüm, hatalı 1.0.3 kurulu olan bilgisayarlara da otomatik güncelleme olarak gelir. Açılışta eski `karaev.inspect.v1` ayarı ve `inspect` gövde sınıfı temizlenir; ev normal karanlık atmosferiyle açılır.
+
 ## 1.0.3 — Kara Ev (24 Aralık 2026)
 
 27 oda Poly Haven mobilyalarıyla yeniden düzenlendi; CRT televizyonlar ve yerleşim düzeltmeleri eklendi.

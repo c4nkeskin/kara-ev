@@ -3,6 +3,14 @@ import { Game } from './Game.js';
 import { ROOMS } from './world/House.js';
 import { preloadFurniture } from './world/FurnitureModels.js';
 
+// Hatalı 1.0.3 sürümündeki inceleme modundan kalan ayarı ve gövde sınıfını temizle.
+try {
+  window.localStorage?.removeItem('karaev.inspect.v1');
+  document.body.classList.remove('inspect');
+} catch {
+  /* localStorage kapalıysa önemli değil */
+}
+
 // Gerçek mobilya modelleri (Kenney Furniture Kit, CC0) ev kurulmadan önce yüklenir.
 await preloadFurniture();
 
