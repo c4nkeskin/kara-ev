@@ -532,6 +532,9 @@ export class Game {
   /** Yeni oyun: dünyayı başlangıç durumuna döndürür. */
   _resetRun(profileId = null) {
     this._clearTimers();
+    this._setGhostNear(false);
+    this._ghostDist = Infinity;
+    this._nearCueTimer = 0;
     this.ghost.vanish();
     const chosen = (profileId && getGhostProfile(profileId)) || pickGhostProfile(this._lastGhostProfileId);
     this.ghostProfile = chosen;
@@ -667,6 +670,7 @@ export class Game {
     this.state = 'title';
     this.dormant = false;
     this.player.batteryDrain = true;
+    this._setGhostNear(false);
     document.body.classList.remove('dormant');
     this.house.setDormantLighting(false);
     this.player.enabled = false;
@@ -726,6 +730,27 @@ export class Game {
     this._runId++;
   }
 
+  /** Hayalet çok yakındayken ekran kenarlarını soğuk bir tülle karartır. */
+  _setGhostNear(on) {
+    const next = !!on;
+    if (this._ghostNear === next) return;
+    this._ghostNear = next;
+    document.body.classList.toggle('ghost-near', next);
+  }
+
+  /** Yakınlık atmosferi: kenar karartma, hırıltı/fısıltı ipuçları. */
+  _updateGhostNear(dt) {
+    const g = this.ghost;
+    const near = g.engaged && !this.dormant && g.floor === this.player.floor && this._ghostDist < 3.7;
+    this._setGhostNear(near);
+    this._nearCueTimer = Math.max(0, (this._nearCueTimer || 0) - dt);
+    if (near && !g.burning && this._nearCueTimer <= 0) {
+      this._nearCueTimer = 2.4 + Math.random() * 2.4;
+      if (Math.random() < 0.55) this.audio.growl();
+      else this.audio.whisper((Math.random() - 0.5) * 1.3);
+    }
+  }
+
   /* ---------------- pause ---------------- */
 
   _openPause() {
@@ -733,6 +758,7 @@ export class Game {
     if (this.hud.noteOpen) this._closeNote();
     if (this.sitting) this._setSitting(false);
     this.state = 'paused';
+    this._setGhostNear(false);
     this.player.enabled = false;
     this.player.lookEnabled = false;
     this.player.clearKeys();
@@ -921,14 +947,21 @@ export class Game {
     this.hud.setPrompt(null);
     if (document.pointerLockElement === this.canvas) document.exitPointerLock?.();
     this._hadLock = false;
-    this.audio.scream();
+    this._setGhostNear(false);
+    // 0.17 sn sessizlik: kalp düşer, sonra çığlık ve sarsıntı gelir
     this.audio.stopHeartbeat();
     this.audio.stopChaseMusic();
     this.audio.setBreathLevel(0);
     this.audio.setSizzle(0);
+    this.audio.thump(0.8);
     this.hud.jumpscare(ghostFaceDataURL());
-    this.hud.shake();
     const runId = this._runId;
+    const screamId = window.setTimeout(() => {
+      if (runId !== this._runId || this.state !== 'caught') return;
+      this.audio.scream();
+      this.hud.shake();
+    }, 170);
+    this._timers.push(screamId);
     window.setTimeout(() => {
       if (runId !== this._runId) return;
       this.hud.hideJumpscare();
@@ -943,6 +976,8 @@ export class Game {
     if (this.state !== 'playing') return;
     this.state = 'escaped';
     this._clearTimers();
+    this._setGhostNear(false);
+    this._ghostDist = Infinity;
     if (this.tv.isFocused()) this.tv.exitQuiet?.();
     this._exitTvState();
     this.player.enabled = false;
@@ -1245,15 +1280,18 @@ export class Game {
         if (!this.dormant) this._updateBurn(dt);
         this.hud.setBattery(this.player.battery);
 
-        // yaklaştıkça nefes sesi
+        // yaklaştıkça nefes sesi + yakınlık atmosferi (kenar karartma, hırıltı/fısıltı)
         if (this.ghost.engaged) {
           const d = this.ghost.distanceTo(this.player);
+          this._ghostDist = d;
           this.audio.setBreathLevel(THREE.MathUtils.clamp(1.3 - d / 9, 0, 1));
           this.hud.setDanger(true);
         } else {
+          this._ghostDist = Infinity;
           this.audio.setBreathLevel(0);
           if (!this.chaseActive) this.hud.setDanger(false);
         }
+        this._updateGhostNear(dt);
 
         // kalp atışı hızı mesafeye göre
         if (this.chaseActive && this.ghost.mode !== 'hidden') {

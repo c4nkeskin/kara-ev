@@ -207,103 +207,9 @@ export function fabric(baseR = 46, baseG = 38, baseB = 40) {
   return toTexture(c);
 }
 
-/**
- * A pale gaunt face — reused for the entity, portraits, jumpscare.
- * variant 0: staring · 1: mouth torn wide open · 2: hollow black eyes
- */
-export function drawFace(ctx, size, intensity = 1, variant = 0) {
-  const cx = size / 2, cy = size / 2;
-  const mouthScale = variant === 1 ? 2.1 : 1;
-  const eyeScale = variant === 2 ? 1.7 : 1;
-  const showPupils = variant !== 2;
-  ctx.fillStyle = '#000';
-  ctx.fillRect(0, 0, size, size);
-  // head shape — elongated pale oval
-  let grad = ctx.createRadialGradient(cx, cy * 0.92, size * 0.05, cx, cy, size * 0.42);
-  grad.addColorStop(0, `rgba(${168 * intensity},${164 * intensity},${158 * intensity},1)`);
-  grad.addColorStop(0.72, `rgba(${110 * intensity},${104 * intensity},${100 * intensity},1)`);
-  grad.addColorStop(1, 'rgba(10,10,10,0)');
-  ctx.fillStyle = grad;
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.scale(0.72, 1.0);
-  ctx.beginPath();
-  ctx.arc(0, 0, size * 0.42, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-  // sunken eye sockets
-  for (const sx of [-1, 1]) {
-    const ex = cx + sx * size * 0.115, ey = cy - size * 0.07;
-    grad = ctx.createRadialGradient(ex, ey, 1, ex, ey, size * 0.085 * eyeScale);
-    grad.addColorStop(0, 'rgba(0,0,0,1)');
-    grad.addColorStop(0.65, 'rgba(5,4,4,0.95)');
-    grad.addColorStop(1, 'rgba(5,4,4,0)');
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.ellipse(ex, ey, size * 0.075 * eyeScale, size * 0.095 * eyeScale, 0, 0, Math.PI * 2);
-    ctx.fill();
-    if (showPupils) {
-      // pinprick glowing pupils
-      ctx.fillStyle = 'rgba(220,228,235,0.95)';
-      ctx.beginPath();
-      ctx.arc(ex, ey + size * 0.012, size * 0.011, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-  // long dark nose shadow
-  grad = ctx.createLinearGradient(cx, cy - size * 0.02, cx, cy + size * 0.12);
-  grad.addColorStop(0, 'rgba(0,0,0,0)');
-  grad.addColorStop(1, 'rgba(0,0,0,0.55)');
-  ctx.fillStyle = grad;
-  ctx.fillRect(cx - size * 0.022, cy - size * 0.02, size * 0.044, size * 0.14);
-  // gaping vertical mouth
-  grad = ctx.createRadialGradient(cx, cy + size * 0.21, 2, cx, cy + size * 0.21, size * 0.11 * mouthScale);
-  grad.addColorStop(0, 'rgba(0,0,0,1)');
-  grad.addColorStop(0.8, 'rgba(8,4,4,0.92)');
-  grad.addColorStop(1, 'rgba(8,4,4,0)');
-  ctx.fillStyle = grad;
-  ctx.beginPath();
-  ctx.ellipse(cx, cy + size * 0.21, size * 0.052 * mouthScale, size * 0.105 * mouthScale, 0, 0, Math.PI * 2);
-  ctx.fill();
-  if (variant === 1) {
-    // strained jaw shadow lines around the torn mouth
-    ctx.strokeStyle = 'rgba(20,12,10,0.7)';
-    for (let i = 0; i < 7; i++) {
-      const a = -Math.PI / 2 + (i - 3) * 0.28;
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(cx + Math.cos(a) * size * 0.06, cy + size * 0.21 + Math.sin(a) * size * 0.1);
-      ctx.lineTo(cx + Math.cos(a) * size * 0.13, cy + size * 0.21 + Math.sin(a) * size * 0.22);
-      ctx.stroke();
-    }
-  }
-  // grime streaks down the face
-  ctx.strokeStyle = 'rgba(30,26,24,0.35)';
-  for (let i = 0; i < 24; i++) {
-    const x = cx + rand(-size * 0.26, size * 0.26);
-    ctx.lineWidth = rand(0.5, 2);
-    ctx.beginPath();
-    ctx.moveTo(x, cy - size * 0.3);
-    ctx.lineTo(x + rand(-8, 8), cy + rand(size * 0.1, size * 0.34));
-    ctx.stroke();
-  }
-}
-
-export function ghostFaceTexture(variant = 0) {
-  const c = makeCanvas(512, 512);
-  drawFace(c.getContext('2d'), 512, 1, variant);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
+/** Yakın plan hayalet yüzü (gerçek GLB modelinden render edilmiş şeffaf PNG). */
 export function ghostFaceDataURL() {
-  const c = makeCanvas(512, 512);
-  const ctx = c.getContext('2d');
-  drawFace(ctx, 512, 1.15, 1); // mouth torn wide for the kill screen
-  // extra noise for the fullscreen jumpscare
-  speckle(ctx, 0, 0, 512, 512, 2200, 0.25, false);
-  return c.toDataURL();
+  return new URL('images/ghost-face.png', document.baseURI).href;
 }
 
 /** Dusty cobweb on a transparent plane. */
@@ -373,45 +279,19 @@ export function flashlightCookie() {
   return tex;
 }
 
-/** Old portrait painting — dim hooded figure. */
+let portraitTex = null;
+
+/**
+ * Eski yağlı boya portre — evin hanımı: uzun kara saçlı, solgun yüzlü hayalet
+ * (gerçek 3D modelden render edilip eskitilmiş tablo dokusu).
+ */
 export function portrait() {
-  const c = makeCanvas(256, 320);
-  const ctx = c.getContext('2d');
-  let grad = ctx.createLinearGradient(0, 0, 0, 320);
-  grad.addColorStop(0, '#241c12');
-  grad.addColorStop(1, '#0d0a06');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 256, 320);
-  // shoulders
-  ctx.fillStyle = '#0a0805';
-  ctx.beginPath();
-  ctx.ellipse(128, 320, 120, 110, 0, Math.PI, Math.PI * 2);
-  ctx.fill();
-  // dim face
-  ctx.save();
-  ctx.translate(128, 150);
-  ctx.scale(0.42, 0.42);
-  ctx.translate(-128, -128);
-  drawFace(ctx, 256, 0.45);
-  ctx.restore();
-  // dark hood over face
-  ctx.fillStyle = 'rgba(5,4,3,0.55)';
-  ctx.beginPath();
-  ctx.ellipse(128, 110, 70, 64, 0, Math.PI, Math.PI * 2);
-  ctx.fill();
-  // varnish cracks
-  ctx.strokeStyle = 'rgba(0,0,0,0.4)';
-  for (let k = 0; k < 16; k++) {
-    let x = rand(0, 256), y = rand(0, 320);
-    ctx.lineWidth = 0.5;
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    for (let s = 0; s < 6; s++) { x += rand(-25, 25); y += rand(-25, 25); ctx.lineTo(x, y); }
-    ctx.stroke();
+  if (!portraitTex) {
+    portraitTex = new THREE.TextureLoader().load(new URL('images/ghost-portrait.png', document.baseURI).href);
+    portraitTex.colorSpace = THREE.SRGBColorSpace;
+    portraitTex.anisotropy = 4;
   }
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+  return portraitTex;
 }
 
 /** Old paper note texture (for 3D note meshes). */

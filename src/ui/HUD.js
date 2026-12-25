@@ -186,6 +186,7 @@ export class HUD {
   jumpscare(faceURL) {
     const img = this.el.scareFace?.querySelector('img');
     if (img) img.src = faceURL;
+    this.el.scareFace?.style.setProperty('--scare-src', `url("${faceURL}")`);
     this.el.scareFace?.classList.remove('hidden');
   }
 

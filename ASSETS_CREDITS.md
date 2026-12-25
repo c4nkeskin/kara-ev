@@ -1,8 +1,8 @@
-# Varlık ve Atıf Bilgileri — Kara Ev (1.1.1)
+# Varlık ve Atıf Bilgileri — Kara Ev (1.1.2)
 
 > Bu oyun **Turan G.** için **Barış K.** tarafından yapılmıştır.
 
-Kara Ev'de doku dosyası **bulunmaz**: dokular, ışıklar, halılar, kapılar, eşyalar ve arayüz simgeleri çalışma anında Three.js ile prosedürel olarak üretilir; arayüzde sistem yazı tiplerinin yanında logo için Amatic SC (SIL OFL 1.1) yazı tipi kullanılır. **Sesler** gerçek kayıtlardan (Freesound, CC0 1.0), **mobilya modelleri** ise kamu malı (CC0) üçüncü taraf model paketlerinden gelir:
+Kara Ev'de evin dokuları (duvar kâğıdı, ahşap, porselen, halı, kapı ve eşya yüzeyleri) ile arayüz simgeleri çalışma anında Three.js ile prosedürel olarak üretilir; arayüzde sistem yazı tiplerinin yanında logo için Amatic SC (SIL OFL 1.1) yazı tipi kullanılır. **Sesler** gerçek kayıtlardan (Freesound, CC0 1.0), **mobilya modelleri ve hayalet** ise kamu malı (CC0) üçüncü taraf 3B modellerden gelir; hayaletin yakın plan yüzü ve portresi bu gerçek 3B modelden türetilmiş görsellerdir:
 
 ## Yazı tipleri
 
@@ -23,6 +23,12 @@ Kara Ev'de doku dosyası **bulunmaz**: dokular, ışıklar, halılar, kapılar, 
 
 - **Kenney — Furniture Kit 2.0** — CC0 1.0 Universal (kamu malı) — https://kenney.nl/assets/furniture-kit  
   `public/models/furniture/` altındaki 43 GLB dosyası (kanepe, koltuk, yatak, masa, sandalye, kitaplık, dolap, mutfak dolapları, buzdolabı, küvet, lavabo, klozet, sandık, karton kutu, portmanto vb.) bu paketten alınmıştır; lisans metni `public/models/furniture/LICENSE-Kenney-Furniture-Kit.txt` dosyasındadır. Modellerin gömülü düz renkleri `src/world/FurnitureModels.js` içinde evin antika/karanlık paletine eşlenir, tabanları zemine oturacak ve ayak izleri ortalanacak şekilde normalize edilip `House._model()` ile ölçeklenir. Paketin geri kalanı (kullanılmayan modeller, önizleme görselleri) uygulamaya dahil edilmemiştir.
+
+## Hayalet modeli (CC0 1.0)
+
+- **Mint — "Zombie Woman Character"** — CC0 1.0 Universal (kamu malı) — https://mint.gg/free-3d-models/zombie-woman-character  
+  `public/models/ghost/ghost-woman.glb` (1,9 MB; 19.638 üçgen; gömülü 2048×2048 difüz, ORM ve normal JPEG dokuları) oyunun hayaleti için kullanılan gerçek, dokulu 3B modeldir: uzun kara saçlı, solgun yüzlü, yırtık/açık ağızlı, gri uzun elbiseli kadın; iki eli öne uzanmış hâlde gelir. Model `src/systems/Ghost.js` içinde `GLTFLoader` ile yüklenir; boyu 1,86 m'ye normalize edilir, tabanı zemine oturtulur, metalik/pürüzlülük ayarlanır, soğuk kenar ışığı (shader) ve profile göre renk değiştiren göz parıltıları eklenir; gölge/ışın temelli yakma, titreme, süzülme, salınım ve yalpa hareketleriyle canlandırılır.  
+  Aynı modelden türetilen iki görsel depoda tutulur: `public/images/ghost-face.png` (jumpscare için şeffaf yakın plan yüz) ve `public/images/ghost-portrait.png` (evdeki 8 yağlı boya portrede kullanılan, yaşlandırılmış/çatlak vernikli tablo görseli). Bu görsellerin üretiminde kullanılan geçici render/yaşlandırma betikleri depoya dâhil değildir; görseller modelin kendi dokulu geometrisinden oluşturulmuştur. Kod tarafı: `src/systems/Ghost.js`, `src/world/Textures.js` (`ghostFaceDataURL`, `portrait`), `src/world/House.js` (`_portrait`).
 
 ## Temel alınan proje
 
@@ -46,4 +52,4 @@ Kara Ev'de doku dosyası **bulunmaz**: dokular, ışıklar, halılar, kapılar, 
 
 - Oyun logosu (`build/logo-1024.png`, `build/icon.ico`, `build/icon.png`, `public/icon.png`) ve kurulum görselleri (`build/installerHeader.bmp`, `build/installerSidebar.bmp`) proje sahibi tarafından ChatGPT görsel aracıyla oluşturulmuştur; uygulama simgesi logodan türetilmiştir, kurulum görselleri ayrı görsellerden kendi oranlarına kırpılıp ölçeklenmiştir.
 - Oyun içi arayüz simgeleri bu proje için özgün olarak hazırlanmıştır.
-- Jumpscare görseli çalışma anında prosedürel olarak çizilir.
+- Jumpscare görseli, hayaletin gerçek 3B modelinden render edilen `public/images/ghost-face.png` dosyasıdır (bkz. "Hayalet modeli"); logo, uygulama simgesi ve kurulum görselleri değiştirilmemiştir.

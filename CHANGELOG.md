@@ -1,5 +1,34 @@
 # Değişiklik Günlüğü
 
+## 1.1.2 — Kara Ev (25 Aralık 2026)
+
+Hayaletin tamamen yenilenmesi: ilkel geometriler ve düz yüz yerine gerçek, dokulu bir 3B model; sinematik jumpscare, yakınlık atmosferi ve evdeki 8 portrenin yeni hayaletin görseliyle güncellenmesi.
+
+### Yeni
+
+- **Gerçek 3B hayalet modeli:** Hayalet artık gerçek bir 3B model (`public/models/ghost/ghost-woman.glb`, Mint, CC0) — uzun kara saçlı, solgun ve yaralı yüzlü, yırtık ağızlı, gri uzun elbiseli, elleri öne uzanmış bir kadın. El yapımı silindir/küre/düzlem yüz kaldırıldı. Model 1,86 m'ye ölçeklenip zemine oturtulur; gömülü dokuları (difüz, ORM, normal) yüklenir, metalik/pürüzlülük ayarlanır, soğuk mavi kenar ışığı (shader) eklenir; gözler profile göre renk değiştirir ve parlar; ayaklarından kara duman yükselir. Tüm dört kişilik (Gözcü, Şaklacı, Öfkeli, Aç), merdiven geçişi, ışınlanma, fenerle yakma/dağılma ve yeniden belirme davranışları aynen korunur.
+- **Evdeki 8 portre yeni hayaleti gösterir:** Salon, yemek odası, ebeveyn odası, çocuk odası, üst hol, hizmetçi odası, tavan arası holü ve karanlık odadaki tüm yağlı boya portreler artık aynı modelden türetilmiş, çatlak vernikli eskitilmiş tablo görselini (`public/images/ghost-portrait.png`) kullanır.
+- **Sinematik jumpscare:** Yakalandığın an 0,16 saniyelik karanlık sessizliğin (kalp düşüşü) ardından hayaletin modelinden alınmış yakın plan yüzü ekrana ani bir atılmayla gelir; kırmızı/beyaz flaş, renk kayması, yatay yırtılma dilimleri, tarama çizgileri ve kırmızı vinyet eşliğinde 1,5 saniyelik sekansın sonunda ölüm ekranı açılır. "Düşük Flaş" flaş/yırtılmayı yumuşatır, "Hareketi Azalt" animasyonları kapatır.
+- **Yakınlık atmosferi:** Hayalet aynı katta 3,7 metre içine girdiğinde ekran kenarları soğuk bir karanlığa gömülür ve nabız gibi atar; ara ara hırıltı ve yönlü fısıltı duyulur. Yakalanma, kaçış, duraklatma, menüye dönüş ve yeniden başlatmada bu etki temizlenir.
+
+### Düzeltmeler ve iyileştirmeler
+
+- **Yanma görünümü:** Fenerle aydınlatılan hayalet artık patlamış beyaz bir kütle yerine yarı saydam, titrek, beyaz-sıcak bir siluete dönüşür; göz ışığı yüzü aşırı patlatmaz.
+- **Prosedürel yüz kaldırıldı:** Jumpscare ve portreler için kullanılan eski prosedürel yüz çizimi kaldırıldı; görseller gerçek modelden türetilir.
+- **Korunanlar:** v1.1.0/v1.1.1'in tüm davranışları (İblis 1 esintili arayüz, 27 odalı canlı ev turu, ESC ile duraklatma aç/kapa, hayalet kişilikleri, rastgele ev olayları, TR/EN dil desteği, erişilebilirlik ayarları, TV davranışları, lisans kapısı, kayıtlar, otomatik güncelleme) değişmeden sürer. İnceleme modu (`F9`) kaldırılmış olarak kalır. Logo, uygulama simgesi ve kurulum görselleri değiştirilmemiştir.
+
+### Otomatik güncelleme
+
+1.1.1 kullananlar oyunu açtığında 1.1.2 otomatik olarak indirilip kurulur; güncellemede lisans sayfası atlanır ve kayıtlı anahtar ile kayıtlar korunur.
+
+### Kurulum
+
+1. Aşağıdan `KaraEv-Setup-1.1.2.exe` dosyasını indir.
+2. Kurulumun ilk sayfasında lisans anahtarını gir; internet üzerinden doğrulanır ve bu bilgisayara kilitlenir.
+3. Kurulum tamamlanınca oyun açılır.
+
+**Sessiz kurulum:** `KaraEv-Setup-1.1.2.exe /S /KEY=KARA-XXXX-XXXX-XXXX`
+
 ## 1.1.1 — Kara Ev (25 Aralık 2026)
 
 Ana ekran ve arayüz baştan tasarlandı: İblis 1 esintili menü, tüm odaları dolaşan canlı arka plan ve ESC ile duraklatma aç/kapa.

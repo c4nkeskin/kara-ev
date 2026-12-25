@@ -296,6 +296,18 @@ body.tv-sit #vignette {
   background: radial-gradient(ellipse at center, transparent 58%, rgba(0, 0, 0, 0.34) 86%, rgba(0, 0, 0, 0.66) 100%);
 }
 
+/* Hayalet çok yakına geldiğinde kenarlar soğuk karanlığa gömülür ve nabız gibi atar. */
+body.ghost-near #vignette {
+  background: radial-gradient(ellipse at center, transparent 18%, rgba(10, 16, 28, 0.62) 58%, rgba(2, 3, 6, 0.98) 100%);
+  animation: ghost-near-pulse 0.62s ease-in-out infinite;
+}
+
+@keyframes ghost-near-pulse {
+  50% {
+    opacity: 0.72;
+  }
+}
+
 @keyframes pulse {
   50% {
     opacity: 0.72;
@@ -638,22 +650,165 @@ body.tv-sit #grain {
   align-items: center;
   justify-content: center;
   background: #000;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+#scare-face::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 44%, rgba(150, 8, 8, 0) 26%, rgba(92, 0, 0, 0.55) 68%, rgba(8, 0, 0, 0.96) 100%);
+  mix-blend-mode: screen;
+  animation: scare-vignette 1.5s ease-out both;
+}
+
+#scare-face::after {
+  content: '';
+  position: absolute;
+  inset: -15%;
+  z-index: 5;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.06) 0 1px, rgba(0, 0, 0, 0.16) 1px 3px, transparent 3px 5px),
+    radial-gradient(circle at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.7) 100%);
+  mix-blend-mode: overlay;
+  animation: scare-scan 0.11s 0.14s steps(2) infinite;
+}
+
+/* Bozulma / yırtılma katmanı: yüzün renk kaymış, yatay dilimler hâlinde kopyası */
+#scare-face .scare-tear {
+  position: absolute;
+  inset: -4%;
+  z-index: 4;
+  pointer-events: none;
+  background-image: var(--scare-src, none);
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 92vmin 92vmin;
+  filter: contrast(1.45) saturate(1.8) hue-rotate(-26deg)
+    drop-shadow(11px 0 0 rgba(255, 34, 34, 0.85)) drop-shadow(-11px 0 0 rgba(40, 200, 255, 0.72));
+  mix-blend-mode: screen;
+  opacity: 0;
+  animation:
+    scare-tear-in 0.2s 0.16s both,
+    scare-tear 0.15s 0.16s steps(3) infinite;
+}
+
+/* Kırmızı/beyaz ani flaş darbeleri */
+#scare-face .scare-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 43%, rgba(255, 240, 230, 0.92) 0%, rgba(255, 42, 28, 0.72) 32%, rgba(120, 0, 0, 0.45) 60%, rgba(0, 0, 0, 0) 100%);
+  opacity: 0;
+  mix-blend-mode: screen;
+  animation: scare-flash 1.5s ease-out both;
 }
 
 #scare-face img {
-  width: 70vmin;
-  height: 70vmin;
-  animation: lunge 0.5s cubic-bezier(0.1, 1.4, 0.4, 1) forwards, jitter 0.08s infinite;
+  position: relative;
+  z-index: 1;
+  width: 92vmin;
+  height: 92vmin;
+  object-fit: contain;
+  will-change: transform, filter, opacity;
+  animation:
+    lunge 1.34s 0.16s cubic-bezier(0.1, 1.18, 0.24, 1) both,
+    jitter 0.055s 0.56s infinite;
 }
 
+/* 0–0.16 sn: karanlık sessizlik; sonra ani atılma, bozulma ve ağır ağır üstüne gelme */
 @keyframes lunge {
+  0% {
+    transform: scale(0.16) rotate(-10deg);
+    opacity: 0;
+    filter: blur(18px) brightness(0.4);
+  }
+  7% {
+    opacity: 0;
+    transform: scale(0.2) rotate(-9deg);
+  }
+  14% {
+    opacity: 1;
+    transform: scale(0.46) rotate(-2deg);
+    filter: blur(5px) brightness(2.5) contrast(1.1) saturate(0.8);
+  }
+  34% {
+    transform: scale(1.36) rotate(4deg);
+    filter: blur(0.4px) brightness(1.34) contrast(1.25) saturate(0.68)
+      drop-shadow(-10px 0 0 rgba(255, 34, 34, 0.55)) drop-shadow(10px 0 0 rgba(40, 200, 255, 0.45));
+  }
+  50% {
+    transform: scale(1.48) rotate(-2.4deg);
+    filter: blur(0.3px) brightness(1.16) contrast(1.28) saturate(0.64)
+      drop-shadow(-7px 0 0 rgba(255, 34, 34, 0.5)) drop-shadow(7px 0 0 rgba(40, 200, 255, 0.42));
+  }
+  100% {
+    transform: scale(1.78) rotate(-1deg);
+    opacity: 1;
+    filter: blur(0) brightness(1.05) contrast(1.32) saturate(0.6)
+      drop-shadow(-6px 0 0 rgba(255, 34, 34, 0.6)) drop-shadow(6px 0 0 rgba(40, 200, 255, 0.46))
+      drop-shadow(0 0 42px rgba(96, 150, 255, 0.25));
+  }
+}
+
+@keyframes scare-tear-in {
   from {
-    transform: scale(0.25);
-    opacity: 0.4;
+    opacity: 0;
   }
   to {
-    transform: scale(1.6);
-    opacity: 1;
+    opacity: 0.9;
+  }
+}
+
+@keyframes scare-tear {
+  0% {
+    clip-path: inset(6% 0 80% 0);
+    translate: -18px 0;
+  }
+  33% {
+    clip-path: inset(40% 0 46% 0);
+    translate: 20px -5px;
+  }
+  66% {
+    clip-path: inset(68% 0 14% 0);
+    translate: -14px 6px;
+  }
+  100% {
+    clip-path: inset(26% 0 62% 0);
+    translate: 16px -2px;
+  }
+}
+
+@keyframes scare-flash {
+  0%,
+  10% {
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.42;
+  }
+  22% {
+    opacity: 0.08;
+  }
+  29% {
+    opacity: 0.46;
+  }
+  40% {
+    opacity: 0.12;
+  }
+  56% {
+    opacity: 0.36;
+  }
+  70% {
+    opacity: 0.14;
+  }
+  100% {
+    opacity: 0.26;
   }
 }
 
@@ -662,16 +817,46 @@ body.tv-sit #grain {
     translate: 0 0;
   }
   25% {
-    translate: -6px 4px;
+    translate: -7px 4px;
   }
   50% {
-    translate: 5px -5px;
+    translate: 6px -6px;
   }
   75% {
-    translate: -4px -3px;
+    translate: -5px -4px;
   }
   100% {
-    translate: 4px 5px;
+    translate: 5px 6px;
+  }
+}
+
+@keyframes scare-vignette {
+  0% {
+    opacity: 0;
+  }
+  22% {
+    opacity: 0.35;
+  }
+  48% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0.8;
+  }
+}
+
+@keyframes scare-scan {
+  0% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 6px;
+  }
+  100% {
+    translate: 0 -5px;
   }
 }
 
@@ -2176,6 +2361,28 @@ body.reduce-motion #scare-face img {
   translate: 0 0;
 }
 
+body.reduce-motion #scare-face .scare-tear {
+  display: none;
+}
+
+body.reduce-motion #scare-face .scare-flash {
+  animation: none !important;
+  opacity: 0.18;
+}
+
+body.reduce-motion #scare-face::before {
+  animation: none !important;
+  opacity: 0.8;
+}
+
+body.reduce-motion #scare-face::after {
+  animation: none !important;
+}
+
+body.reduce-motion.ghost-near #vignette {
+  animation: none !important;
+}
+
 body.reduce-motion body.shake canvas#game,
 body.reduce-motion.shake canvas#game {
   animation: none !important;
@@ -2191,6 +2398,39 @@ body.low-flash #flash {
 
 body.low-flash #scare-face img {
   filter: brightness(0.78);
+  animation: lunge-soft 1.34s 0.16s cubic-bezier(0.1, 1.18, 0.24, 1) both, jitter 0.055s 0.56s infinite;
+}
+
+body.low-flash #scare-face .scare-flash,
+body.low-flash #scare-face .scare-tear {
+  display: none;
+}
+
+body.low-flash #scare-face::before {
+  animation: none !important;
+  opacity: 0.4;
+}
+
+@keyframes lunge-soft {
+  0% {
+    transform: scale(0.28) rotate(-6deg);
+    opacity: 0;
+    filter: blur(8px) brightness(0.7);
+  }
+  14% {
+    opacity: 0.88;
+    transform: scale(0.55) rotate(-1deg);
+    filter: blur(3px) brightness(0.95);
+  }
+  40% {
+    transform: scale(1.3) rotate(3deg);
+    filter: brightness(0.88) contrast(1.15) saturate(0.8);
+  }
+  100% {
+    transform: scale(1.68) rotate(-1deg);
+    opacity: 0.88;
+    filter: brightness(0.86) contrast(1.2) saturate(0.7);
+  }
 }
 
 body.large-text .menu-btn {
