@@ -1,5 +1,32 @@
 # Değişiklik Günlüğü
 
+## 1.1.1 — Kara Ev (25 Aralık 2026)
+
+Ana ekran ve arayüz baştan tasarlandı: İblis 1 esintili menü, tüm odaları dolaşan canlı arka plan ve ESC ile duraklatma aç/kapa.
+
+### Yeni
+
+- **İblis 1 esintili arayüz:** Ana ekranda sol üstte kan kırmızısı, elle çizilmiş Amatic SC "Kara Ev" kelime markası, tepesinde kırık çatlak ve altında kırmızı serif "gerçek psikolojik korku" sloganı; sol altta çerçevesiz büyük harf menü (üzerine gelince beyaz üçgen imleç), en altta küçük koyu kırmızı telif satırı. Ayarlar, Hakkında ve Kontroller kutulu pencereler yerine bulanık arka plan üzerinde ince çizgili sade listeler; duraklatma ekranı bulanık karartılmış oyun görüntüsü ortasında çerçevesiz beyaz listedir. Ölüm ve kaçış ekranları sade metne dönüştü. Masaüstü sürümünde menüye yalnızca masaüstünde görünen "Çıkış" eklendi.
+- **Ana ekranda canlı ev turu:** Menü arka planında evin 27 odasının tamamı (üç kat) belirli süreli yumuşak karartma/açılma geçişleriyle gösterilir; her oda kendi sıcak tepe ışığıyla aydınlanır, kamera odanın içinde hafifçe süzülür. Tur kütüphaneyle başlar; oyun başlayınca durur, ana menüye dönünce baştan başlar. "Hareketi Azalt" açıkken süzülme titremeleri kapanır.
+- **Kara Ev logosu hafifçe sönüp geri gelir:** Kelime markasındaki kan kırmızısı yazı 6,5 saniyelik döngüde iki kez kısa süreliğine sönükleşir.
+
+### Düzeltmeler
+
+- **ESC ile duraklatma aç/kapa:** Oyun içinde ESC artık yalnızca duraklatmakla kalmaz; duraklatılmışken tekrar ESC'ye basınca oyun devam eder. Duraklatma menüsünden Ayarlar açıksa ESC önce ayarları kapatır, bir sonraki basış oyuna döner. "Devam Et" düğmesi ve duraklatma ekranına tıklama davranışı aynen korunur.
+- **Önceki sürümün tamamı korunur:** Hayalet kişilikleri, rastgele ev olayları, Türkçe/İngilizce dil desteği, erişilebilirlik ayarları, TV davranışları, yerleşim düzeltmeleri, sessiz başlangıç, lisans kapısı, otomatik güncelleme, kayıtlar ve 5 anahtar / 8 pil / 11 not yapısı değişmeden devam eder. İnceleme modu (`F9`) kaldırılmış olarak kalır. Logo, uygulama simgesi ve kurulum görselleri değiştirilmemiştir.
+
+### Otomatik güncelleme
+
+1.1.0 kullananlar oyunu açtığında 1.1.1 otomatik olarak indirilip kurulur; güncellemede lisans sayfası atlanır ve kayıtlı anahtar ile kayıtlar korunur.
+
+### Kurulum
+
+1. Aşağıdan `KaraEv-Setup-1.1.1.exe` dosyasını indir.
+2. Kurulumun ilk sayfasında lisans anahtarını gir; internet üzerinden doğrulanır ve bu bilgisayara kilitlenir.
+3. Kurulum tamamlanınca oyun açılır.
+
+**Sessiz kurulum:** `KaraEv-Setup-1.1.1.exe /S /KEY=KARA-XXXX-XXXX-XXXX`
+
 ## 1.1.0 — Kara Ev (24 Aralık 2026)
 
 İnceleme modu düzeltmesinden sonraki ilk büyük içerik güncellemesi: eve kişilik sahibi bir hayalet, rastgele ev olayları, İngilizce dil desteği, erişilebilirlik ayarları, atmosfer iyileştirmeleri ve iki yerleşim düzeltmesi.

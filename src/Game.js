@@ -15,10 +15,13 @@ import { Settings } from './core/Settings.js';
 import { SaveSystem } from './core/SaveSystem.js';
 import { TOTAL_KEYS, BATTERY_REFILL, TEXT, tf, setLanguage, getFloorLabels, getNote, applyStaticI18n } from './data/content.js';
 import { DEFAULT_GHOST_PROFILE, getGhostProfile, pickGhostProfile } from './data/ghostProfiles.js';
+import { TITLE_SHOTS } from './data/titleShots.js';
 
 const BURN_RANGE = 10;
 const SPAWN = { floor: 0, x: 0, z: 6.4, yaw: 0, pitch: 0.015 };
 const BASE_FOV = 72;
+const TITLE_HOLD = 6.5; // saniye: her oda ekranda ne kadar kalır
+const TITLE_FADE_OUT = 0.9; // saniye: siyaha kararma (CSS geçişi 0.85 sn)
 
 const $ = (id) => document.getElementById(id);
 
@@ -53,6 +56,13 @@ export class Game {
     this.ghostProfile = DEFAULT_GHOST_PROFILE;
     this._lastGhostProfileId = null;
     this._timers = [];
+    /** Ana ekran oda turu durumu. */
+    this.titleShots = TITLE_SHOTS;
+    this._titleShot = -1;
+    this._titleRoom = null;
+    this._titleTimer = 0;
+    this._titleSwitching = false;
+    this._titleSwitchTimer = 0;
 
     this.settings = new Settings();
     setLanguage(this.settings.data.language);
@@ -105,6 +115,8 @@ export class Game {
     this._bindSettingsUi();
     this._applyAllSettings();
     this._refreshMenu();
+    this.house.setTitleLighting(true);
+    this._startTitleTour();
     // açılıştaki siyah perdeyi kaldır (menü görünür olsun)
     window.setTimeout(() => $('fade')?.classList.add('clear'), 60);
 
@@ -188,9 +200,17 @@ export class Game {
           // kapatmasın (TVSystem dinleyicisi window üzerinde).
           if (this.tv.isFocused()) e.stopPropagation();
         }
-      } else if (e.code === 'Escape' && this.state === 'playing' && !this.tv.isFocused() && !this.sitting && document.pointerLockElement !== this.canvas) {
-        if (this.hud.noteOpen) this._closeNote();
-        else this._openPause();
+      } else if (e.code === 'Escape' && !e.repeat) {
+        if (this.state === 'playing' && !this.tv.isFocused() && !this.sitting && document.pointerLockElement !== this.canvas) {
+          if (this.hud.noteOpen) this._closeNote();
+          else this._openPause();
+        } else if (this.state === 'paused') {
+          // ESC ile duraklatma aç/kapa: ayarlar açıksa önce onu kapat, değilse oyuna dön.
+          e.preventDefault();
+          const settingsOpen = !$('settings-screen')?.classList.contains('hidden');
+          if (settingsOpen) $('settings-screen')?.classList.add('hidden');
+          else this._resume();
+        }
       }
     });
 
@@ -204,8 +224,13 @@ export class Game {
   _bindMenu() {
     $('btn-continue')?.addEventListener('click', () => this._startFromSave());
     $('btn-start')?.addEventListener('click', () => this.start(false));
+    $('btn-controls')?.addEventListener('click', () => $('controls-screen')?.classList.remove('hidden'));
     $('btn-settings')?.addEventListener('click', () => this._openSettings());
     $('btn-about')?.addEventListener('click', () => $('about-screen')?.classList.remove('hidden'));
+    $('btn-quit')?.addEventListener('click', () => {
+      if (window.desktop?.isDesktop) window.desktop.quit();
+    });
+    $('controls-close')?.addEventListener('click', () => $('controls-screen')?.classList.add('hidden'));
     $('about-close')?.addEventListener('click', () => $('about-screen')?.classList.add('hidden'));
     $('set-close')?.addEventListener('click', () => $('settings-screen')?.classList.add('hidden'));
 
@@ -407,16 +432,21 @@ export class Game {
     $('title-screen')?.classList.add('hidden');
     $('settings-screen')?.classList.add('hidden');
     $('about-screen')?.classList.add('hidden');
+    $('controls-screen')?.classList.add('hidden');
   }
 
   _refreshMenu() {
     const has = this.save.has();
     $('btn-continue')?.classList.toggle('hidden', !has);
     $('death-continue-btn')?.classList.toggle('hidden', !has);
+    $('btn-quit')?.classList.toggle('hidden', !window.desktop?.isDesktop);
   }
 
   _beginPlay(fromSave) {
     const runId = ++this._runId;
+    this.house.setTitleLighting(false);
+    $('title-fade')?.classList.remove('on');
+    this._titleShot = -1;
     this.state = 'playing';
     this.dormant = !fromSave;
     if (this.renderer) this.renderer.toneMappingExposure = 1.05;
@@ -652,7 +682,11 @@ export class Game {
     $('death-screen')?.classList.add('hidden');
     $('win-screen')?.classList.add('hidden');
     $('settings-screen')?.classList.add('hidden');
+    $('about-screen')?.classList.add('hidden');
+    $('controls-screen')?.classList.add('hidden');
     $('title-screen')?.classList.remove('hidden');
+    this.house.setTitleLighting(true);
+    this._startTitleTour();
     this.hud.hide();
     this.hud.setDanger(false);
     this.hud.setPrompt(null);
@@ -1118,6 +1152,74 @@ export class Game {
 
   /* ================================================================ main loop */
 
+  /** Ana ekran oda turunu baştan başlatır (ilk kare: kütüphane). */
+  _startTitleTour() {
+    this._titleSwitching = false;
+    this._titleTimer = 0;
+    this._titleSwitchTimer = 0;
+    $('title-fade')?.classList.remove('on');
+    this._applyTitleShot(0);
+  }
+
+  /** Ana ekran turunda belirli bir odaya geçer: kamera, FOV ve oda ışığı. */
+  _applyTitleShot(i) {
+    const shot = TITLE_SHOTS[i];
+    if (!shot) return;
+    this._titleShot = i;
+    this._titleRoom = shot.room;
+    this.camera.fov = shot.fov ?? BASE_FOV;
+    this.camera.updateProjectionMatrix();
+    const [lx, ly, lz] = shot.light;
+    this.house.setTitleLight(lx, ly, lz, shot.lightI ?? 44, shot.lightDist ?? 15);
+    this._placeTitleCamera(0);
+  }
+
+  /** Ana ekran kamerası: o anki odada yavaşça süzülen sabit kompozisyon. */
+  _placeTitleCamera(t) {
+    const shot = TITLE_SHOTS[this._titleShot];
+    if (!shot) return;
+    const m = this.settings?.data?.reducedMotion ? 0 : 1;
+    const [px, py, pz] = shot.pos;
+    const [tx, ty, tz] = shot.look;
+    this.camera.position.set(
+      px + Math.sin(t * 0.13 + shot.yaw * 3) * 0.16 * m,
+      py + Math.sin(t * 0.27) * 0.014 * m,
+      pz + Math.cos(t * 0.1) * 0.1 * m
+    );
+    this.camera.rotation.order = 'YXZ';
+    this.camera.lookAt(tx, ty, tz);
+    // pozitif yaw kamerayı odak noktasından sola çevirir; oda ilgi odağı sağda kalır
+    this.camera.rotateY(shot.yaw ?? 0);
+    this.camera.rotation.z = Math.sin(t * 0.21) * 0.0035 * m;
+  }
+
+  /** Oda turu zamanlayıcısı: bekle → siyaha karar → sonraki oda → açıl. */
+  _updateTitleTour(dt, t) {
+    if (this._titleShot < 0) {
+      this._startTitleTour();
+      return;
+    }
+    const fade = $('title-fade');
+    this._placeTitleCamera(t);
+    if (this._titleSwitching) {
+      this._titleSwitchTimer += dt;
+      if (this._titleSwitchTimer >= TITLE_FADE_OUT) {
+        this._titleSwitching = false;
+        this._titleTimer = 0;
+        this._titleSwitchTimer = 0;
+        this._applyTitleShot((this._titleShot + 1) % TITLE_SHOTS.length);
+        fade?.classList.remove('on');
+      }
+      return;
+    }
+    this._titleTimer += dt;
+    if (this._titleTimer >= TITLE_HOLD) {
+      this._titleSwitching = true;
+      this._titleSwitchTimer = 0;
+      fade?.classList.add('on');
+    }
+  }
+
   _tick() {
     const now = performance.now();
     const dt = Math.min(Math.max(0, (now - this._lastTime) / 1000), 0.05);
@@ -1216,10 +1318,8 @@ export class Game {
         }
       }
     } else if (this.state === 'title') {
-      // menü arka planı: girişe doğru hafif süzülen kamera
-      const bob = Math.sin(t * 0.35) * 0.04;
-      this.camera.position.set(Math.sin(t * 0.16) * 0.5, EYE_HEIGHT + bob, 9.0);
-      this.camera.rotation.set(0.02, Math.sin(t * 0.11) * 0.12, 0);
+      // menü arka planı: tüm odaları zamanlı geçişlerle dolaşan canlı ev turu
+      this._updateTitleTour(dt, t);
     }
 
     this.tv.tick(dt, this.camera);

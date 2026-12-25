@@ -549,6 +549,7 @@ export class House {
     this.looseProps = [];
     this.dormantLights = [];
     this.dormantOn = false;
+    this.titleOn = false;
     this.flickerTime = 0;
     this.lightningTime = 0;
     this.blackout = false;
@@ -2366,6 +2367,7 @@ export class House {
     // Sessiz başlangıçta (oyun başlamadan) yalnızca televizyon bulunan odaları
     // hafifçe seçilebilir kılan dolgu ışıkları. İlk eşya alınınca kapanır.
     this._buildDormantLights();
+    this._buildTitleLight();
   }
 
   _buildDormantLights() {
@@ -2432,6 +2434,30 @@ export class House {
         l.userData.mesh.material.emissiveIntensity = on ? l.userData.meshOn : l.userData.meshOff;
       }
     }
+  }
+
+  /** Ana ekran oda turu ışığı: o anki odanın üstünde sıcak, yumuşak bir tepe ışığı. */
+  _buildTitleLight() {
+    this.titleLight = new THREE.PointLight(0xffc98a, 0, 12, 1.45);
+    this.titleLight.position.set(0, 2.5, 7);
+    this.titleLight.userData.base = 8;
+    this.titleLight.userData.walk = 0;
+    this.scene.add(this.titleLight);
+  }
+
+  setTitleLighting(on) {
+    this.titleOn = !!on;
+    if (!this.titleLight) return;
+    this.titleLight.intensity = on ? this.titleLight.userData.base : 0;
+  }
+
+  /** Ana ekran turunda bir sonraki odaya geçerken ışığı odanın üstüne taşır. */
+  setTitleLight(x, y, z, intensity = 8, distance = 12) {
+    if (!this.titleLight) return;
+    this.titleLight.position.set(x, y, z);
+    this.titleLight.userData.base = intensity;
+    this.titleLight.distance = distance;
+    if (this.titleOn) this.titleLight.intensity = intensity;
   }
 
   _bulb(f, x, z, color, intensity) {
@@ -2792,6 +2818,18 @@ export class House {
           l.intensity = this.blackout ? 0 : l.userData.base;
           l.color.setHex(0x44587e);
         }
+      }
+    }
+
+    // ana ekran oda turu ışığı: sıcak ve hafifçe nefes alan tepe ışığı
+    if (this.titleLight) {
+      if (this.titleOn) {
+        this.titleLight.userData.walk += dt;
+        const w = this.titleLight.userData.walk;
+        this.titleLight.intensity =
+          this.titleLight.userData.base * (0.92 + 0.08 * Math.sin(w * 1.9) * Math.sin(w * 0.63 + 1.1));
+      } else {
+        this.titleLight.intensity = 0;
       }
     }
 

@@ -1,8 +1,13 @@
-# Varlık ve Atıf Bilgileri — Kara Ev (1.0.0)
+# Varlık ve Atıf Bilgileri — Kara Ev (1.1.1)
 
 > Bu oyun **Turan G.** için **Barış K.** tarafından yapılmıştır.
 
-Kara Ev'de doku veya yazı tipi dosyası **bulunmaz**: dokular, ışıklar, halılar, kapılar, eşyalar ve arayüz simgeleri çalışma anında Three.js ile prosedürel olarak üretilir; arayüzde sistem yazı tipleri kullanılır. **Sesler** gerçek kayıtlardan (Freesound, CC0 1.0), **mobilya modelleri** ise kamu malı (CC0) bir üçüncü taraf model paketinden gelir:
+Kara Ev'de doku dosyası **bulunmaz**: dokular, ışıklar, halılar, kapılar, eşyalar ve arayüz simgeleri çalışma anında Three.js ile prosedürel olarak üretilir; arayüzde sistem yazı tiplerinin yanında logo için Amatic SC (SIL OFL 1.1) yazı tipi kullanılır. **Sesler** gerçek kayıtlardan (Freesound, CC0 1.0), **mobilya modelleri** ise kamu malı (CC0) üçüncü taraf model paketlerinden gelir:
+
+## Yazı tipleri
+
+- **Amatic SC** — Copyright 2015 The Amatic SC Project Authors (https://github.com/googlefonts/AmaticSC) — SIL Open Font License 1.1  
+  `public/fonts/amatic-sc-700-latin.woff2` ve `public/fonts/amatic-sc-700-latin-ext.woff2` (700 kalınlık, Türkçe karakterler dâhil) ana ekrandaki "Kara Ev" kelime markası için kullanılır. Lisans metni `public/fonts/OFL-AmaticSC.txt` dosyasındadır.
 
 ## Poly Haven mobilya ve eşya modelleri (CC0 1.0)
 

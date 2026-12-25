@@ -182,18 +182,18 @@
       <button type="button" id="tv-show-ui" class="hidden" title="Menüleri göster (H)" data-i18n-html="ui.tv.showUi" data-i18n-title="ui.tv.showUiTitle">Menüleri Göster <kbd>H</kbd></button>
     </div>
 
-    <!-- Duraklatma -->
+    <!-- Duraklatma (İblis 1 tarzı: çerçevesiz, bulanık oyun arka planı üzerinde ortada beyaz metin listesi) -->
     <div id="pause-screen" class="overlay hidden">
       <div class="pause-card">
-        <div class="pause-title" data-i18n="ui.pause.title">DURAKLATILDI</div>
-        <div class="pause-sub" data-i18n="ui.pause.sub">Karanlık seni bekliyor.</div>
-        <div class="pause-actions">
+        <div class="pause-title hidden" data-i18n="ui.pause.title">DURAKLATILDI</div>
+        <div class="pause-sub hidden" data-i18n="ui.pause.sub">Karanlık seni bekliyor.</div>
+        <nav class="pause-actions" aria-label="Duraklatma menüsü">
           <button type="button" id="pause-resume" class="menu-btn primary" data-i18n="ui.pause.resume">Devam Et</button>
-          <button type="button" id="pause-save" class="menu-btn" data-i18n="ui.pause.save">Kaydet ve Ana Menü</button>
           <button type="button" id="pause-settings" class="menu-btn" data-i18n="ui.pause.settings">Ayarlar</button>
+          <button type="button" id="pause-save" class="menu-btn" data-i18n="ui.pause.save">Kaydet ve Ana Menü</button>
           <button type="button" id="pause-quit" class="menu-btn" data-i18n="ui.pause.quit">Kaydetmeden Çık</button>
-        </div>
-        <div class="pause-hint" data-i18n-html="ui.pause.hint">Devam etmek için tıkla ya da <kbd>ESC</kbd></div>
+        </nav>
+        <div class="pause-hint hidden" data-i18n-html="ui.pause.hint">Devam etmek için tıkla ya da <kbd>ESC</kbd></div>
       </div>
     </div>
 
@@ -327,18 +327,11 @@
       </div>
     </div>
 
-    <!-- Ana ekran -->
-    <div id="title-screen" class="overlay">
-      <div class="title-inner">
-        <div class="title-kicker" data-i18n="ui.title.kicker">BİR KORKU OYUNU</div>
-        <h1>Kara Ev</h1>
-        <div class="sub" data-i18n="ui.title.sub">Üç kat. Beş kilit. Tek çıkış.</div>
-        <div class="title-menu">
-          <button type="button" id="btn-continue" class="menu-btn hidden" data-i18n="ui.btn.continue">Devam Et</button>
-          <button type="button" id="btn-start" class="menu-btn primary" data-i18n="ui.btn.start">Yeni Oyun</button>
-          <button type="button" id="btn-settings" class="menu-btn" data-i18n="ui.btn.settings">Ayarlar</button>
-          <button type="button" id="btn-about" class="menu-btn" data-i18n="ui.btn.about">Hakkında</button>
-        </div>
+    <!-- Kontroller -->
+    <div id="controls-screen" class="overlay modal hidden" role="dialog" aria-modal="true" aria-labelledby="controls-title">
+      <div class="modal-card controls-card">
+        <div class="modal-kicker" data-i18n="ui.controls.kicker">KONTROLLER</div>
+        <h2 id="controls-title" data-i18n="ui.controls.title">Kontroller</h2>
         <div class="controls">
           <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <span data-i18n="ui.controls.move">Yürü</span></div>
           <div><kbd>FARE</kbd> <span data-i18n="ui.controls.look">Bak</span></div>
@@ -346,16 +339,54 @@
           <div><kbd>E</kbd> <span data-i18n="ui.controls.interact">Etkileşim</span></div>
           <div><kbd>F</kbd> <span data-i18n="ui.controls.flashlight">El Feneri</span></div>
           <div><kbd>ESC</kbd> <span data-i18n="ui.controls.pause">Duraklat</span></div>
+          <div><kbd>E</kbd> <span data-i18n="ui.controls.sit">Kanepenin / Yatağın Üstünde Otur veya Kalk</span></div>
+          <div><kbd>H</kbd> <span data-i18n="ui.controls.hideUi">Televizyon Menülerini Gizle</span></div>
         </div>
+        <div class="set-foot">
+          <button type="button" id="controls-close" class="menu-btn primary" data-i18n="ui.controls.close">Kapat</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ana ekran (İblis 1 tarzı: sol üstte kan kırmızısı elle çizilmiş logo, sol altta çerçevesiz menü, canlı 3B ev arka planı) -->
+    <div id="title-screen" class="overlay">
+      <svg class="title-defs" width="0" height="0" aria-hidden="true" focusable="false">
+        <defs>
+          <filter id="scratch-ink" x="-20%" y="-35%" width="140%" height="170%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.055 0.11" numOctaves="2" seed="11" result="n" />
+            <feDisplacementMap in="SourceGraphic" in2="n" scale="8" xChannelSelector="R" yChannelSelector="G" />
+          </filter>
+        </defs>
+      </svg>
+      <div class="title-shade" aria-hidden="true"></div>
+      <div class="title-fade" id="title-fade" aria-hidden="true"></div>
+      <div class="title-logo">
+        <svg class="title-crack" viewBox="0 0 40 120" aria-hidden="true" focusable="false">
+          <path d="M24 118 C 12 105, 34 93, 20 79 C 8 66, 30 53, 17 39 C 8 28, 27 16, 19 2" />
+        </svg>
+        <h1 class="title-wordmark">Kara Ev</h1>
+        <div class="sub" data-i18n="ui.title.sub">gerçek psikolojik korku</div>
+      </div>
+      <nav class="title-menu" aria-label="Ana menü">
+        <button type="button" id="btn-continue" class="menu-btn hidden" data-i18n="ui.btn.continue">Devam Et</button>
+        <button type="button" id="btn-start" class="menu-btn primary" data-i18n="ui.btn.start">Yeni Oyun</button>
+        <button type="button" id="btn-controls" class="menu-btn" data-i18n="ui.btn.controls">Kontroller</button>
+        <button type="button" id="btn-settings" class="menu-btn" data-i18n="ui.btn.settings">Ayarlar</button>
+        <button type="button" id="btn-about" class="menu-btn" data-i18n="ui.btn.about">Hakkında</button>
+        <button type="button" id="btn-quit" class="menu-btn" data-i18n="ui.btn.quit">Çıkış</button>
+      </nav>
+      <div class="title-credit" data-i18n-html="ui.title.credit">
+        Bu oyun Turan G. için Barış K. tarafından yapılmıştır.<br />
+        <span>Bridge Horror House (MIT, BridgeMind) temel alınmış, genişletilmiştir.</span>
+      </div>
+      <!-- Eski ana ekran metinleri: dil bağları korunur, İblis 1 düzeninde görünmez -->
+      <div class="title-legacy hidden" aria-hidden="true">
+        <div class="title-kicker" data-i18n="ui.title.kicker">BİR KORKU OYUNU</div>
         <div class="title-story" data-i18n-html="ui.title.story">
           Beş pirinç anahtarı bul, üç katı araştır ve ön kapıyı aç. Sana doğru geldiğinde huzmeni üzerinde tut — ışık onu yakar, ama pillerini de yer.<br />
           Salondaki televizyon hâlâ çalışıyor. Kanepenin üstündesin; istersen kısa bir mola ver.
         </div>
         <div class="warn" data-i18n="ui.title.warn">KULAKLIK ÖNERİLİR · ANİ YÜKSEK SES VE TİTREYEN GÖRÜNTÜLER İÇERİR</div>
-        <div class="title-credit" data-i18n-html="ui.title.credit">
-          Bu oyun Turan G. için Barış K. tarafından yapılmıştır.<br />
-          <span>Bridge Horror House (MIT, BridgeMind) temel alınmış, genişletilmiştir.</span>
-        </div>
       </div>
     </div>
 

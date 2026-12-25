@@ -1,6 +1,22 @@
 /* =========================================================================
    KARA EV — arayüz stilleri
    ========================================================================= */
+@font-face {
+  font-family: 'Amatic SC';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/amatic-sc-700-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Amatic SC';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/amatic-sc-700-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 :root {
   --bg: #050505;
   --ink: #d9cfbb;
@@ -683,94 +699,139 @@ body.shake canvas#game {
 }
 
 /* ---------------------------------------------------------------------
-   Ortak düğmeler
+   Ortak düğmeler — İblis 1 tarzı: kutusuz, çerçevesiz düz metin
    --------------------------------------------------------------------- */
 .menu-btn {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 260px;
-  padding: 13px 30px;
-  background: rgba(10, 9, 9, 0.5);
-  color: var(--ink-dim);
-  border: 1px solid var(--line);
-  font-family: var(--serif);
-  font-size: 0.98rem;
-  letter-spacing: 0.26em;
+  min-width: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  color: rgba(204, 204, 204, 0.66);
+  font-family: var(--sans);
+  font-size: clamp(1.02rem, 1.55vw, 1.5rem);
+  font-weight: 400;
+  letter-spacing: 0.012em;
+  line-height: 1.25;
   text-transform: uppercase;
   cursor: pointer;
-  transition: color 0.25s, border-color 0.25s, background 0.25s, transform 0.25s;
+  transition: color 0.2s ease, transform 0.2s ease, text-shadow 0.2s ease;
 }
 
 .menu-btn:hover,
 .menu-btn:focus-visible {
-  color: #f4ead6;
-  border-color: rgba(201, 162, 90, 0.65);
-  background: rgba(201, 162, 90, 0.09);
+  color: #ffffff;
+  text-shadow: 0 0 16px rgba(255, 255, 255, 0.28);
   outline: none;
 }
 
 .menu-btn.primary {
-  color: var(--brass-light);
-  border-color: rgba(201, 162, 90, 0.5);
-  background: rgba(201, 162, 90, 0.08);
+  color: rgba(224, 224, 224, 0.82);
 }
 
 .menu-btn.primary:hover,
 .menu-btn.primary:focus-visible {
-  color: #fff6e4;
-  background: rgba(201, 162, 90, 0.18);
-  border-color: var(--brass);
+  color: #ffffff;
 }
 
 /* ---------------------------------------------------------------------
-   Ana ekran
+   Ana ekran — İblis 1 tarzı
+   Canlı 3B ev görüntüsü; sol üstte kan kırmızısı, elle çizilmiş logo ve
+   altında kırmızı serif slogan; sol altta çerçevesiz menü; en altta
+   küçük koyu kırmızı telif satırı.
    --------------------------------------------------------------------- */
 #title-screen {
   z-index: 20;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  background: radial-gradient(ellipse at 50% 32%, #140b0b 0%, #050404 55%, #000 100%);
+  display: block;
+  text-align: left;
+  background: transparent;
+  overflow: hidden;
+  cursor: default;
+}
+
+.title-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
   overflow: hidden;
 }
 
-#title-screen::before {
-  content: '';
+/* Oda turu geçişi: sahne siyaha kararır, kamera yeni odaya geçer, perde açılır.
+   Logo ve menü bu perdenin üstünde (z-index 2) kalır. */
+.title-fade {
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse at 50% 38%, transparent 30%, rgba(0, 0, 0, 0.72) 100%);
+  z-index: 1;
+  pointer-events: none;
+  background: #000;
+  opacity: 0;
+  transition: opacity 0.85s ease;
+}
+
+.title-fade.on {
+  opacity: 1;
+}
+
+.title-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 70% 78% at 15% 60%, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.58) 46%, rgba(0, 0, 0, 0) 78%),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.86) 0%, rgba(0, 0, 0, 0.6) 26%, rgba(0, 0, 0, 0.2) 54%, rgba(0, 0, 0, 0.08) 78%, rgba(0, 0, 0, 0.28) 100%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.5) 0%, rgba(0, 0, 0, 0) 24%, rgba(0, 0, 0, 0.08) 62%, rgba(0, 0, 0, 0.74) 100%),
+    radial-gradient(ellipse at 62% 46%, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.42) 60%, rgba(0, 0, 0, 0.86) 100%);
+}
+
+.title-logo {
+  position: absolute;
+  left: 7.4vw;
+  top: 7.8vh;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  font-size: clamp(3.5rem, 7.4vw, 6.7rem);
+  pointer-events: none;
+  filter: drop-shadow(0 0 16px rgba(160, 8, 8, 0.32));
+}
+
+.title-crack {
+  position: absolute;
+  left: 53%;
+  top: -0.56em;
+  width: 0.34em;
+  height: 0.84em;
+  overflow: visible;
   pointer-events: none;
 }
 
-.title-inner {
+.title-crack path {
+  fill: none;
+  stroke: #a90f0f;
+  stroke-width: 8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 5px rgba(175, 12, 12, 0.55));
+}
+
+.title-wordmark {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 24px;
-  max-width: 900px;
-}
-
-.title-kicker {
-  font-family: var(--sans);
-  font-size: 0.66rem;
-  letter-spacing: 0.5em;
-  color: #6d5f4c;
-  margin-bottom: 14px;
-}
-
-#title-screen h1 {
-  font-size: clamp(3rem, 9vw, 7rem);
-  font-weight: 400;
-  letter-spacing: 0.2em;
-  color: #8d1414;
-  text-transform: uppercase;
-  text-shadow: 0 0 28px rgba(160, 12, 12, 0.55), 0 0 90px rgba(90, 0, 0, 0.45);
-  animation: titleFlicker 7s infinite;
-  padding-left: 0.2em;
+  font-family: 'Amatic SC', var(--serif);
+  font-weight: 700;
+  font-size: 1em;
+  line-height: 0.9;
+  color: #b01010;
+  letter-spacing: 0.012em;
+  text-transform: none;
+  white-space: nowrap;
+  text-shadow: 0 0 10px rgba(196, 18, 18, 0.5), 0 0 36px rgba(120, 0, 0, 0.48), 0 0 80px rgba(80, 0, 0, 0.32);
+  filter: url(#scratch-ink);
+  animation: titleFlicker 6.5s infinite;
 }
 
 @keyframes titleFlicker {
@@ -778,147 +839,173 @@ body.shake canvas#game {
   100% {
     opacity: 1;
   }
-  91% {
+  38% {
     opacity: 1;
   }
-  92% {
-    opacity: 0.35;
+  39% {
+    opacity: 0.42;
   }
-  93% {
+  40.5% {
     opacity: 1;
   }
-  95% {
-    opacity: 0.55;
+  42% {
+    opacity: 0.6;
   }
-  96% {
+  43.5% {
+    opacity: 1;
+  }
+  84% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 0.42;
+  }
+  86.5% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 0.6;
+  }
+  89.5% {
     opacity: 1;
   }
 }
 
 #title-screen .sub {
-  margin-top: 8px;
-  font-size: 1rem;
-  letter-spacing: 0.42em;
-  color: #8a7c68;
-  text-transform: uppercase;
-}
-
-.title-menu {
-  margin-top: 38px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  align-items: stretch;
-}
-
-.controls {
-  margin-top: 30px;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px 22px;
-  font-family: var(--sans);
-  font-size: 0.72rem;
-  color: #85796a;
-  letter-spacing: 0.1em;
-}
-
-.controls div {
-  display: flex;
-  align-items: center;
-  gap: 5px;
+  margin-top: 0.24em;
+  padding-left: 0.2em;
+  font-family: var(--serif);
+  font-size: clamp(0.76rem, 1.42vw, 1.26rem);
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  line-height: 1.2;
+  text-transform: lowercase;
+  color: #a41717;
+  text-shadow: 0 0 14px rgba(150, 10, 10, 0.38);
   white-space: nowrap;
 }
 
-.controls kbd + kbd {
-  margin-left: -2px;
+.title-menu {
+  position: absolute;
+  left: 8.2vw;
+  top: 50%;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(15px, 3.7vh, 38px);
 }
 
-.title-story {
-  margin-top: 20px;
-  max-width: 640px;
-  font-size: 0.92rem;
-  line-height: 1.85;
-  color: #948773;
-  font-style: italic;
+.title-menu .menu-btn {
+  font-size: clamp(1.02rem, 1.62vw, 1.72rem);
+  letter-spacing: 0.012em;
+  color: rgba(186, 186, 186, 0.62);
 }
 
-#title-screen .warn {
-  margin-top: 22px;
-  font-family: var(--sans);
-  font-size: 0.62rem;
-  color: #5d5348;
-  letter-spacing: 0.2em;
+.title-menu .menu-btn.primary {
+  color: rgba(206, 206, 206, 0.78);
+}
+
+.title-menu .menu-btn::before {
+  content: '';
+  position: absolute;
+  left: -1.2em;
+  top: 50%;
+  width: 0;
+  height: 0;
+  border-top: 0.33em solid transparent;
+  border-bottom: 0.33em solid transparent;
+  border-left: 0.46em solid #ffffff;
+  transform: translateY(-50%) translateX(-5px);
+  opacity: 0;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.35));
+}
+
+.title-menu .menu-btn:hover,
+.title-menu .menu-btn:focus-visible {
+  color: #ffffff;
+}
+
+.title-menu .menu-btn:hover::before,
+.title-menu .menu-btn:focus-visible::before {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
 }
 
 .title-credit {
-  margin-top: 14px;
+  position: absolute;
+  left: 8.2vw;
+  bottom: 2.5vh;
+  z-index: 2;
   font-family: var(--sans);
-  font-size: 0.66rem;
-  line-height: 1.9;
-  letter-spacing: 0.1em;
-  color: #6b6155;
+  font-size: clamp(0.56rem, 0.72vw, 0.68rem);
+  line-height: 1.65;
+  letter-spacing: 0.02em;
+  color: #5f0d0d;
 }
 
 .title-credit span {
-  color: #514940;
+  color: #460b0b;
 }
 
 /* ---------------------------------------------------------------------
-   Duraklatma
+   Duraklatma — İblis 1 tarzı
+   Bulanık + karartılmış oyun görüntüsü üzerinde ortada çerçevesiz beyaz
+   metin listesi; başlık, kutu ve ipucu yok.
    --------------------------------------------------------------------- */
 #pause-screen {
   z-index: 16;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.74);
-  backdrop-filter: blur(3px);
+  background: rgba(6, 5, 5, 0.5);
+  backdrop-filter: blur(11px) brightness(0.52) saturate(0.72);
+  -webkit-backdrop-filter: blur(11px) brightness(0.52) saturate(0.72);
 }
 
 .pause-card {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 40px 54px;
-  background: rgba(8, 7, 7, 0.86);
-  border: 1px solid var(--line);
-  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.7);
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
   text-align: center;
 }
 
-.pause-title {
-  font-size: 1.6rem;
-  letter-spacing: 0.34em;
-  color: #cfc3ab;
-  padding-left: 0.34em;
-}
-
-.pause-sub {
-  margin-top: 10px;
-  font-size: 0.88rem;
-  letter-spacing: 0.14em;
-  color: #7e7363;
-  font-style: italic;
+.pause-title,
+.pause-sub,
+.pause-hint {
+  display: none;
 }
 
 .pause-actions {
-  margin-top: 30px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  align-items: center;
+  gap: clamp(17px, 3.2vh, 31px);
 }
 
-.pause-hint {
-  margin-top: 22px;
-  font-family: var(--sans);
-  font-size: 0.68rem;
-  letter-spacing: 0.16em;
-  color: #6a6054;
+.pause-actions .menu-btn {
+  font-size: clamp(1.25rem, 2.05vw, 1.95rem);
+  font-weight: 400;
+  letter-spacing: 0.005em;
+  text-transform: none;
+  color: #eeeeee;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.7);
+}
+
+.pause-actions .menu-btn:hover,
+.pause-actions .menu-btn:focus-visible {
+  color: #ffffff;
+  text-shadow: 0 0 18px rgba(255, 255, 255, 0.3), 0 1px 12px rgba(0, 0, 0, 0.7);
+  transform: translateY(-1px);
 }
 
 /* ---------------------------------------------------------------------
-   Son ekranlar
+   Son ekranlar — İblis 1 tarzı: bulanık arka plan üzerinde sade metin
    --------------------------------------------------------------------- */
 .end-screen {
   z-index: 25;
@@ -928,194 +1015,281 @@ body.shake canvas#game {
   justify-content: center;
   text-align: center;
   padding: 30px;
+  backdrop-filter: blur(10px) brightness(0.46) saturate(0.7);
+  -webkit-backdrop-filter: blur(10px) brightness(0.46) saturate(0.7);
 }
 
 #death-screen {
-  background: radial-gradient(ellipse at center, #1c0000 0%, #000 80%);
+  background: rgba(8, 2, 2, 0.72);
 }
 
 #death-screen h1 {
-  font-size: clamp(2.4rem, 7vw, 5rem);
-  font-weight: 400;
-  color: #9a1a1a;
-  letter-spacing: 0.25em;
-  text-transform: uppercase;
-  text-shadow: 0 0 30px rgba(170, 0, 0, 0.6);
+  font-family: var(--sans);
+  font-size: clamp(2.2rem, 5.6vw, 4.2rem);
+  font-weight: 300;
+  color: #dddddd;
+  letter-spacing: 0.06em;
+  text-transform: none;
+  text-shadow: 0 0 32px rgba(160, 10, 10, 0.55);
 }
 
 #win-screen {
-  background: radial-gradient(ellipse at 50% 100%, #131c10 0%, #000 80%);
+  background: rgba(2, 4, 3, 0.72);
 }
 
 #win-screen h1 {
-  font-size: clamp(2.4rem, 7vw, 5rem);
-  font-weight: 400;
-  color: #a3b07a;
-  letter-spacing: 0.25em;
-  text-transform: uppercase;
-  text-shadow: 0 0 30px rgba(120, 140, 70, 0.4);
+  font-family: var(--sans);
+  font-size: clamp(2.2rem, 5.6vw, 4.2rem);
+  font-weight: 300;
+  color: #f0f0f0;
+  letter-spacing: 0.06em;
+  text-transform: none;
+  text-shadow: 0 0 32px rgba(210, 210, 210, 0.22);
 }
 
 .end-screen p {
-  margin-top: 22px;
-  max-width: 640px;
-  font-size: 1rem;
-  color: #8b7f6d;
-  letter-spacing: 0.1em;
-  line-height: 1.95;
+  margin-top: 20px;
+  max-width: 620px;
+  font-family: var(--sans);
+  font-size: 0.98rem;
+  font-weight: 300;
+  color: #b9b9b9;
+  letter-spacing: 0.012em;
+  line-height: 1.8;
 }
 
 .end-actions {
-  margin-top: 40px;
+  margin-top: clamp(28px, 5vh, 44px);
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  align-items: stretch;
+  gap: clamp(14px, 2.6vh, 24px);
+  align-items: center;
+}
+
+.end-actions .menu-btn {
+  font-size: clamp(1.08rem, 1.7vw, 1.55rem);
+  text-transform: none;
+  color: #e9e9e9;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.65);
+}
+
+.end-actions .menu-btn:hover,
+.end-actions .menu-btn:focus-visible {
+  color: #ffffff;
 }
 
 .ending-credit {
-  margin-top: 36px;
+  margin-top: clamp(26px, 4.4vh, 40px);
   font-family: var(--sans);
-  font-size: 0.64rem;
-  line-height: 1.9;
-  letter-spacing: 0.14em;
-  color: #625a50;
+  font-size: 0.66rem;
+  line-height: 1.85;
+  letter-spacing: 0.04em;
+  color: #7c1919;
 }
 
 /* ---------------------------------------------------------------------
-   Modallar (ayarlar / hakkında)
+   Modallar (ayarlar / hakkında / kontroller) — İblis 1 tarzı
+   Kutu, kenarlık ve gölge yok; bulanık oyun arka planı üzerinde sade
+   beyaz/gri metin ve ince çizgiler.
    --------------------------------------------------------------------- */
 .modal {
   z-index: 22;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.78);
-  backdrop-filter: blur(4px);
+  background: rgba(0, 0, 0, 0.56);
+  backdrop-filter: blur(11px) brightness(0.5) saturate(0.7);
+  -webkit-backdrop-filter: blur(11px) brightness(0.5) saturate(0.7);
 }
 
 .modal-card {
-  width: min(620px, 92vw);
-  max-height: 90vh;
+  width: min(700px, 90vw);
+  max-height: 94vh;
   overflow: auto;
-  padding: 36px 42px 30px;
-  background: rgba(10, 9, 9, 0.95);
-  border: 1px solid var(--line);
-  box-shadow: 0 30px 100px rgba(0, 0, 0, 0.75);
+  padding: 8px 10px;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  color: #ececec;
+  font-family: var(--sans);
+  cursor: default;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
 }
 
 .modal-kicker {
   font-family: var(--sans);
-  font-size: 0.64rem;
-  letter-spacing: 0.42em;
-  color: var(--brass);
+  font-size: 0.66rem;
+  letter-spacing: 0.32em;
+  color: #a51c1c;
+  text-transform: uppercase;
 }
 
 .modal-card h2 {
-  margin-top: 8px;
-  font-weight: 400;
-  font-size: 1.65rem;
-  letter-spacing: 0.06em;
-  color: #ece2ce;
+  margin-top: 6px;
+  font-family: var(--sans);
+  font-weight: 300;
+  font-size: clamp(1.4rem, 2.2vw, 1.9rem);
+  letter-spacing: 0.03em;
+  color: #f1f1f1;
 }
 
 .set-row {
   display: grid;
-  grid-template-columns: 190px 1fr 46px;
+  grid-template-columns: 210px 1fr 48px;
   align-items: center;
-  gap: 14px;
-  padding: 13px 0;
-  border-bottom: 1px solid rgba(217, 207, 187, 0.08);
+  gap: 16px;
+  padding: 7px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .set-row label {
   font-family: var(--sans);
-  font-size: 0.8rem;
-  letter-spacing: 0.1em;
-  color: #bfb39f;
+  font-size: 0.84rem;
+  letter-spacing: 0.02em;
+  color: #cfcfcf;
 }
 
 .set-row input[type='range'] {
   width: 100%;
-  accent-color: var(--brass);
+  height: 18px;
+  accent-color: #b0b0b0;
   cursor: pointer;
 }
 
 .set-row input[type='checkbox'] {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--brass);
+  width: 16px;
+  height: 16px;
+  accent-color: #b0b0b0;
   cursor: pointer;
   justify-self: start;
 }
 
 .set-row select {
   grid-column: 2 / span 2;
-  padding: 8px 10px;
-  background: #141211;
-  color: var(--ink);
-  border: 1px solid var(--line-strong);
+  padding: 5px 9px;
+  background: rgba(0, 0, 0, 0.3);
+  color: #f0f0f0;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 0;
   font-family: var(--sans);
   font-size: 0.82rem;
   outline: none;
 }
 
+.set-row select option {
+  background: #0b0b0b;
+  color: #f0f0f0;
+}
+
 .set-row output {
   font-family: var(--sans);
   font-size: 0.78rem;
-  color: var(--brass-light);
+  color: #bdbdbd;
   text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .set-foot {
-  margin-top: 26px;
+  margin-top: 22px;
   display: flex;
-  gap: 12px;
+  gap: clamp(20px, 3vw, 40px);
   justify-content: flex-end;
+  align-items: center;
   flex-wrap: wrap;
 }
 
 .set-foot .menu-btn {
-  min-width: 170px;
-  padding: 11px 22px;
-  font-size: 0.86rem;
+  min-width: 0;
+  padding: 4px 0;
+  font-size: clamp(0.96rem, 1.35vw, 1.22rem);
+  text-transform: none;
+  color: #dcdcdc;
+}
+
+.set-foot .menu-btn:hover,
+.set-foot .menu-btn:focus-visible {
+  color: #ffffff;
 }
 
 .set-note {
   margin-top: 14px;
   font-family: var(--sans);
   font-size: 0.68rem;
-  letter-spacing: 0.08em;
-  color: #6a6054;
+  letter-spacing: 0.03em;
+  color: #8b8b8b;
   text-align: right;
 }
 
 .about-card p {
   margin-top: 14px;
-  font-size: 0.95rem;
-  line-height: 1.85;
-  color: #a79b87;
+  font-family: var(--sans);
+  font-size: 0.92rem;
+  font-weight: 300;
+  line-height: 1.75;
+  letter-spacing: 0.01em;
+  color: #bdbdbd;
 }
 
 .about-card .about-lead {
-  font-style: italic;
-  color: #c5b79f;
+  font-family: var(--serif);
+  font-style: normal;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: lowercase;
+  color: #a41717;
 }
 
 .about-card ul {
   margin-top: 16px;
-  padding-left: 18px;
+  padding-left: 16px;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  font-size: 0.88rem;
-  line-height: 1.7;
-  color: #9a8f7d;
+  font-family: var(--sans);
+  font-size: 0.86rem;
+  font-weight: 300;
+  line-height: 1.65;
+  color: #ababab;
 }
 
 .about-card strong {
-  color: #d3c7b1;
+  color: #f0f0f0;
   font-weight: 600;
+}
+
+/* Kontroller ekranı: tuşlar solda, eylem sağda; sade çizgili liste */
+.controls-card .controls {
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 0;
+  font-family: var(--sans);
+  font-size: 0.9rem;
+  letter-spacing: 0.015em;
+  color: #cccccc;
+}
+
+.controls-card .controls div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  white-space: normal;
+}
+
+.controls-card kbd {
+  min-width: 26px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 2px;
+  font-size: 11px;
+  color: #e8e8e8;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.3);
 }
 
 /* ---------------------------------------------------------------------
@@ -1922,14 +2096,54 @@ body.tv-sit .tv-url-msg {
 }
 
 @media (max-height: 700px) {
-  .title-story {
-    display: none;
+  .title-menu {
+    top: 42%;
+    gap: 2.5vh;
+  }
+  .title-logo {
+    top: 6.4vh;
+  }
+  .controls-card .controls div {
+    padding: 6px 0;
+  }
+}
+
+@media (max-height: 800px) {
+  .modal-card h2 {
+    margin-top: 2px;
+    font-size: 1.28rem;
+  }
+  .set-row {
+    padding: 4px 0;
+  }
+  .set-row select {
+    padding: 3px 8px;
+  }
+  .set-section {
+    margin-top: 10px;
+    padding-bottom: 3px;
+  }
+  .set-foot {
+    margin-top: 10px;
+  }
+  .set-note {
+    margin-top: 6px;
+  }
+}
+
+@media (max-width: 720px) {
+  .title-logo {
+    left: 6vw;
   }
   .title-menu {
-    margin-top: 24px;
+    left: 6.8vw;
   }
-  .controls {
-    margin-top: 18px;
+  .title-credit {
+    left: 6.8vw;
+  }
+  .set-row {
+    grid-template-columns: 150px 1fr 42px;
+    gap: 10px;
   }
 }
 
@@ -1937,14 +2151,14 @@ body.tv-sit .tv-url-msg {
    Erişilebilirlik
    --------------------------------------------------------------------- */
 .set-section {
-  margin-top: 20px;
+  margin-top: 18px;
   padding-bottom: 6px;
   font-family: var(--sans);
-  font-size: 0.68rem;
-  letter-spacing: 0.26em;
+  font-size: 0.66rem;
+  letter-spacing: 0.24em;
   text-transform: uppercase;
-  color: var(--brass);
-  border-bottom: 1px solid var(--line);
+  color: #b3b3b3;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
 }
 
 body.reduce-motion *,
@@ -1980,7 +2194,7 @@ body.low-flash #scare-face img {
 }
 
 body.large-text .menu-btn {
-  font-size: 1.12em;
+  font-size: 1.16em;
 }
 
 body.large-text .pause-sub,
@@ -2018,9 +2232,22 @@ body.large-text #toast {
   max-width: min(860px, 88vw);
 }
 
-body.large-text .pause-card,
+body.large-text .title-menu,
+body.large-text .pause-actions,
+body.large-text .end-actions {
+  max-width: 94vw;
+}
+
 body.large-text .modal-card {
-  width: min(720px, 94vw);
+  width: min(820px, 94vw);
+}
+
+body.large-text .set-row label,
+body.large-text .set-row select,
+body.large-text .set-row output,
+body.large-text .set-note,
+body.large-text .set-section {
+  font-size: 1.04em;
 }
 
 /* Klavye ile gezinme için görünür odak halkaları */
@@ -2028,8 +2255,8 @@ button:focus-visible,
 input:focus-visible,
 select:focus-visible,
 [tabindex]:focus-visible {
-  outline: 2px solid var(--brass-light);
-  outline-offset: 2px;
+  outline: 1px solid rgba(255, 255, 255, 0.75);
+  outline-offset: 6px;
 }
 
 .sr-only {

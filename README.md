@@ -45,6 +45,8 @@ Videolar depo boyutunu şişirmemek için sürüm eki olarak yayınlanır; poste
   - **2. kat:** Eski Eşya Deposu, Tavan Arası Holü, Hizmetçi Odası, Koridor, Sandık Odası, Dikiş Odası, Tavan Arası, Kurutma Odası, Kömürlük.
 
   İki merdiven boşluğu (batı: zemin → 1. kat, doğu: 1. → 2. kat) katları gerçek, yürünebilir basamaklarla birbirine bağlar; korkuluklar ve merdiven boşluğu çevresindeki bariyerler düşmeyi engeller.
+- **İblis 1 esintili arayüz:** Ana ekranın sol üstünde kan kırmızısı, elle çizilmiş "Kara Ev" kelime markası (Amatic SC), tepesinde kırık çatlak ve altında "gerçek psikolojik korku" sloganı; sol altta çerçevesiz büyük harf menü, üzerine gelince beyaz üçgen imleç; en altta küçük koyu kırmızı telif. Ayarlar, Hakkında ve Kontroller bulanık arka plan üzerinde ince çizgili sade listeler; duraklatma ekranı bulanık karartılmış oyun görüntüsünün ortasında çerçevesiz beyaz listedir; ölüm ve kaçış ekranları sade metindir. Masaüstü sürümünde menüde yalnızca masaüstünde görünen "Çıkış" da bulunur.
+- **Ana ekranda canlı ev turu:** Menü arka planında evin 27 odasının tamamı (üç kat) belirli süreli geçişlerle gösterilir: her oda yaklaşık 6,5 saniye kalır, sahne yumuşakça kararıp yeni oda açılır; her oda kendi sıcak tepe ışığıyla aydınlanır ve kamera odanın içinde hafifçe süzülür. Tur kütüphaneyle başlar, oyun başlayınca durur, ana menüye dönünce baştan başlar. "Hareketi Azalt" açıkken süzülme kapanır; logo yazısı 6,5 saniyelik döngüde iki kez hafifçe sönüp geri gelir.
 - **Gerçek 3B mobilya modelleri:** evin tüm odalarındaki mobilyalar (kanepe, koltuk, yatak, masa, sandalye, kitaplık, dolap, mutfak tezgâhı, buzdolabı, küvet, lavabo, klozet, sandık, kutu, portmanto…) prosedürel küpler yerine Kenney "Furniture Kit" (CC0) paketinden alınan gerçek GLB modelleridir. Modeller eve uyacak biçimde antika/karanlık palete boyanır, ölçeklenir ve çarpışma kutuları ayak izlerine göre hesaplanır. Dede saati, çatı kirişleri, halılar, duvarlar, kapılar ve eşyalar prosedürel kalır.
 - **Sessiz başlangıç:** "Yeni Oyun"da oyun henüz başlamaz. İlk anahtarı ya da pili alana kadar ev sessizdir: bütün odaları ve merdivenleri serbestçe gezebilir, notları okuyabilir, televizyonu açıp kanepede izleyebilirsin. Bu sırada sayaç durur, pil azalmaz, hayalet ve gerilim olayları kapalıdır, kayıt yazılmaz ("Kaydet ve Ana Menü" bu aşamada "Menüye Dön" olur). İlk anahtar ya da pili aldığın an "Ev uyandı. Artık başladı." bildirimi gelir; sayaç, pil, kayıt ve asıl korku o andan itibaren devreye girer.
 - **Beş anahtar, beş kilit:** anahtarlar zemin kattaki mutfak ve çalışma odasında, 1. kattaki ana yatak odası ve kütüphanede, 2. kattaki sandık odasında saklıdır. İkinci anahtardan sonra evin sakinleri seni izlemeye başlar. Beşinci anahtar elektriği keser ve son kovalamacayı başlatır; ön kapı ancak beş anahtarla açılır.
@@ -76,7 +78,7 @@ Videolar depo boyutunu şişirmemek için sürüm eki olarak yayınlanır; poste
 **Sessiz kurulum:** yalnızca `/KEY=KARA-XXXX-XXXX-XXXX` parametresiyle çalışır:
 
 ```powershell
-KaraEv-Setup-1.1.0.exe /S /KEY=KARA-XXXX-XXXX-XXXX
+KaraEv-Setup-1.1.1.exe /S /KEY=KARA-XXXX-XXXX-XXXX
 ```
 
 Parametresiz, hatalı ya da başka bilgisayara bağlı anahtarda kurulum `2` çıkış koduyla sonlanır ve hiçbir dosya kurulmaz. Bu bilgisayarda daha önce etkinleştirilmiş kayıtlı bir anahtar varsa `/S` tek başına yeniden kurulum ve otomatik güncelleme için yeterlidir.
@@ -118,7 +120,7 @@ Uygulama açılır
 | `Shift` | Koş |
 | `E` | Etkileşim (kapı, not, anahtar, pil, televizyon, kanepe/yatakta TV izleme, kanepeden/yataktan kalkma) |
 | `F` | El feneri |
-| `ESC` | Duraklat / televizyon arayüzünü kapat |
+| `ESC` | Duraklat / duraklatılmışken tekrar basınca devam et · televizyon arayüzünü kapat |
 | `F11` (masaüstü) | Tam ekran |
 
 **Televizyon açıkken:** `Boşluk` oynat/duraklat, `←` `→` 10 saniye geri/ileri, `↑` `↓` ses, `M` sessiz, `H` tüm menüleri gizle/göster, `E` veya `ESC` arayüzü kapat / kanepeden-yataktan kalk (televizyon açık kalır, ses devam eder), `WASD` televizyondan uzaklaş. Kanepede ya da yatakta izlemek için o kanepenin/yatağın kendisine bakıp `E` tuşuna bas.
@@ -157,6 +159,7 @@ src/systems/TVSystem.js televizyon: YouTube IFrame, katalog, ses, çevrimdışı
 src/systems/AudioEngine.js gerçek kayıtlı sesler, Web Audio konumsal ses
 src/ui/HUD.js           HUD, not okuyucu, bildirimler, ekranlar
 src/data/content.js     Türkçe/İngilizce metinler, notlar, sabitler
+src/data/titleShots.js  ana ekran oda turu: her oda için kamera, bakış ve ışık planı
 src/data/ghostProfiles.js  dört hayalet kişiliği ve ağırlıkları
 src/data/tvCatalog.js   doğrulanmış 49 videoluk katalog
 src/core/Settings.js    kalıcı ayarlar ve kalite profilleri
@@ -170,6 +173,7 @@ build/                  uygulama simgeleri, kurulum görselleri ve kurulum beti�
 license-server/         Cloudflare Worker lisans aktivasyon servisi (worker.js, deploy.mjs, seed.mjs)
 docs/screenshots/       README ekran görüntüleri
 public/icon.png         sekme simgesi
+public/fonts/           Amatic SC (SIL OFL 1.1) logo yazı tipi + OFL-AmaticSC.txt
 public/models/furniture/  Kenney Furniture Kit (CC0) GLB mobilya modelleri + lisans metni
 public/audio/           Freesound (CC0) ses kayıtları + CREDITS.txt
 ```
@@ -197,6 +201,7 @@ Bu sürüm yayınlanmadan önce aşağıdaki otomatik sınamalar çalıştırıl
 - **Hayalet kişiliği ve olay sınaması:** dört kişiliğin hız/dayanıklılık/görünüm değerleri, Şaklacı ışınlanması, kişiliğe göre ağırlıklı olay dağılımı, olayların sessiz başlangıç/kovalama/not/televizyon sırasında kapalı kalması, ön kapıya dokunulmaması, kişiliğin kayıtla geri yüklenmesi ve final kovalamacasında kişilik değerlerinin kullanılması.
 - **Dil ve erişilebilirlik sınaması:** varsayılan Türkçe arayüz; İngilizceye geçişte statik metinler, ayarlar, TV arayüzü, notlar, HUD ve hayalet adlarının anında değişmesi; oyun içinde tekrar Türkçeye dönüş; Hareketi Azalt / Düşük Flaş / Büyük Yazı / film greni anahtarlarının gövde sınıflarına ve HUD davranışına anında yansıması.
 - **Yerleşim düzeltme sınaması:** salon kanepesi–sehpa aralığının 1,10 m olması ve kanepeden kalkışın yürünebilir olması; zemin kat ve 1. kat küvetlerinin duvar yüzeyinin içinde kalması; tüm eşya, kapı ve merdiven geçiş sınamalarının korunması.
+- **Arayüz, ana ekran turu ve duraklatma sınaması:** İblis 1 esintili ana ekran, ayarlar, hakkında, kontroller, duraklatma, ölüm ve kaçış ekranlarının düzeni; 27 odanın tamamının turda aydınlanıp görünmesi, ~6,5 saniyelik bekleme ve yumuşak kararma/açılma geçişi, turun kütüphaneyle başlaması ve menüye dönüşte yeniden başlaması; ESC ile duraklatıp tekrar ESC ile devam etme, duraklatmadan açılan ayarların ESC ile kapanması ve sonraki ESC'nin oyuna dönmesi.
 - **Masaüstü sınaması (gerçek Electron paketi):** `http://127.0.0.1:17917` kaynağı, `window.desktop` API'si, izolasyon ayarları, not okuma, ayar değiştirme, YouTube oynatma, kanepede izleme, ESC ile çıkış, F11 tam ekran, kaydetme ve yeniden başlatma sonrası ayar/kayıt kalıcılığı; oturumlarda sıfır konsol hatası.
 
 ---
@@ -207,6 +212,7 @@ Bu sürüm yayınlanmadan önce aşağıdaki otomatik sınamalar çalıştırıl
 - **Bridge Horror House** — Copyright © 2026 BridgeMind. MIT Lisansı (`LICENSE-BRIDGE-HORROR-HOUSE.txt`). Kara Ev bu proje temel alınarak geliştirilmiş ve genişletilmiştir.
 - **Kenney — Furniture Kit** — CC0 1.0 (kamu malı) — https://kenney.nl/assets/furniture-kit — mobilya GLB modelleri (`public/models/furniture/`, lisans metni `LICENSE-Kenney-Furniture-Kit.txt`).
 - **Freesound** — CC0 1.0 kayıtları (`public/audio/CREDITS.txt`, `ASSETS_CREDITS.md`).
+- **Amatic SC** — Copyright 2015 The Amatic SC Project Authors — SIL Open Font License 1.1 (`public/fonts/OFL-AmaticSC.txt`); menü logo yazı tipi.
 - **Three.js**, **Electron**, **electron-builder**, **electron-updater**, **Vite** — MIT Lisansı.
 - Televizyondaki videolar YouTube üzerinden, kendi sahiplerinin kanallarından oynatılır; uygulama videoları barındırmaz veya yeniden dağıtmaz.
 
