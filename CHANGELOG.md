@@ -1,5 +1,26 @@
 # Değişiklik Günlüğü
 
+## 1.1.3 — Kara Ev (25 Aralık 2026)
+
+Portre görseli yenilendi: evdeki 8 yağlı boya portre artık vesikalık gibi duran cepheden tam boy görsel yerine, hayaletin üç çeyrek açıdan göğüs plan (büst), eski ustalar tarzı ışık-gölge kompozisyonlu yağlı boya portresini gösteriyor.
+
+### Düzeltmeler
+
+- **Portre görseli (`public/images/ghost-portrait.png`) yeniden üretildi:** Hayalet artık karanlık, sıcak-kahve arka plan önünde üç çeyrek dönük, sol yanından gelen soğuk ışıkla aydınlanan, saçları omuzlarına düşen ve gözleri hafifçe parlayan bir büst olarak resmediliyor. Tuval dokusu, ince vernik çatlakları, eski vernik sarılığı ve yıpranmış kenarlar korunuyor; görsel aynı gerçek 3B hayalet modelinden, daha sinematik bir kamera açısı ve ışıklandırmayla üretildi.
+- **Değişmeyenler:** Hayalet modeli, jumpscare, yakınlık atmosferi ve 1.1.2'nin tüm davranışları aynen korunur. Logo, uygulama simgesi ve kurulum görselleri değiştirilmemiştir.
+
+### Otomatik güncelleme
+
+1.1.2 kullananlar oyunu açtığında 1.1.3 otomatik olarak indirilip kurulur; güncellemede lisans sayfası atlanır ve kayıtlı anahtar ile kayıtlar korunur.
+
+### Kurulum
+
+1. Aşağıdan `KaraEv-Setup-1.1.3.exe` dosyasını indir.
+2. Kurulumun ilk sayfasında lisans anahtarını gir; internet üzerinden doğrulanır ve bu bilgisayara kilitlenir.
+3. Kurulum tamamlanınca oyun açılır.
+
+**Sessiz kurulum:** `KaraEv-Setup-1.1.3.exe /S /KEY=KARA-XXXX-XXXX-XXXX`
+
 ## 1.1.2 — Kara Ev (25 Aralık 2026)
 
 Hayaletin tamamen yenilenmesi: ilkel geometriler ve düz yüz yerine gerçek, dokulu bir 3B model; sinematik jumpscare, yakınlık atmosferi ve evdeki 8 portrenin yeni hayaletin görseliyle güncellenmesi.
