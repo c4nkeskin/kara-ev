@@ -433,6 +433,7 @@ export class Game {
     $('settings-screen')?.classList.add('hidden');
     $('about-screen')?.classList.add('hidden');
     $('controls-screen')?.classList.add('hidden');
+    $('notes-screen')?.classList.add('hidden');
   }
 
   _refreshMenu() {
@@ -688,6 +689,7 @@ export class Game {
     $('settings-screen')?.classList.add('hidden');
     $('about-screen')?.classList.add('hidden');
     $('controls-screen')?.classList.add('hidden');
+    $('notes-screen')?.classList.add('hidden');
     $('title-screen')?.classList.remove('hidden');
     this.house.setTitleLighting(true);
     this._startTitleTour();
@@ -773,6 +775,7 @@ export class Game {
     if (this.state !== 'paused') return;
     $('pause-screen')?.classList.add('hidden');
     $('settings-screen')?.classList.add('hidden');
+    $('notes-screen')?.classList.add('hidden');
     this.state = 'playing';
     this.player.enabled = !this.hud.noteOpen;
     this.player.lookEnabled = false;

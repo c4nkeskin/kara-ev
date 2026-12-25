@@ -3,6 +3,7 @@ import { Game } from './Game.js';
 import { ROOMS } from './world/House.js';
 import { preloadFurniture } from './world/FurnitureModels.js';
 import { initTitlebar } from './ui/Titlebar.js';
+import { initReleaseNotes } from './ui/ReleaseNotes.js';
 
 // Hatalı 1.0.3 sürümündeki inceleme modundan kalan ayarı ve gövde sınıfını temizle.
 try {
@@ -14,6 +15,8 @@ try {
 
 // Masaüstü pencere çubuğu, mobilya modelleri beklenirken bile hemen hazır olsun.
 initTitlebar();
+// Ana ekranın sağ altındaki sürüm notları alanı ve penceresi.
+initReleaseNotes();
 
 // Gerçek mobilya modelleri (Kenney Furniture Kit, CC0) ev kurulmadan önce yüklenir.
 await preloadFurniture();

@@ -394,6 +394,22 @@
       </div>
     </div>
 
+    <!-- Sürüm notları -->
+    <div id="notes-screen" class="overlay modal hidden" role="dialog" aria-modal="true" aria-labelledby="notes-title">
+      <div class="modal-card notes-card">
+        <div class="modal-kicker" data-i18n="ui.notes.kicker">SÜRÜM NOTLARI</div>
+        <h2 id="notes-title" data-i18n="ui.notes.title">Sürüm Notları</h2>
+        <div class="notes-meta">
+          <span class="notes-ver" id="notes-ver">v1.1.4</span>
+          <span class="notes-date" id="notes-date"></span>
+        </div>
+        <div class="notes-body" id="notes-body"></div>
+        <div class="set-foot">
+          <button type="button" id="notes-close" class="menu-btn primary" data-i18n="ui.notes.close">Kapat</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Kontroller -->
     <div id="controls-screen" class="overlay modal hidden" role="dialog" aria-modal="true" aria-labelledby="controls-title">
       <div class="modal-card controls-card">
@@ -446,6 +462,19 @@
         Bu oyun Turan G. için Barış K. tarafından yapılmıştır.<br />
         <span>Bridge Horror House (MIT, BridgeMind) temel alınmış, genişletilmiştir.</span>
       </div>
+      <!-- Sağ alt: son sürümün öne çıkanları; tüm notlar #notes-screen penceresinde -->
+      <aside class="title-notes" id="title-notes" aria-labelledby="title-notes-heading">
+        <div class="title-notes-head">
+          <span class="title-notes-rule" aria-hidden="true"></span>
+          <span class="title-notes-kicker" id="title-notes-heading" data-i18n="ui.notes.kicker">SÜRÜM NOTLARI</span>
+          <span class="title-notes-ver" id="title-notes-ver">v1.1.4</span>
+        </div>
+        <ul class="title-notes-list" id="title-notes-list"></ul>
+        <button type="button" class="title-notes-more" id="btn-notes">
+          <span data-i18n="ui.notes.more">Tüm sürüm notları</span>
+          <span class="title-notes-arrow" aria-hidden="true">›</span>
+        </button>
+      </aside>
       <!-- Eski ana ekran metinleri: dil bağları korunur, İblis 1 düzeninde görünmez -->
       <div class="title-legacy hidden" aria-hidden="true">
         <div class="title-kicker" data-i18n="ui.title.kicker">BİR KORKU OYUNU</div>

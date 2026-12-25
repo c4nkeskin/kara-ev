@@ -1543,6 +1543,263 @@ body.shake canvas#game {
   color: #460b0b;
 }
 
+/* Sağ alt: sürüm notları alanı. Kutunun yerine ince çizgi, elmas işaret ve
+   sağa yaslı sakin metin; başlık ekranının karanlık, çerçevesiz dilini sürdürür. */
+.title-notes {
+  position: absolute;
+  right: 3.2vw;
+  bottom: 2.5vh;
+  z-index: 2;
+  width: min(320px, 30vw);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: right;
+  font-family: var(--sans);
+  isolation: isolate;
+}
+
+/* Okunabilirlik için sert bir kutu değil, sağ alt köşeye yayılan yumuşak gölge */
+.title-notes::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -30px calc(-1 * 3.2vw) calc(-1 * 2.5vh) -70px;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 78% 72%, rgba(0, 0, 0, 0.66) 0%, rgba(0, 0, 0, 0.36) 48%, rgba(0, 0, 0, 0) 76%);
+}
+
+.title-notes-head {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  min-width: 0;
+}
+.title-notes-rule {
+  flex: 1 1 auto;
+  height: 1px;
+  min-width: 18px;
+  background: linear-gradient(90deg, rgba(201, 162, 90, 0), rgba(201, 162, 90, 0.42));
+}
+.title-notes-kicker {
+  flex: none;
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: rgba(222, 212, 194, 0.72);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9);
+  white-space: nowrap;
+}
+.title-notes-ver {
+  flex: none;
+  padding: 2px 6px 1px;
+  border: 1px solid rgba(201, 162, 90, 0.34);
+  border-radius: 2px;
+  background: rgba(8, 7, 8, 0.45);
+  font-family: var(--sans);
+  font-size: 0.56rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  color: rgba(232, 210, 168, 0.82);
+  white-space: nowrap;
+}
+
+.title-notes-list {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+.title-note-item {
+  position: relative;
+  padding: 7px 14px 7px 0;
+  border-top: 1px solid rgba(217, 207, 187, 0.075);
+}
+.title-note-item::after {
+  content: '';
+  position: absolute;
+  right: 1px;
+  top: 13px;
+  width: 5px;
+  height: 5px;
+  transform: rotate(45deg);
+  background: linear-gradient(135deg, #d23a30 0%, #7b1010 100%);
+  box-shadow: 0 0 7px rgba(190, 30, 30, 0.42);
+}
+.title-note-title {
+  display: block;
+  font-family: var(--serif);
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.03em;
+  color: rgba(236, 226, 208, 0.9);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9);
+}
+.title-note-text {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.68rem;
+  font-weight: 300;
+  line-height: 1.5;
+  letter-spacing: 0.015em;
+  color: rgba(176, 164, 147, 0.78);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+}
+
+.title-notes-more {
+  align-self: flex-end;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 8px;
+  padding: 3px 0 3px 6px;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  font-family: var(--serif);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.16em;
+  text-transform: lowercase;
+  color: rgba(200, 58, 48, 0.92);
+  text-shadow: 0 0 12px rgba(150, 10, 10, 0.35), 0 1px 6px rgba(0, 0, 0, 0.9);
+  cursor: pointer;
+  transition: color 0.2s ease, text-shadow 0.2s ease;
+}
+.title-notes-arrow {
+  display: inline-block;
+  font-family: var(--sans);
+  font-size: 0.95rem;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0;
+  transform: translateY(-1px);
+  transition: transform 0.2s ease;
+}
+.title-notes-more:hover,
+.title-notes-more:focus-visible {
+  color: #f4dccb;
+  text-shadow: 0 0 16px rgba(220, 45, 35, 0.5), 0 1px 6px rgba(0, 0, 0, 0.9);
+  outline-offset: 4px;
+}
+.title-notes-more:hover .title-notes-arrow,
+.title-notes-more:focus-visible .title-notes-arrow {
+  transform: translate(2px, -1px);
+}
+
+#title-screen:not(.hidden) .title-notes {
+  animation: titleNotesIn 0.9s ease 0.45s both;
+}
+@keyframes titleNotesIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Bir pencere (ayarlar, hakkında, kontroller, sürüm notları) açıkken
+   sağ alttaki not alanı pencerenin arkasında karışıklık yapmasın. */
+body:has(.modal:not(.hidden)) .title-notes {
+  display: none;
+}
+
+/* Sürüm notları penceresi */
+.notes-card {
+  width: min(680px, 90vw);
+}
+.notes-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.13);
+}
+.notes-ver {
+  padding: 2px 8px 1px;
+  border: 1px solid rgba(201, 162, 90, 0.42);
+  border-radius: 2px;
+  background: rgba(201, 162, 90, 0.06);
+  font-family: var(--sans);
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  color: #e6c98f;
+}
+.notes-date {
+  font-family: var(--sans);
+  font-size: 0.66rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #8c8c8c;
+}
+.notes-section {
+  margin-top: 18px;
+}
+.notes-section-title {
+  margin: 0;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  font-family: var(--sans);
+  font-size: 0.66rem;
+  font-weight: 400;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #b3b3b3;
+}
+.notes-list {
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+.notes-item {
+  position: relative;
+  padding: 9px 0 9px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.055);
+  font-family: var(--sans);
+  font-size: 0.84rem;
+  font-weight: 300;
+  line-height: 1.65;
+  letter-spacing: 0.01em;
+  color: #ababab;
+}
+.notes-item:last-child {
+  border-bottom: 0;
+}
+.notes-item::before {
+  content: '';
+  position: absolute;
+  left: 1px;
+  top: 17px;
+  width: 5px;
+  height: 5px;
+  transform: rotate(45deg);
+  background: linear-gradient(135deg, #d23a30 0%, #7b1010 100%);
+  box-shadow: 0 0 7px rgba(190, 30, 30, 0.45);
+}
+.notes-item strong {
+  display: block;
+  margin-bottom: 1px;
+  color: #f0f0f0;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
 /* ---------------------------------------------------------------------
    Duraklatma — İblis 1 tarzı
    Bulanık + karartılmış oyun görüntüsü üzerinde ortada çerçevesiz beyaz
@@ -2697,6 +2954,18 @@ body.tv-sit .tv-url-msg {
   .title-logo {
     top: calc(6.4vh + var(--chrome-offset, 0px));
   }
+  .title-note-item {
+    padding: 5px 14px 5px 0;
+  }
+  .title-note-item::after {
+    top: 11px;
+  }
+  .title-notes-list {
+    margin-top: 6px;
+  }
+  .title-notes-more {
+    margin-top: 5px;
+  }
   .controls-card .controls div {
     padding: 6px 0;
   }
@@ -2735,9 +3004,19 @@ body.tv-sit .tv-url-msg {
   .title-credit {
     left: 6.8vw;
   }
+  .title-notes {
+    right: 6vw;
+    width: min(290px, 40vw);
+  }
   .set-row {
     grid-template-columns: 150px 1fr 42px;
     gap: 10px;
+  }
+}
+
+@media (max-width: 620px) {
+  .title-notes {
+    display: none;
   }
 }
 
@@ -2844,6 +3123,19 @@ body.low-flash #scare-face::before {
 
 body.large-text .menu-btn {
   font-size: 1.16em;
+}
+
+body.large-text .title-notes {
+  width: min(380px, 36vw);
+}
+body.large-text .title-note-title {
+  font-size: 0.88rem;
+}
+body.large-text .title-note-text {
+  font-size: 0.78rem;
+}
+body.large-text .title-notes-more {
+  font-size: 0.82rem;
 }
 
 body.large-text .pause-sub,
