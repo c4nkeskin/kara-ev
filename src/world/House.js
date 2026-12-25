@@ -534,6 +534,24 @@ class Door {
   }
 }
 
+/**
+ * `wooden_bookshelf_worn` modelinin normalize model uzayındaki iç ölçüleri.
+ * Model 6 bölmelidir: `floors` her bölmenin raf tahtası üstü, `ceils` bir
+ * üstteki tahtanın alt yüzüdür. `_fillBookshelf` kitapları bu değerlere göre
+ * ölçekleyip yerleştirir; böylece kitaplar tahtalara gömülmez, üstteki
+ * bölmeye taşmaz ve rafın önünden dışarı çıkmaz.
+ */
+const BOOKSHELF = {
+  modelW: 1.3739518,
+  modelH: 2.063442,
+  modelD: 0.581302,
+  floors: [0.1076, 0.3919, 0.6715, 0.9605, 1.2765, 1.6634],
+  ceils: [0.3479, 0.6275, 0.9165, 1.2325, 1.6194, 2.0189],
+  innerHalfW: 0.606,
+  backZ: -0.2735,
+  frontZ: 0.266,
+};
+
 export class House {
   constructor(scene) {
     this.scene = scene;
@@ -1280,16 +1298,28 @@ export class House {
   /**
    * Kenney kitaplığının raflarını eski, solmuş kitap sırtlarıyla doldurur.
    * Tek InstancedMesh kullanır (yüzlerce ayrı mesh yerine tek çizim çağrısı).
+   * Kitaplar `wooden_bookshelf_worn` modelinin gerçek bölmelerine göre
+   * yerleştirilir: tabanları raf tahtasının üstüne oturur, boyları bölme
+   * tavanına değmez, sırtları rafın ön kenarını geçmez ve genişlikleri iç
+   * yan panellerin arasında kalır.
    */
   _fillBookshelf(f, x, z, w, h, d, rotY = 0, fill = 1) {
-    const rows = 5;
-    const rowH = h / rows;
+    const M = BOOKSHELF;
+    const sx = w / M.modelW;
+    const sy = h / M.modelH;
+    const sz = d / M.modelD;
+    const halfX = M.innerHalfW * sx;
+    const innerBackZ = M.backZ * sz;
+    const innerFrontZ = M.frontZ * sz;
+    const innerDepth = innerFrontZ - innerBackZ;
     const palette = [0x5a2a24, 0x2f3a4a, 0x3d4a36, 0x6b5230, 0x4a2f45, 0x7a6a50, 0x39281e, 0x2a3b3b, 0x6e3a2a];
     const items = [];
-    for (let r = 0; r < rows; r++) {
-      const baseY = r * rowH + 0.055;
-      let cx = -w / 2 + 0.1;
-      const endX = w / 2 - 0.1;
+    for (let r = 0; r < M.floors.length; r++) {
+      const floorY = M.floors[r] * sy;
+      const ceilY = M.ceils[r] * sy;
+      const compH = ceilY - floorY;
+      let cx = -halfX + 0.015;
+      const endX = halfX - 0.015;
       while (cx < endX - 0.03) {
         const bw = 0.03 + Math.random() * 0.045;
         if (cx + bw > endX) break;
@@ -1297,12 +1327,15 @@ export class House {
           cx += 0.06 + Math.random() * 0.08; // eksik/boşluk
           continue;
         }
-        const bh = 0.24 + Math.random() * 0.15;
-        const bd = 0.16 + Math.random() * 0.08;
+        const bh = compH * (0.6 + Math.random() * 0.33);
+        const bd = innerDepth * (0.46 + Math.random() * 0.22);
+        // Sırt (ön yüz) rafın ön kenarının biraz gerisinde durur; kitap
+        // arkada arka panele değmeden içeride kalır.
+        const inset = Math.random() * Math.min(0.035, innerDepth - bd - 0.02);
         items.push({
           x: cx + bw / 2,
-          y: baseY + bh / 2,
-          z: 0.03 + (Math.random() - 0.5) * 0.04,
+          y: floorY + 0.001 + bh / 2,
+          z: innerFrontZ - inset - bd / 2,
           sx: bw * 0.92,
           sy: bh,
           sz: bd,
@@ -1329,6 +1362,8 @@ export class House {
     mesh.receiveShadow = true;
     mesh.position.set(x, f * FLOOR_H, z);
     mesh.rotation.y = rotY;
+    mesh.userData.floor = f;
+    this.furnitureInstances.push(mesh);
     this.scene.add(mesh);
   }
 

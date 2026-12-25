@@ -1,5 +1,29 @@
 # Değişiklik Günlüğü
 
+## 1.1.7 — Kara Ev (25 Aralık 2026)
+
+Kitaplıklardaki kitap yerleşimi düzeltildi: kitaplar artık raf bölmelerine tam oturuyor, taşma ve gömülme kalmadı.
+
+### Düzeltmeler
+
+- **Kitaplıklar:** `_fillBookshelf` kitapları sabit 5 eşit satır varsayımı yerine `wooden_bookshelf_worn` modelinin gerçek 6 bölmesine göre yerleştiriyor. Tahta üstleri (0.108 / 0.392 / 0.672 / 0.961 / 1.277 / 1.663) ve bölme tavanları (0.348 / 0.628 / 0.917 / 1.233 / 1.619 / 2.019) model ölçülerinden türetildi; kitap tabanı raf tahtasına oturuyor, yükseklik bölmenin %60–93’ü, sırt rafın ön kenarının en fazla 3,5 cm gerisinde ve genişlik iç yan panellerin arasında kalıyor. Böylece kitaplar tahtalara gömülmüyor, üst bölmeye taşmıyor ve rafın önünden dışarı çıkmıyor.
+- **Görsel doğrulama:** 16 dolu + 5 boş olmak üzere 21 kitaplığın tamamı (salon, çalışma odası, 1. kat kütüphanesi, kiler, arşiv) iki açıdan önce/sonra fotoğraflandı; toplam 47 öncesi + 47 sonrası kare incelendi.
+- **Performans ve kararlılık:** Kitaplık instanced mesh’leri kat bazlı görünürlük budamasına eklendi. Çizim çağrısı 507, üçgen 344.819, mesh 1167, gölge caster 688 olarak değişmedi; düşük/orta/yüksek profillerde sıfır konsol hatası. `Math.random` çağrı sırası korunduğu için ana ekran turu ve determinizm aynı.
+- **Devam eden yenilikler:** 1.1.6 sürümündeki sade pencere çubuğu ve oyun performansı iyileştirmeleri bu sürümde de geçerli.
+- **Sürüm notları:** Uygulama içi sürüm notları 1.1.7 için TR/EN güncellendi.
+
+### Otomatik güncelleme
+
+1.1.6 kullananlar oyunu açtığında 1.1.7 otomatik olarak indirilip kurulur; güncellemede lisans sayfası atlanır ve kayıtlı anahtar ile kayıtlar korunur.
+
+### Kurulum
+
+1. Aşağıdan `KaraEv-Setup-1.1.7.exe` dosyasını indir.
+2. Kurulumun ilk sayfasında lisans anahtarını gir; internet üzerinden doğrulanır ve bu bilgisayara kilitlenir.
+3. Kurulum tamamlanınca oyun açılır.
+
+**Sessiz kurulum:** `KaraEv-Setup-1.1.7.exe /S /KEY=KARA-XXXX-XXXX-XXXX`
+
 ## 1.1.6 — Kara Ev (25 Aralık 2026)
 
 Pencere çubuğu sade ve modern bir görünüme kavuştu; oyunun çizim yükü belirgin şekilde azaltıldı, kare süresi ve açılış hızı iyileştirildi.
