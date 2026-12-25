@@ -17,6 +17,73 @@
     <link rel="dns-prefetch" href="https://www.google.com" />
   </head>
   <body>
+    <script>
+      // Masaüstü kabuğu: ilk boyamadan önce özel pencere çubuğunu ve yerleşim payını etkinleştir.
+      try {
+        if (window.desktop?.isDesktop) {
+          document.documentElement.classList.add('is-desktop');
+          document.body.classList.add('has-titlebar');
+        }
+      } catch {
+        /* tarayıcıda pencere çubuğu yok */
+      }
+    </script>
+
+    <!-- Masaüstü (Electron) özel pencere çubuğu — yalnızca uygulamada görünür -->
+    <header id="titlebar" class="titlebar" role="banner" aria-label="Pencere çubuğu" data-i18n-aria="ui.titlebar.region">
+      <div class="tb-brand">
+        <img class="tb-logo" src="/icon.png" alt="" draggable="false" />
+        <span class="tb-wordmark">KARA EV</span>
+        <span class="tb-divider" aria-hidden="true"></span>
+        <span class="tb-tagline" data-i18n="ui.title.sub">gerçek psikolojik korku</span>
+        <span class="tb-version" id="tb-version" aria-hidden="true"></span>
+      </div>
+      <div class="tb-center" aria-hidden="true">
+        <span class="tb-rule"></span>
+        <span class="tb-gem"></span>
+        <span class="tb-rule"></span>
+      </div>
+      <div class="tb-controls" role="group" aria-label="Pencere kontrolleri" data-i18n-aria="ui.titlebar.controls">
+        <button
+          type="button"
+          class="tb-btn"
+          id="tb-min"
+          title="Küçült"
+          aria-label="Küçült"
+          data-i18n-title="ui.titlebar.minimize"
+          data-i18n-aria="ui.titlebar.minimize"
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.2 8.5h9.6" /></svg>
+        </button>
+        <button
+          type="button"
+          class="tb-btn"
+          id="tb-max"
+          title="Ekranı Kapla"
+          aria-label="Ekranı Kapla"
+          data-i18n-title="ui.titlebar.maximize"
+          data-i18n-aria="ui.titlebar.maximize"
+        >
+          <svg class="tb-ico tb-ico-max" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="3.2" y="3.2" width="9.6" height="9.6" rx="1.2" /></svg>
+          <svg class="tb-ico tb-ico-restore" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+            <path d="M5.4 5.3V4.2c0-.7.5-1.2 1.2-1.2h5c.7 0 1.2.5 1.2 1.2v5c0 .7-.5 1.2-1.2 1.2h-1.1" />
+            <rect x="3.2" y="5.5" width="7.4" height="7.4" rx="1.1" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          class="tb-btn tb-close"
+          id="tb-close"
+          title="Kapat"
+          aria-label="Kapat"
+          data-i18n-title="ui.titlebar.close"
+          data-i18n-aria="ui.titlebar.close"
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.6 3.6l8.8 8.8M12.4 3.6l-8.8 8.8" /></svg>
+        </button>
+      </div>
+    </header>
+
     <!-- WebGL katmanı -->
     <canvas id="game" aria-label="Oyun görüntüsü" data-i18n-aria="ui.canvas.aria" role="img"></canvas>
 

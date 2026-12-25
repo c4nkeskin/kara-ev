@@ -1,5 +1,34 @@
 # Değişiklik Günlüğü
 
+## 1.1.4 — Kara Ev (25 Aralık 2026)
+
+Masaüstü uygulamasına Kara Ev'e yakışan özel bir pencere çubuğu geldi: Windows'un standart başlık çubuğu kaldırıldı; yerine oyunun karanlık, kan kırmızısı arayüzüyle bütünleşen 42 piksellik özel çubuk tasarlandı.
+
+### Yeni
+
+- **Özel pencere çubuğu:** Masaüstü penceresi artık çerçevesiz (`frame: false`) açılıyor. En üstte 42 piksel yüksekliğinde, koyu dumanlı/cam dokulu çubuk duruyor; alt kenarında yavaşça nabız gibi atan ince kan kırmızısı bir çizgi var. Sol tarafta Kara Ev uygulama simgesi (kemerli kapı logosu) ince altın çerçeve içinde, yanında kan kırmızısı "KARA EV" kelime markası, "gerçek psikolojik korku" sloganı ve sürüm etiketi; ortada ince çizgilerle elmas süsleme; sağda ince çizgili küçült / ekranı kapla-önceki boyut / kapat düğmeleri bulunuyor.
+- **Düğme ve durum davranışları:** Kapat düğmesi üzerine gelince kan kırmızısı degrade, beyaz ikon ve kırmızı ışımayla parlıyor; diğer düğmeler sıcak parşömen tonuna dönüp alt kırmızı çizgiyi gösteriyor. Klavye odak halkaları korunuyor. Pencere odakta değilken çubuk ve simgeler sakinleşip soluklaşıyor. Ekranı kapla düğmesi büyütüldüğünde "önceki boyut" ikonuna dönüşüyor; ipucu ve erişilebilirlik etiketleri TR/EN olarak güncelleniyor.
+- **Yalnızca masaüstünde:** Çubuk yalnızca Electron uygulamasında görünür; web/tarayıcı sürümünde tamamen gizli kalır ve yerleşim değişmez. Tam ekranda (F11) çubuk gizlenir, çıkınca geri gelir.
+- **Çubuğun gölge, yapıştırma ve boyutlandırması:** Pencere gölgesi, Windows Snap (ekran kenarına yapıştırma), başlık çubuğundan sürükleme, çift tıklamayla büyütme/geri alma ve kenarlardan yeniden boyutlandırma native olarak çalışmaya devam ediyor.
+
+### Düzeltmeler ve iyileştirmeler
+
+- **Yerleşim uyumu:** Başlık ekranı logosu, duraklatma ekranı, ayarlar/hakkında/kontroller pencereleri, not kâğıdı, ölüm ve kaçış ekranları, HUD'un üst bilgileri (kat etiketi, hedef, ipucu, anahtarlar) ve televizyon üst çubuğu ile "Menüleri Göster" düğmesi çubuğun altına kaydırıldı; nişangâh 3B merkezde kalıyor.
+- **Küçük pencere düzeltmesi:** 960×600 en küçük pencere boyutunda ayarlar penceresi çubuğun altında taşmadan kaydırılabilir kalıyor.
+- **Korunanlar:** Oyun davranışı, hayalet, jumpscare, televizyonlar, 27 odalı canlı ev turu, TR/EN dil desteği, erişilebilirlik ayarları, kayıtlar, lisans kapısı ve otomatik güncelleme aynen sürüyor. Uygulama simgesi ve logo değiştirilmedi.
+
+### Otomatik güncelleme
+
+1.1.3 kullananlar oyunu açtığında 1.1.4 otomatik olarak indirilip kurulur; güncellemede lisans sayfası atlanır ve kayıtlı anahtar ile kayıtlar korunur.
+
+### Kurulum
+
+1. Aşağıdan `KaraEv-Setup-1.1.4.exe` dosyasını indir.
+2. Kurulumun ilk sayfasında lisans anahtarını gir; internet üzerinden doğrulanır ve bu bilgisayara kilitlenir.
+3. Kurulum tamamlanınca oyun açılır.
+
+**Sessiz kurulum:** `KaraEv-Setup-1.1.4.exe /S /KEY=KARA-XXXX-XXXX-XXXX`
+
 ## 1.1.3 — Kara Ev (25 Aralık 2026)
 
 Portre görseli yenilendi: evdeki 8 yağlı boya portre artık vesikalık gibi duran cepheden tam boy görsel yerine, hayaletin üç çeyrek açıdan göğüs plan (büst), eski ustalar tarzı ışık-gölge kompozisyonlu yağlı boya portresini gösteriyor.

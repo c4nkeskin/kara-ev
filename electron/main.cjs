@@ -392,6 +392,30 @@ function checkAndApplyUpdate() {
   });
 }
 
+/* ================================================================ pencere durumu
+ * Özel pencere çubuğu (frame: false) için simge durumu, maximize ve odak bilgisi.
+ * Her istek, çağıran içeriğin penceresi üzerinde çalışır; başka pencerelere dokunmaz.
+ */
+function getWindowState(win) {
+  if (!win || win.isDestroyed()) return null;
+  return {
+    maximized: win.isMaximized(),
+    fullscreen: win.isFullScreen(),
+    focused: win.isFocused(),
+    minimized: win.isMinimized(),
+  };
+}
+
+function pushWindowState(win) {
+  if (!win || win.isDestroyed() || win.webContents.isDestroyed()) return;
+  win.webContents.send('desktop:window-state', getWindowState(win));
+}
+
+function senderWindow(event) {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  return win && !win.isDestroyed() ? win : null;
+}
+
 function createWindow() {
   const win = new BrowserWindow({
     width: 1440,
@@ -399,7 +423,10 @@ function createWindow() {
     minWidth: 960,
     minHeight: 600,
     show: false,
-    backgroundColor: '#050505',
+    frame: false,
+    thickFrame: true,
+    hasShadow: true,
+    backgroundColor: '#08080a',
     title: APP_NAME,
     autoHideMenuBar: true,
     icon: fs.existsSync(ICON_PATH) ? ICON_PATH : undefined,
@@ -418,6 +445,12 @@ function createWindow() {
   win.setMenuBarVisibility(false);
   win.setTitle(APP_NAME);
   if (typeof win.webContents.setBackgroundThrottling === 'function') win.webContents.setBackgroundThrottling(false);
+
+  // Özel pencere çubuğu: durum değişimlerini (maximize, tam ekran, odak) sayfaya ile.
+  for (const evt of ['maximize', 'unmaximize', 'minimize', 'restore', 'enter-full-screen', 'leave-full-screen', 'focus', 'blur']) {
+    win.on(evt, () => pushWindowState(win));
+  }
+  win.webContents.on('did-finish-load', () => pushWindowState(win));
 
   win.once('ready-to-show', () => {
     if (splashWindow && !splashWindow.isDestroyed()) splashWindow.destroy();
@@ -492,6 +525,23 @@ if (!gotLock) {
       electron: process.versions.electron,
       chrome: process.versions.chrome,
     }));
+
+    // Özel pencere çubuğu düğmeleri (yalnızca ana pencerenin preload'ında açığa çıkar).
+    ipcMain.handle('desktop:window-state', (event) => getWindowState(senderWindow(event)));
+    ipcMain.handle('desktop:window-minimize', (event) => {
+      const win = senderWindow(event);
+      if (win) win.minimize();
+    });
+    ipcMain.handle('desktop:window-toggle-maximize', (event) => {
+      const win = senderWindow(event);
+      if (!win || win.isFullScreen()) return;
+      if (win.isMaximized()) win.unmaximize();
+      else win.maximize();
+    });
+    ipcMain.handle('desktop:window-close', (event) => {
+      const win = senderWindow(event);
+      if (win) win.close();
+    });
     ipcMain.on('splash:ready', () => {
       sendSplash(lastSplashStatus);
     });
