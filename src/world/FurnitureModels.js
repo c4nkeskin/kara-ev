@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /**
  * Kara Ev — gerçek mobilya modelleri.
@@ -139,6 +140,54 @@ function libMaterial(srcName) {
 const cache = new Map();
 let loadingPromise = null;
 
+/**
+ * Model içindeki aynı malzemeli küçük parçaları tek geometride birleştirir: her mobilya
+ * örneği 10-30 çizim çağrısı yerine 1-3 çağrı yapar. Geometri önbellekte paylaşıldığı
+ * için örnekler arasında kopyalanmaz, görüntü değişmez.
+ */
+function mergeModelMeshes(holder) {
+  holder.updateMatrixWorld(true);
+  const buckets = new Map();
+  holder.traverse((obj) => {
+    if (!obj.isMesh || Array.isArray(obj.material)) return;
+    const mat = obj.material;
+    const geo = obj.geometry;
+    if (!mat || !geo?.attributes?.position) return;
+    if (obj.morphAttributes && Object.keys(obj.morphAttributes).length) return;
+    if (mat.transparent) return;
+    const attrs = Object.keys(geo.attributes).sort().join(',');
+    const key = `${mat.uuid}|${obj.castShadow ? 1 : 0}|${obj.receiveShadow ? 1 : 0}|${geo.index ? 1 : 0}|${attrs}`;
+    let b = buckets.get(key);
+    if (!b) {
+      b = { mat, castShadow: obj.castShadow, receiveShadow: obj.receiveShadow, geos: [], meshes: [] };
+      buckets.set(key, b);
+    }
+    const g = geo.clone();
+    // holder'a göre yerel dönüşüm: ebeveyn zincirleri katlanır
+    const rel = new THREE.Matrix4().copy(holder.matrixWorld).invert().multiply(obj.matrixWorld);
+    g.applyMatrix4(rel);
+    b.geos.push(g);
+    b.meshes.push(obj);
+  });
+  for (const b of buckets.values()) {
+    if (b.meshes.length < 2) {
+      for (const g of b.geos) g.dispose();
+      continue;
+    }
+    const merged = mergeGeometries(b.geos, false);
+    for (const g of b.geos) g.dispose();
+    if (!merged) continue;
+    const mesh = new THREE.Mesh(merged, b.mat);
+    mesh.castShadow = b.castShadow;
+    mesh.receiveShadow = b.receiveShadow;
+    mesh.name = `${holder.name}:batch`;
+    holder.add(mesh);
+    for (const m of b.meshes) {
+      if (m.parent) m.parent.remove(m);
+    }
+  }
+}
+
 function registerModel(name, src) {
   src.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(src);
@@ -150,6 +199,9 @@ function registerModel(name, src) {
   holder.name = `furniture:${name}`;
   src.position.set(-center.x, -box.min.y, -center.z);
   holder.add(src);
+  holder.updateMatrixWorld(true);
+  // Televizyonların camı sonradan ayıklanır ve etkileşim için mesh listelerine ihtiyaç duyulur.
+  if (name !== 'television_01' && name !== 'television_02') mergeModelMeshes(holder);
   cache.set(name, { root: holder, size });
 }
 

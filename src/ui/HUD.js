@@ -75,19 +75,30 @@ export class HUD {
   }
 
   setBattery(pct) {
-    const p = Math.max(0, Math.min(100, pct));
+    // Her karede DOM'a yazmamak için yalnızca görünür değer değişince güncelle
+    const raw = Math.max(0, Math.min(100, pct));
+    const p = Math.round(raw);
+    const band = raw < 20 ? 0 : raw < 45 ? 1 : 2;
+    if (this._last.battery === p && this._last.batteryBand === band) return;
+    this._last.battery = p;
+    this._last.batteryBand = band;
     if (this.el.batteryFill) {
       this.el.batteryFill.style.width = `${p}%`;
-      this.el.batteryFill.style.background = p < 20 ? '#7e1212' : p < 45 ? '#7a6a3f' : '#5d7a4f';
+      this.el.batteryFill.style.background = band === 0 ? '#7e1212' : band === 1 ? '#7a6a3f' : '#5d7a4f';
     }
-    if (this.el.battery) this.el.battery.classList.toggle('dying', p < 20);
+    if (this.el.battery) this.el.battery.classList.toggle('dying', band === 0);
   }
 
   setBurn(meter) {
     if (!this.el.burn) return;
-    if (meter > 0.02) {
+    const p = Math.max(0, Math.min(100, Math.round(meter * 100)));
+    const on = meter > 0.02;
+    if (this._last.burnOn === on && this._last.burnPct === p) return;
+    this._last.burnOn = on;
+    this._last.burnPct = p;
+    if (on) {
       this.el.burn.classList.remove('hidden');
-      if (this.el.burnFill) this.el.burnFill.style.width = `${Math.min(100, meter * 100)}%`;
+      if (this.el.burnFill) this.el.burnFill.style.width = `${p}%`;
     } else {
       this.el.burn.classList.add('hidden');
     }

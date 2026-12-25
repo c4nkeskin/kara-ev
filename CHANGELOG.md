@@ -1,5 +1,32 @@
 # Değişiklik Günlüğü
 
+## 1.1.6 — Kara Ev (25 Aralık 2026)
+
+Pencere çubuğu sade ve modern bir görünüme kavuştu; oyunun çizim yükü belirgin şekilde azaltıldı, kare süresi ve açılış hızı iyileştirildi.
+
+### Yeni ve iyileştirmeler
+
+- **Sade pencere çubuğu:** Altın çerçeve, ışıma, tarama dokusu, elmas süsleme, atan kor çizgisi, dikey ayırıcı ve slogan kaldırıldı. Çubuk artık tek parça koyu zemin ve ince bir alt çizgiden oluşuyor. Solda 20 piksellik, yuvarlatılmış köşeli ve ince halkalı Kara Ev simgesi ile hafif aralıklı nötr sans-serif "KARA EV" yazısı; sağda 46×42 piksellik sakin gri düğmeler var. Kapat düğmesi üzerine gelince Windows kırmızısına dönüyor.
+- **Korunan çubuk davranışları:** Klavye odak halkası, pencere odaklanmadığında sönükleşme, ekranı kapladığında "önceki boyut" ikonu, sürükleme, Windows Snap, çift tıklamayla büyütme/geri alma, F11 tam ekranda gizlenme, TR/EN ipuçları ve çubuğun altındaki yerleşim aynen sürüyor.
+- **Çizim yükü:** Statik mimari ve mobilya parçaları malzeme bazında tek geometride birleştirildi; GLTF mobilyaların iç parçaları da tek mesh'e indirildi. Kare başına çizim çağrısı 1273 → 507, çizilen üçgen 1,17 milyon → 344 bin, sahne mesh'i 2110 → 1167, gölge caster'ı 1395 → 688 oldu.
+- **Kat bazlı budama:** Her katta yalnızca o kattaki mobilya ve televizyonlar çiziliyor (basamaklarda iki kat); duvarlar, ışıklar ve ışık sayısı değişmediği için kat geçişinde ek shader derlemesi ya da takılma yok.
+- **Render ve döngü:** Bloom kapalıyken gereksiz kompozitör geçişi atlanıyor, pencere gizliyken çizim duraklatılıyor (gölge haritası güncellemesi dâhil). Oyuncu ve kamera kodunda her karede oluşturulan geçici vektörler kaldırıldı; etkileşim, çarpışma ve bakış hedefleri önbelleğe alındı; HUD yalnızca görünür değer değişince güncelleniyor.
+- **Ölçümler:** Oyun döngüsü ortalama kare süresi 15,6 ms → 7–8,6 ms, p90 20,8 ms → 13,9 ms; tek kare render medyanı (gl.finish) ~38–41 ms → ~3,6–6,5 ms; açılış süresi ~2,5 sn → 1,7–2,2 sn. Düşük, orta ve yüksek profillerin tümünde sıfır konsol hatası.
+- **Görsel eşdeğerlik:** Tohumlanmış deterministik yakalamada sekiz oynanış sahnesi taban sürümle aynı parlaklıkta ve ortalama ≤0,2/255 farkla doğrulandı.
+- **Sürüm notları:** Uygulama içi sürüm notları 1.1.6 için TR/EN güncellendi.
+
+### Otomatik güncelleme
+
+1.1.5 kullananlar oyunu açtığında 1.1.6 otomatik olarak indirilip kurulur; güncellemede lisans sayfası atlanır ve kayıtlı anahtar ile kayıtlar korunur.
+
+### Kurulum
+
+1. Aşağıdan `KaraEv-Setup-1.1.6.exe` dosyasını indir.
+2. Kurulumun ilk sayfasında lisans anahtarını gir; internet üzerinden doğrulanır ve bu bilgisayara kilitlenir.
+3. Kurulum tamamlanınca oyun açılır.
+
+**Sessiz kurulum:** `KaraEv-Setup-1.1.6.exe /S /KEY=KARA-XXXX-XXXX-XXXX`
+
 ## 1.1.5 — Kara Ev (25 Aralık 2026)
 
 Özel pencere çubuğu sadeleştirildi: çubukta yazan sürüm etiketi kaldırıldı; sürüm numarası artık yalnızca ana ekranın sağ altındaki sürüm notları alanında görünüyor.

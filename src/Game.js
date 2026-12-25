@@ -3,7 +3,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { House, TV_SPOTS, STAIRS } from './world/House.js';
+import { House, TV_SPOTS, STAIRS, FLOOR_H } from './world/House.js';
 import { ghostFaceDataURL } from './world/Textures.js';
 import { Player, EYE_HEIGHT } from './player/Player.js';
 import { AudioEngine } from './systems/AudioEngine.js';
@@ -108,6 +108,9 @@ export class Game {
 
     this.raycaster = new THREE.Raycaster();
     this.raycaster.far = 2.6;
+    // Her karede yeni nesne üretmemek için yeniden kullanılan geçici vektörler
+    this._lookNdc = new THREE.Vector2(0, 0);
+    this._tmpFwd = new THREE.Vector3();
 
     this._fps = { frames: 0, time: 0, value: 60, scale: 1, timer: 0 };
     this._bindEvents();
@@ -554,6 +557,7 @@ export class Game {
         }
       });
     }
+    if (this._removed.length) this.house.invalidateLookCache();
     this._removed = [];
     this.takenKeys.clear();
     this.takenBatteries.clear();
@@ -1015,8 +1019,10 @@ export class Game {
   /* ================================================================ interaction */
 
   _lookTarget() {
-    this.raycaster.setFromCamera(new THREE.Vector2(0, 0), this.camera);
-    const hits = this.raycaster.intersectObjects(this.house.interactables, false);
+    this.raycaster.setFromCamera(this._lookNdc, this.camera);
+    // Kameranın bulunduğu kattaki etkileşimlilere bak (basamaklarda üst/alt kat dahil).
+    const floor = Math.max(0, Math.min(2, Math.floor(this.camera.position.y / FLOOR_H)));
+    const hits = this.raycaster.intersectObjects(this.house.getLookTargets(floor), false);
     return hits.length ? hits[0].object : null;
   }
 
@@ -1156,7 +1162,7 @@ export class Game {
       const toGhost = head.sub(this.camera.position);
       const dist = toGhost.length();
       if (dist < BURN_RANGE) {
-        const forward = new THREE.Vector3(0, 0, -1).applyEuler(this.camera.rotation);
+        const forward = this._tmpFwd.set(0, 0, -1).applyEuler(this.camera.rotation);
         const angle = forward.angleTo(toGhost.normalize());
         if (angle < 0.22 + 0.9 / Math.max(dist, 1)) burning = true;
       }
@@ -1260,12 +1266,34 @@ export class Game {
 
   _tick() {
     const now = performance.now();
+    // Pencere simge durumundayken / gizliyken kare üretme: boşuna GPU ve CPU yakmasın.
+    if (document.hidden) {
+      this._lastTime = now;
+      return;
+    }
     const dt = Math.min(Math.max(0, (now - this._lastTime) / 1000), 0.05);
     this._lastTime = now;
     this._elapsed += dt;
     const t = this._elapsed;
 
     this.house.update(dt, t);
+
+    // Yalnızca kameranın bulunduğu katın mobilyalarını çiz (basamaklardaysak iki kat).
+    // Kamera yüksekliğine bakılır; böylece başlık turu, duraklama ve menülerde de doğru kalır.
+    if (this.state === 'title') {
+      const shot = TITLE_SHOTS[this._titleShot];
+      this.house.setVisibleFloors(shot?.floor ?? 0, -1);
+    } else {
+      const stair = this.player.stair;
+      if (stair) {
+        const from = stair.s.fromFloor;
+        const to = stair.s.toFloor;
+        this.house.setVisibleFloors(from, to);
+      } else {
+        const camFloor = Math.max(0, Math.min(2, Math.floor(this.camera.position.y / FLOOR_H)));
+        this.house.setVisibleFloors(camFloor, -1);
+      }
+    }
 
     if (this.state === 'playing') {
       if (!this.dormant) this.elapsed += dt;
@@ -1365,7 +1393,9 @@ export class Game {
 
     this.tv.tick(dt, this.camera);
     this._updateAdaptive(dt);
-    this.composer.render();
+    // Bloom kapalıyken (düşük kalite) kompozitör hattını atla: doğrudan tuvale çiz.
+    if (this.bloom?.enabled) this.composer.render();
+    else this.renderer.render(this.scene, this.camera);
   }
 
   _updateAdaptive(dt) {

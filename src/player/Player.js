@@ -47,6 +47,13 @@ export class Player {
     this.onFloorChange = null;
     this.sitting = false;
 
+    // Kare başına ayırma yapmamak için geçici vektörler
+    this._forward = new THREE.Vector3();
+    this._right = new THREE.Vector3();
+    this._wish = new THREE.Vector3();
+    this._step = new THREE.Vector3();
+    this._beamTarget = new THREE.Vector3();
+
     this._buildFlashlight();
     this._bindInput();
   }
@@ -196,9 +203,9 @@ export class Player {
 
     // --- movement ---
     const speed = this.isSprinting ? SPRINT_SPEED : WALK_SPEED;
-    const forward = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
-    const right = new THREE.Vector3(-forward.z, 0, forward.x);
-    const wish = new THREE.Vector3();
+    const forward = this._forward.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
+    const right = this._right.set(-forward.z, 0, forward.x);
+    const wish = this._wish.set(0, 0, 0);
     if (this.keys['KeyW']) wish.add(forward);
     if (this.keys['KeyS']) wish.sub(forward);
     if (this.keys['KeyD']) wish.add(right);
@@ -209,7 +216,7 @@ export class Player {
     this.velocity.x += (wish.x - this.velocity.x) * Math.min(1, dt * 11);
     this.velocity.z += (wish.z - this.velocity.z) * Math.min(1, dt * 11);
 
-    const step = this.velocity.clone().multiplyScalar(dt);
+    const step = this._step.copy(this.velocity).multiplyScalar(dt);
     this.position.x += step.x;
     this._resolveCollisions(colliders, 'x');
     this.position.z += step.z;
@@ -356,7 +363,7 @@ export class Player {
 
   _updateFlashlight(dt) {
     // beam follows view with a touch of lag for weight
-    const target = new THREE.Vector3(0, 0, -1).applyEuler(this.camera.rotation);
+    const target = this._beamTarget.set(0, 0, -1).applyEuler(this.camera.rotation);
     this.aimDir.lerp(target, Math.min(1, dt * 9));
     this.flashlight.position.copy(this.camera.position);
     this.flashlight.position.y -= 0.12;

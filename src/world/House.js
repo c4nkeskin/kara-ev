@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as TX from './Textures.js';
 import { getNotes } from '../data/content.js';
 import { createFurniture, furnitureSize } from './FurnitureModels.js';
@@ -547,6 +548,9 @@ export class House {
     this.props = {};
     this.tvs = [];
     this.looseProps = [];
+    /** Mobilya örnekleri (kat bazlı görünürlük için): [{ group, floor }] */
+    this.furnitureInstances = [];
+    this._visibleFloors = -1;
     this.dormantLights = [];
     this.dormantOn = false;
     this.titleOn = false;
@@ -557,6 +561,13 @@ export class House {
     this._wallMatCache = new Map();
     this._occRay = new THREE.Raycaster();
     this._tmpV = new THREE.Vector3();
+    /** Kat başına çarpışma kutusu önbelleği (kapı durumu değişince tazelenir). */
+    this._colliderCache = [null, null, null];
+    /** Etkileşim listede değişiklik olduğunda artar (bakış hedefi önbelleğini tazeler). */
+    this._interactVersion = 0;
+    this._lookCache = { floor: -1, version: -1, list: [] };
+    /** Ampul + pencere ışıkları birleşik liste (flicker/blackout döngülerinde ayırma yapmamak için). */
+    this._flickerLights = [];
 
     this.mats = this._materials();
     makeDoorMaterials(this.mats);
@@ -573,6 +584,98 @@ export class House {
     this._buildLights();
     this._buildItems();
     this._buildDust();
+    this._batchStaticMeshes();
+  }
+
+  /**
+   * Statik yapı parçalarını (duvar, pervaz, merdiven, pencere kasası, taş ocak...)
+   * aynı malzeme + gölge ayarı için tek geometride birleştirir. Görüntü birebir aynı
+   * kalır; yüzlerce küçük çizim çağrısı onlarca çağrıya iner (ana + gölge geçişi).
+   * Kapı kanatları, TV'ler, anahtarlar, ampul camları, mum alevleri, etkileşimli
+   * nesneler, saydam yüzeyler ve sallanan eşyalar ayrı tutulur.
+   */
+  _batchStaticMeshes() {
+    this.scene.updateMatrixWorld(true);
+    const keepRoots = [];
+    for (const d of this.doors) keepRoots.push(d.group);
+    for (const k of this.keys) keepRoots.push(k);
+    for (const tv of this.tvs) keepRoots.push(tv.group);
+    for (const lp of this.looseProps) keepRoots.push(lp.mesh);
+    for (const c of this.candles) if (c.parent) keepRoots.push(c.parent);
+    const keepMeshes = new Set();
+    const bulbMats = new Set();
+    for (const l of this.bulbs) {
+      if (l.userData.mesh) {
+        keepMeshes.add(l.userData.mesh);
+        bulbMats.add(l.userData.mesh.material);
+      }
+    }
+    for (const l of this.dormantLights) {
+      if (l.userData.mesh) {
+        keepMeshes.add(l.userData.mesh);
+        bulbMats.add(l.userData.mesh.material);
+      }
+    }
+    const interact = new Set(this.interactables);
+    const occl = new Set(this.occluders);
+    const isUnder = (o, root) => {
+      let p = o;
+      while (p) {
+        if (p === root) return true;
+        p = p.parent;
+      }
+      return false;
+    };
+
+    const buckets = new Map();
+    this.scene.traverse((m) => {
+      if (!m.isMesh || !m.parent) return;
+      // Mobilya modelleri kendi sisteminde; onlara dokunma.
+      let top = m;
+      while (top.parent && top.parent !== this.scene) top = top.parent;
+      if ((top.name || '').startsWith('furniture:')) return;
+      if (keepMeshes.has(m) || interact.has(m)) return;
+      const mat = m.material;
+      if (!mat || Array.isArray(mat) || mat.transparent) return;
+      // Ampullerin parlaklığını karede değiştiren materyaller: paylaşıldığı için her
+      // ampul ayrı kalır (parlaklık her birinde bağımsız ayarlanır).
+      if (bulbMats.has(mat)) return;
+      if (keepRoots.some((r) => r && isUnder(m, r))) return;
+      const geo = m.geometry;
+      if (!geo || !geo.attributes?.position) return;
+      if (geo.morphAttributes && Object.keys(geo.morphAttributes).length) return;
+      const attrs = Object.keys(geo.attributes).sort().join(',');
+      const key = `${mat.uuid}|${m.castShadow ? 1 : 0}|${m.receiveShadow ? 1 : 0}|${geo.index ? 1 : 0}|${attrs}`;
+      let b = buckets.get(key);
+      if (!b) {
+        b = { mat, castShadow: m.castShadow, receiveShadow: m.receiveShadow, geos: [], meshes: [] };
+        buckets.set(key, b);
+      }
+      const g = geo.clone();
+      g.applyMatrix4(m.matrixWorld);
+      b.geos.push(g);
+      b.meshes.push(m);
+    });
+
+    for (const b of buckets.values()) {
+      if (b.meshes.length < 2) {
+        for (const g of b.geos) g.dispose();
+        continue;
+      }
+      const merged = mergeGeometries(b.geos, false);
+      for (const g of b.geos) g.dispose();
+      if (!merged) continue;
+      const mesh = new THREE.Mesh(merged, b.mat);
+      mesh.castShadow = b.castShadow;
+      mesh.receiveShadow = b.receiveShadow;
+      mesh.matrixAutoUpdate = false;
+      this.scene.add(mesh);
+      if (b.meshes.some((m) => occl.has(m))) {
+        this.occluders = this.occluders.filter((o) => !b.meshes.includes(o));
+        this.occluders.push(mesh);
+      }
+      for (const m of b.meshes) m.parent?.remove(m);
+    }
   }
 
   /* ---------------- materials ---------------- */
@@ -926,6 +1029,8 @@ export class House {
       mesh.scale.set(w / size.x, h / size.y, d / size.z);
       mesh.position.set(x, baseY, z);
       mesh.rotation.y = rotY;
+      mesh.userData.floor = f;
+      this.furnitureInstances.push(mesh);
       this.scene.add(mesh);
     } else {
       // Model yüklenemezse eski kutu mobilyaya düş (oyun yine çalışsın)
@@ -2368,6 +2473,7 @@ export class House {
     // hafifçe seçilebilir kılan dolgu ışıkları. İlk eşya alınınca kapanır.
     this._buildDormantLights();
     this._buildTitleLight();
+    this._flickerLights = [...this.bulbs, ...this.windowLights];
   }
 
   _buildDormantLights() {
@@ -2611,6 +2717,7 @@ export class House {
   removeBattery(group) {
     this.scene.remove(group);
     this.interactables = this.interactables.filter((m) => m.userData.interact?.group !== group);
+    this._interactVersion++;
   }
 
   _key(f, x, y, z, room, spot, id) {
@@ -2645,6 +2752,7 @@ export class House {
     this.scene.remove(group);
     this.keys = this.keys.filter((k) => k !== group);
     this.interactables = this.interactables.filter((m) => m.userData.interact?.group !== group);
+    this._interactVersion++;
   }
 
   _note(f, x, y, z, note) {
@@ -2685,8 +2793,10 @@ export class House {
 
   /* ---------------- runtime ---------------- */
 
-  /** Verilen kattaki statik + kapalı kapı çarpışma kutuları. */
+  /** Verilen kattaki statik + kapalı kapı çarpışma kutuları (önbellekli). */
   getColliders(floor) {
+    const cached = this._colliderCache[floor];
+    if (cached) return cached;
     const out = [];
     for (const c of this.staticColliders) if (c.f === floor) out.push(c);
     for (const d of this.doors) {
@@ -2694,7 +2804,47 @@ export class House {
       const box = d.aabb();
       if (box) out.push(box);
     }
+    this._colliderCache[floor] = out;
     return out;
+  }
+
+  /**
+   * Yalnızca kamera ile aynı katta (veya basamaklardaysa geçilen iki katta) bulunan
+   * mobilyaları görünür tutar; diğer katların mobilyaları çizilmez. Görüntü değişmez
+   * (katlar döşemelerle ayrılıktır), ancak her karede yüzlerce çizim çağrısı ve
+   * yüz binlerce üçgen boşuna işlenmez.
+   */
+  setVisibleFloors(floorA, floorB = -1) {
+    const mask = (1 << floorA) | (floorB >= 0 ? 1 << floorB : 0);
+    if (mask === this._visibleFloors) return;
+    this._visibleFloors = mask;
+    for (const g of this.furnitureInstances) {
+      const f = g.userData.floor ?? 0;
+      g.visible = (mask & (1 << f)) !== 0;
+    }
+    for (const tv of this.tvs) {
+      if (tv.group) tv.group.visible = (mask & (1 << tv.spot.floor)) !== 0;
+    }
+  }
+
+  /** Etkileşim listesi dışarıdan değiştirildiğinde (kayıt geri yükleme vb.) bakış önbelleğini tazeler. */
+  invalidateLookCache() {
+    this._interactVersion++;
+  }
+
+  /** Kameranın baktığı hedef için aday listesi: yalnızca oyuncunun katındaki etkileşimliler. */
+  getLookTargets(floor) {
+    const cache = this._lookCache;
+    if (cache.floor === floor && cache.version === this._interactVersion) return cache.list;
+    const list = [];
+    for (const m of this.interactables) {
+      m.getWorldPosition(this._tmpV);
+      if (Math.floor(this._tmpV.y / FLOOR_H) === floor) list.push(m);
+    }
+    cache.floor = floor;
+    cache.version = this._interactVersion;
+    cache.list = list;
+    return list;
   }
 
   /** Kameradan hedefe giden ışın duvar/döşeme tarafından kesiliyor mu? */
@@ -2763,14 +2913,20 @@ export class House {
 
   setBlackout(on) {
     this.blackout = on;
-    const all = [...this.bulbs, ...this.windowLights];
-    for (const l of all) l.intensity = on ? 0 : l.userData.base;
+    for (const l of this._flickerLights) l.intensity = on ? 0 : l.userData.base;
     this.hemi.intensity = on ? 0.07 : 0.34;
     for (const b of this.bulbs) if (b.userData.mesh) b.userData.mesh.material.emissiveIntensity = on ? 0 : 1.4;
   }
 
   update(dt, t) {
-    for (const d of this.doors) d.update(dt);
+    for (const d of this.doors) {
+      const closed = d.isClosed;
+      if (closed !== d._wasClosed) {
+        d._wasClosed = closed;
+        this._colliderCache[d.floor] = null;
+      }
+      d.update(dt);
+    }
 
     // anahtar parıltısı
     for (const k of this.keys) {
@@ -2781,12 +2937,12 @@ export class House {
     // ışık davranışı
     if (this.flickerTime > 0) {
       this.flickerTime -= dt;
-      for (const l of [...this.bulbs, ...this.windowLights]) {
+      for (const l of this._flickerLights) {
         l.intensity = Math.random() < 0.45 ? 0 : l.userData.base * (0.3 + Math.random());
         if (l.userData.mesh) l.userData.mesh.material.emissiveIntensity = l.intensity > 0 ? 1.4 : 0;
       }
       if (this.flickerTime <= 0 && !this.blackout) {
-        for (const l of [...this.bulbs, ...this.windowLights]) {
+        for (const l of this._flickerLights) {
           l.intensity = l.userData.base;
           if (l.userData.mesh) l.userData.mesh.material.emissiveIntensity = 1.4;
         }
@@ -2874,12 +3030,14 @@ export class House {
     }
 
     const p = this.dust.geometry.attributes.position;
+    const dust = p.array;
     for (let i = 0; i < p.count; i++) {
-      let y = p.getY(i) - dt * (0.04 + (i % 7) * 0.002);
+      const o = i * 3;
+      let y = dust[o + 1] - dt * (0.04 + (i % 7) * 0.002);
       if (y < 0.05) y = FLOOR_H * 3 - 0.2;
-      p.setY(i, y);
-      p.setX(i, p.getX(i) + Math.sin(t * 0.6 + i) * dt * 0.018);
-      p.setZ(i, p.getZ(i) + Math.cos(t * 0.45 + i * 1.7) * dt * 0.012);
+      dust[o + 1] = y;
+      dust[o] += Math.sin(t * 0.6 + i) * dt * 0.018;
+      dust[o + 2] += Math.cos(t * 0.45 + i * 1.7) * dt * 0.012;
     }
     p.needsUpdate = true;
     // Tozun ışıkta görünürlüğü çok yavaş bir nefes gibi dalgalanır.
