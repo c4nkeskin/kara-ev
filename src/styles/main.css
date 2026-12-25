@@ -235,25 +235,6 @@ html.is-desktop body.win-fullscreen #titlebar {
   transform: translateY(1px);
 }
 
-.tb-version {
-  margin-left: 4px;
-  padding: 2px 6px 1px;
-  border: 1px solid rgba(201, 162, 90, 0.26);
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.025);
-  font-family: var(--sans);
-  font-size: 9px;
-  font-weight: 600;
-  line-height: 1.25;
-  letter-spacing: 0.08em;
-  font-variant-numeric: tabular-nums;
-  color: rgba(217, 207, 187, 0.5);
-  white-space: nowrap;
-}
-.tb-version:empty {
-  display: none;
-}
-
 .tb-center {
   position: absolute;
   left: 50%;
@@ -420,8 +401,7 @@ body.win-blurred #titlebar .tb-logo {
 body.win-blurred #titlebar .tb-wordmark {
   filter: saturate(0.42) brightness(0.66);
 }
-body.win-blurred #titlebar .tb-tagline,
-body.win-blurred #titlebar .tb-version {
+body.win-blurred #titlebar .tb-tagline {
   opacity: 0.55;
 }
 body.win-blurred #titlebar .tb-gem {
@@ -495,12 +475,6 @@ body.has-titlebar.tv-sit:not(.win-fullscreen) #tv-topbar {
     display: none;
   }
 }
-@media (max-width: 1020px) {
-  .tb-version {
-    display: none;
-  }
-}
-
 /* ---------------------------------------------------------------------
    CSS3D katmanı (televizyon ekranı)
    --------------------------------------------------------------------- */

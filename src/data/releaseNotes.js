@@ -3,7 +3,7 @@
  * Yeni sürüm çıktığında buradaki `version`, `date`, `highlights` ve `sections`
  * güncellenir; pencere içeriği bu veriden üretilir.
  */
-export const APP_VERSION = '1.1.4';
+export const APP_VERSION = '1.1.5';
 
 export const RELEASE_NOTES = {
   version: APP_VERSION,
@@ -14,35 +14,48 @@ export const RELEASE_NOTES = {
   highlights: {
     tr: [
       {
-        title: 'Özel pencere çubuğu',
-        text: 'Standart Windows başlığı yerine Kara Ev’e özel, kan kırmızısı ışıltılı çubuk.',
+        title: 'Sürüm etiketi kaldırıldı',
+        text: 'Pencere çubuğunda artık sürüm numarası görünmüyor; sürüm bilgisi ana ekrandaki sürüm notlarında.',
       },
       {
-        title: 'Logo pencere çubuğunda',
-        text: 'Kemerli kapı simgesi artık uygulamanın sol üst köşesinde, KARA EV yazısının yanında.',
+        title: 'Temiz pencere çubuğu',
+        text: 'Solda yalnızca logo, KARA EV yazısı ve slogan; ortada elmas süsleme, sağda pencere düğmeleri var.',
       },
       {
-        title: 'Kusursuz yerleşim',
-        text: 'Menüler, HUD ve televizyon arayüzü pencere çubuğunun altına uyum sağladı.',
+        title: 'Sürüm notları alanı',
+        text: 'Ana ekranın sağ altında son sürümün öne çıkanları ve tüm notları açan bağlantı bulunuyor.',
       },
     ],
     en: [
       {
-        title: 'Custom window bar',
-        text: 'A bespoke blood-red glowing bar replaces the standard Windows title bar.',
+        title: 'Version tag removed',
+        text: 'The window bar no longer shows a version number; version info now lives in the release notes on the title screen.',
       },
       {
-        title: 'Logo in the window bar',
-        text: 'The arched-door emblem now sits at the top left of the app, beside KARA EV.',
+        title: 'Clean window bar',
+        text: 'Just the logo, KARA EV wordmark and tagline on the left; a diamond ornament in the centre and the window buttons on the right.',
       },
       {
-        title: 'Seamless layout',
-        text: 'Menus, HUD and the TV interface now fit neatly below the window bar.',
+        title: 'Release notes panel',
+        text: 'A quiet panel in the bottom-right of the title screen shows the latest highlights and opens all notes.',
       },
     ],
   },
   sections: {
     tr: [
+      {
+        heading: 'Bu sürümde',
+        items: [
+          {
+            title: 'Pencere çubuğundaki sürüm etiketi kaldırıldı',
+            text: ' Özel pencere çubuğunun solunda, sloganın yanında duran “v1.1.x” etiketi tamamen kaldırıldı. Çubuk artık daha sade: logo, KARA EV yazısı ve slogan. Sürüm numarası ana ekranın sağ altındaki sürüm notları alanında görünmeye devam ediyor.',
+          },
+          {
+            title: 'Sürüm notları penceresinin arka planı',
+            text: ' Bir pencere (ayarlar, hakkında, kontroller, sürüm notları) açıkken sağ alttaki not alanı gizleniyor; böylece küçük pencerelerde metinler üst üste binmiyor. Pencere kapanınca alan yeniden görünüyor.',
+          },
+        ],
+      },
       {
         heading: 'Yeni',
         items: [
@@ -87,6 +100,19 @@ export const RELEASE_NOTES = {
       },
     ],
     en: [
+      {
+        heading: 'In this release',
+        items: [
+          {
+            title: 'Version tag removed from the window bar',
+            text: ' The small “v1.1.x” label beside the tagline on the custom window bar has been removed. The bar is now simpler: logo, KARA EV wordmark and tagline. The version number still appears in the release notes panel at the bottom-right of the title screen.',
+          },
+          {
+            title: 'Release notes modal backdrop',
+            text: ' While a modal (settings, about, controls, release notes) is open, the notes panel in the bottom-right is hidden so its text no longer overlaps the modal on smaller windows. It reappears as soon as the modal closes.',
+          },
+        ],
+      },
       {
         heading: 'New',
         items: [

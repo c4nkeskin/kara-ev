@@ -20,7 +20,6 @@ export function initTitlebar() {
   const minBtn = document.getElementById('tb-min');
   const maxBtn = document.getElementById('tb-max');
   const closeBtn = document.getElementById('tb-close');
-  const versionEl = document.getElementById('tb-version');
 
   minBtn?.addEventListener('click', () => {
     void controls.minimize();
@@ -57,15 +56,6 @@ export function initTitlebar() {
     .then(renderState)
     .catch(() => {
       /* durum alınamazsa varsayılan görünüm kalır */
-    });
-
-  window.desktop
-    .info?.()
-    .then((info) => {
-      if (versionEl && info?.version) versionEl.textContent = `v${info.version}`;
-    })
-    .catch(() => {
-      /* sürüm etiketi isteğe bağlı */
     });
 
   return { renderState };

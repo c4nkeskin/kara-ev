@@ -1,5 +1,28 @@
 # Değişiklik Günlüğü
 
+## 1.1.5 — Kara Ev (25 Aralık 2026)
+
+Özel pencere çubuğu sadeleştirildi: çubukta yazan sürüm etiketi kaldırıldı; sürüm numarası artık yalnızca ana ekranın sağ altındaki sürüm notları alanında görünüyor.
+
+### Düzeltmeler ve iyileştirmeler
+
+- **Pencere çubuğundan sürüm etiketi kaldırıldı:** Soldaki sloganın yanında duran “v1.1.x” etiketi ve ilgili stiller kaldırıldı. Çubukta yalnızca logo, KARA EV yazısı, slogan, ortada elmas süsleme ve sağda pencere düğmeleri kaldı.
+- **Sürüm notları penceresinin arka planı:** Ayarlar, hakkında, kontroller veya sürüm notları penceresi açıkken sağ alttaki not alanı gizleniyor; küçük pencerelerde metinler üst üste binmiyor. Pencere kapanınca alan geri geliyor.
+- **Sürüm notları:** Uygulama içi sürüm notları 1.1.5 için güncellendi.
+- **Korunanlar:** Özel pencere çubuğunun tüm davranışları (sürükleme, Snap, büyütme/geri alma, F11, odak durumu), oyun, TR/EN dil desteği, erişilebilirlik ayarları, kayıtlar, lisans kapısı ve otomatik güncelleme aynen sürüyor. Logo ve uygulama simgesi değiştirilmedi.
+
+### Otomatik güncelleme
+
+1.1.4 kullananlar oyunu açtığında 1.1.5 otomatik olarak indirilip kurulur; güncellemede lisans sayfası atlanır ve kayıtlı anahtar ile kayıtlar korunur.
+
+### Kurulum
+
+1. Aşağıdan `KaraEv-Setup-1.1.5.exe` dosyasını indir.
+2. Kurulumun ilk sayfasında lisans anahtarını gir; internet üzerinden doğrulanır ve bu bilgisayara kilitlenir.
+3. Kurulum tamamlanınca oyun açılır.
+
+**Sessiz kurulum:** `KaraEv-Setup-1.1.5.exe /S /KEY=KARA-XXXX-XXXX-XXXX`
+
 ## 1.1.4 — Kara Ev (25 Aralık 2026)
 
 Masaüstü uygulamasına Kara Ev'e yakışan özel bir pencere çubuğu geldi: Windows'un standart başlık çubuğu kaldırıldı; yerine oyunun karanlık, kan kırmızısı arayüzüyle bütünleşen 42 piksellik özel çubuk tasarlandı.
